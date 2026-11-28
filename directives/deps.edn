@@ -13,4 +13,5 @@
                        "pebblestream.directives.schema-test"
                        "pebblestream.directives.worksheet-rules-test"
                        "pebblestream.directives.parse-test"
-                       "pebblestream.directives.check-test"]}}}
+                       "pebblestream.directives.check-test"
+                       "pebblestream.directives.time-series-test"]}}}

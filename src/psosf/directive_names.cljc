@@ -105,6 +105,7 @@
    "template-out-value-type" :active
    "template-row" :active
    "text" :active
+   "time-series" :active
    "top-row" :active
    "unique" :active
    "update" :proposed

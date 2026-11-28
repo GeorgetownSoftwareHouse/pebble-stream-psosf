@@ -1,11 +1,11 @@
 ---
 title: PebbleScript Reference
-excerpt: How PebbleScript directives work, the rules every worksheet must follow, the text and JSON notations, every directive, and authoring practices.
+excerpt: How PebbleScript directives work, drag-down templates, the rules every worksheet must follow, spreadsheet fragments, the text and JSON notations, every directive, and authoring practices.
 ---
 
 # PebbleScript Reference
 
-PebbleScript directives turn a spreadsheet into governed, executable logic. This reference covers how directives work, the rules every worksheet must follow, the two notations directives are written in, every directive, and practices for building worksheets.
+PebbleScript directives turn a spreadsheet into governed, executable logic. This reference covers how directives work and how a worksheet is computed, the rules every worksheet must follow, how a spreadsheet decomposes into fragments, the two notations directives are written in, every directive, and practices for building worksheets.
 
 ## Two notations
 
@@ -54,15 +54,17 @@ Transformative directives on a worksheet always run in this fixed order:
 12. [split](https://github.com/GeorgetownSoftwareHouse/pebble-stream-documentation#split) (deprecated)
 13. [prune](https://github.com/GeorgetownSoftwareHouse/pebble-stream-documentation#prune), which always runs last
 
+A worksheet with [`time-series`](#time-series) takes its rows from the Pebble Stream Data Service instead of from another worksheet, in place of `from`.
+
 All transformative directives run before the worksheet's formulas. A worksheet is computed in three stages:
 
 1. The transformative directives run, in the order above.
-2. Formula columns are filled down to the transformed rows and calculated.
+2. The generated columns are calculated for every row from the worksheet's [drag-down template](#drag-down-templates).
 3. Annotative directives that check cell values run on the completed worksheet.
 
 For example, on a worksheet with `join`, `filter` and `group`, rows are joined first, then filtered, then grouped, however the three are written. So a filter can test a column brought in by the join, but it always sees rows before they are grouped and cannot test a group's total. To remove groups by their total, use `prune`, which runs after grouping: `pebblestream:prune("total", ">=0")` keeps only groups with a non-negative total. Neither `filter` nor `prune` can test a formula column, since both run before formulas are calculated; to remove rows by a formula's result, compute it on one worksheet and filter on a second worksheet that reads from it.
 
-After the transformative directives run, every formula column is filled down to the transformed rows automatically. This is implied by the design; don't write `match-rows` to get it. An explicit `match-rows` cannot be combined with a transformative directive on the same worksheet.
+After the transformative directives run, the drag-down template fills every generated column for every transformed row automatically. This is implied by the design; don't write `match-rows` to get it. An explicit `match-rows` cannot be combined with a transformative directive on the same worksheet.
 
 Annotative directives that check cell values, such as `fail`, `warn`, `not-blank`, `unique` and `allowed-values`, run on the completed worksheet, after its transformative directives.
 
@@ -81,6 +83,47 @@ Annotative directives that do not check cell values, such as `hint`, `out` and t
 When writing JSON Notation, order directives in the sequence above for readability. The order of items in an annotation array preserves where comments sit; it never changes what the worksheet computes.
 
 The position of the remaining transformative directives in this order will be documented as it is confirmed.
+
+### Drag-down templates
+
+In a spreadsheet, a column of formulas is usually written once and dragged down. Pebble Stream works the same way: it finds the rows that define a worksheet's generated columns, its **drag-down template**, and computes every row of the worksheet from them, however many rows the data produces. (Drag-down templates are unrelated to the templating directives, which pull irregular data into rectangular worksheets and push rectangular data into irregular ones.)
+
+**Which columns take part.** Every generated column: every column the worksheet's directives do not fill. Transformed columns are filled by the directives and do not take part. A generated column usually holds formulas, but it may hold plain values, including blanks; a value is part of the template like a formula.
+
+**Finding the template.**
+
+1. Each row is compared with the row above it, cell by cell across the generated columns.
+2. Differences that come only from the natural change of relative references when a row is dragged down are ignored: `=B2*C2` in one row and `=B3*C3` in the next are the same formula.
+3. The leading rows that differ from one another are all part of the template.
+4. The first row that does not differ from the row below it is the **last template row**.
+5. Only the first 100 rows are examined. If no row repeats within them, the last row examined is the last template row.
+
+**Applying the template.**
+
+- The rows before the last template row are used as they are.
+- The last template row is dragged down for every remaining row: its formulas with their relative references adjusted row by row, and its plain values, blanks included, repeated as they are.
+- Rows after the last template row in the workbook are ignored. They may hold sample values, or formulas copied down for convenience; neither affects the result.
+
+**One formula row.** The most common case: a header, then rows whose formulas are the same apart from their relative references. The first formula row repeats, so it is the last template row.
+
+| Row | Generated column `Net Incurred` |
+| --- | --- |
+| 1 | header |
+| 2 | `=H2-J2` |
+| 3 | `=H3-J3` (same as row 2) |
+
+The template is row 2.
+
+**An opening row, then a repeating row.** A roll-forward whose first row starts from an opening balance and whose later rows build on the row above. Row 2 differs from row 3, and row 3 repeats, so rows 2 and 3 form the template and row 3 is dragged down.
+
+| Row | Generated column `Closing Balance` |
+| --- | --- |
+| 1 | header |
+| 2 | `=C2+D2` (opening balance plus movement) |
+| 3 | `=E2+D3` (previous closing balance plus movement) |
+| 4 | `=E3+D4` (same as row 3) |
+
+The template is rows 2 and 3.
 
 ### Declared columns determine the result
 
@@ -119,11 +162,11 @@ The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT** and **MAY** are
 
 ### Columns
 
-In a worksheet that uses a transformative directive, a column may be transformed, generated, or neither.
+In a worksheet that uses a transformative directive, every column is either transformed or generated.
 
-- A **transformed column** is created by a transformation directive: `from` brings over the source worksheet's rows, `join` and `outer-join` add the joined worksheet's columns, `group` and its sub-directives produce the grouped rows and their values, and `header-map` renames columns. A transformed column **MUST NOT** contain formulas or references. In a workbook it **MAY** hold sample data for authoring and testing; Pebble Stream replaces it with the directive's result at run time.
-- A **generated column** contains formulas. Its formulas run after the worksheet's transformative directive, or when rows are produced by `match-rows`, `generate-rows` or `stop`.
-- A directive fills a column only when the column's header matches a header in its source, or the directive writes that column. A column that no directive fills and that contains no formula is neither transformed nor generated, and is allowed.
+- A **transformed column** is created by a transformation directive: `from` brings over the source worksheet's rows, `join` and `outer-join` add the joined worksheet's columns, `group` and its sub-directives produce the grouped rows and their values, `header-map` renames columns, and `time-series` fills `path`, `field`, `raw` and `value`. A transformed column **MUST NOT** contain formulas or references. In a workbook it **MAY** hold sample data for authoring and testing; Pebble Stream replaces it with the directive's result at run time.
+- A **generated column** is every column the directives do not fill. It usually holds formulas, but it **MAY** hold plain values or blanks. Its rows are produced from the worksheet's [drag-down template](#drag-down-templates), after the transformative directives run or when rows are produced by `match-rows`, `generate-rows` or `stop`; a value in the last template row is repeated in every row, and a blank stays blank.
+- A directive fills a column only when the column's header matches a header in its source, or the directive writes that column.
 
 Validation reports a formula in a transformed column as: *cell 'Sheet'!A2 has a formula, but its column is generated by directives.*
 
@@ -148,8 +191,9 @@ pebblestream:header-map("Annual Amount ($)", "Total Shared Expense ($)")
 
 ### How often a directive may appear
 
-- These directives **MUST NOT** appear more than once on a worksheet: `from`, `cartesian-product`, `join`, `outer-join`, `group`, `sort`, `header-map`, `paths`, `apportion`, `relieve`, `expand`, `generate-rows`, `match-rows`, `template-name` and `workflow-filter`.
+- These directives **MUST NOT** appear more than once on a worksheet: `from`, `cartesian-product`, `join`, `outer-join`, `group`, `sort`, `header-map`, `paths`, `apportion`, `relieve`, `expand`, `generate-rows`, `match-rows`, `template-name`, `workflow-filter` and `time-series`.
 - A worksheet **MUST NOT** contain more than one join: it has one `join` or one `outer-join`, never both.
+- A worksheet with `time-series` **MUST NOT** contain any other directive that fills its rows: `from`, `join`, `outer-join`, `cartesian-product`, `generate-rows`, `match-rows`, `template-name`, or a connector verb.
 - These directives **MUST NOT** appear on more than one worksheet of a spreadsheet, nor more than once: `workflow-all`, `workflow-each`, `workflow-group` and `workflow-iterate`. `workflow-group` annotates every column of the group key on its one worksheet.
 - Directives that write a column **MAY** repeat, but each **MUST** write a different column. These are the group sub-directives (including `pivot`, `yield` and `npv`, which require `group`) and `paths-operation`.
 - `pivot` **MUST NOT** be combined with any other group sub-directive. Pivots that share a category column **MUST** pull from the same value column.
@@ -176,6 +220,58 @@ pebblestream:header-map("Annual Amount ($)", "Total Shared Expense ($)")
 ### Ignored worksheets
 
 `ignore` **MUST** be applied only to an isolated worksheet: one that no formula or directive connects to the rest of the spreadsheet, in either direction.
+
+---
+
+## Spreadsheet fragments
+
+A Pebble Stream spreadsheet is a collection of **fragments**. A fragment is one worksheet together with the worksheets it depends on directly. Fragments are the unit in which a spreadsheet can be built, computed and tested independently, by people or by agents. The spreadsheet fragment is the subject of a Georgetown Software House, Inc. patent.
+
+### What a fragment is
+
+A fragment has exactly one **output worksheet** and zero or more **input worksheets**: the output worksheet's direct dependencies. Worksheet *B* is a direct dependency of worksheet *A* when *A* uses *B* without going through another worksheet:
+
+- **through directives:** a directive on *A* names *B*, for example `pebblestream:from(B)`, `pebblestream:join(B, …)` or `pebblestream:outer-join(B, …)`;
+- **through formulas:** a formula on *A* refers to a column, cell or range of *B*, for example a lookup into a reference table.
+
+Within a fragment, every input worksheet is treated as already computed. It supplies values only; any formulas or directives it has belong to its own fragment. A worksheet with no dependencies, such as an input of the spreadsheet or a reference table, forms a fragment with no input worksheets.
+
+### Decomposing a spreadsheet
+
+Every spreadsheet decomposes into fragments, one per worksheet: each worksheet, with its direct dependencies from its directives and its formulas' references, forms its fragment. Because the dependency graph has no cycles, the fragments can be placed in dependency order, so that every fragment's input worksheets are outputs of fragments earlier in the order, or inputs of the spreadsheet. A worksheet can be an input to many fragments, but is the output of exactly one.
+
+For example, a `ClaimCession` worksheet defined by:
+
+```
+pebblestream:from(Claims)
+pebblestream:join(Treaties, "Line of Business", "Line of Business")
+```
+
+forms a fragment with `ClaimCession` as its output worksheet and `Claims` and `Treaties` as its inputs. A `LossesByLine` worksheet defined by `pebblestream:from(ClaimCession)` with `group` and `sum` forms another fragment, whose single input, `ClaimCession`, supplies values only.
+
+### Computing a fragment
+
+A fragment is computed exactly as its output worksheet would be within the whole spreadsheet:
+
+1. **Transformation.** The output worksheet's transformative directives run against the input worksheets, producing the rows and the transformed columns.
+2. **Generation.** The generated columns are calculated for every row from the worksheet's drag-down template, including formulas that refer to input worksheets.
+3. **Checks.** The output worksheet's validation directives run, including `fail` and `warn`.
+
+Given the same input values, computing a fragment produces the same output worksheet as computing the whole spreadsheet. A spreadsheet can therefore be built and tested fragment by fragment, and assembled with confidence.
+
+Computing a fragment returns the output worksheet's rows and values, the result of every `fail` and `warn` check, and any issues found, each with its worksheet, cell, rule, severity and message. When expected outputs are supplied, it also returns the differences between the computed and expected values. A reference to a worksheet the fragment does not include is reported as an issue, so a missing direct dependency is found at once.
+
+A fragment is carried as a PSOSF archive; see [Fragment archives](https://docs.pebblestream.com/docs/pebble-stream-open-spreadsheet-format#fragment-archives) in the PSOSF specification.
+
+### Rules checked on the whole spreadsheet
+
+Some rules concern the spreadsheet as a whole, and are checked when the assembled spreadsheet is validated rather than when a fragment is computed:
+
+- the dependency graph has no cycles;
+- worksheet names are unique;
+- which worksheets are outputs of the spreadsheet, including the effect of `pebblestream:out`;
+- process directives such as `pebblestream:ignore` and `pebblestream:do-not-compile`;
+- workflow directives (`pebblestream:workflow-*`), which apply once per spreadsheet.
 
 ---
 
@@ -686,6 +782,86 @@ pebblestream:stop
 |---|---|---|---|
 | `max-rows` | number | No; the runtime's limit applies when omitted | 1 |
 
+### Data
+
+#### time-series
+
+Pulls a time-series dataset from the Pebble Stream Data Service into the worksheet that holds the directive. The pull fills the worksheet's columns headed `path`, `field`, `raw` and `value`, with the data starting in row 2. Those columns may be in any order, and any of them may be left out. A worksheet holds one `time-series` directive.
+
+**On one date.** The observation for exactly that date. A date with no observation returns none, and the response's unpublished row says so.
+
+```
+pebblestream:time-series("treasury.par-yield-curve@1", "run-time", "on", "2026-11-27")
+```
+```json
+{"directive": "time-series", "dataset": "treasury.par-yield-curve@1", "known-at": "run-time",
+ "mode": "on", "date": "2026-11-27"}
+```
+
+**As of a date.** The latest observation on or before the date, returned under its own date: a holiday comes back as the preceding business day's row, unchanged.
+
+```
+pebblestream:time-series("freddiemac.pmms@1", "run-time", "as-of", "2026-11-25")
+```
+```json
+{"directive": "time-series", "dataset": "freddiemac.pmms@1", "known-at": "run-time",
+ "mode": "as-of", "date": "2026-11-25"}
+```
+
+**Between two dates.** Every observation in the range, inclusive, exactly; dates without observations are absent.
+
+```
+pebblestream:time-series("ecb.estr@1", "run-time", "between", "2026-11-01", "2026-11-27")
+```
+```json
+{"directive": "time-series", "dataset": "ecb.estr@1", "known-at": "run-time",
+ "mode": "between", "start": "2026-11-01", "end": "2026-11-27"}
+```
+
+**Pinned to what was known at a moment.** Reproduces exactly what the service knew then.
+
+```
+pebblestream:time-series("boe.sonia@1", "2026-11-24T12:00:00Z", "on", "2026-11-20")
+```
+```json
+{"directive": "time-series", "dataset": "boe.sonia@1", "known-at": "2026-11-24T12:00:00Z",
+ "mode": "on", "date": "2026-11-20"}
+```
+
+**Every argument from cells.** The model's inputs decide the pull.
+
+```
+pebblestream:time-series(Inputs!B1, Inputs!B2, Inputs!B3, Inputs!B4, Inputs!B5)
+```
+```json
+{"directive": "time-series", "dataset": {"ref": "Inputs!B1"}, "known-at": {"ref": "Inputs!B2"},
+ "mode": {"ref": "Inputs!B3"}, "start": {"ref": "Inputs!B4"}, "end": {"ref": "Inputs!B5"}}
+```
+
+When `mode` comes from a cell, the JSON keys for the dates follow the mode the cell is expected to hold: `date` for `on` and `as-of`, and `start` and `end` for `between`.
+
+| Key | Type | Required | Text position |
+|---|---|---|---|
+| `dataset` | contract identifier, `<root>.<publication>@<version>` (text), or a cell reference | Yes | 1 |
+| `known-at` | `"run-time"`, an ISO date-time with a zone (text), an Excel date-time serial (number), or a cell reference | Yes | 2 |
+| `mode` | `"on"`, `"as-of"` or `"between"` (text), or a cell reference | Yes | 3 |
+| `date` | date: ISO `yyyy-mm-dd` (text), an Excel date serial (number), or a cell reference | With `on` and `as-of` | 4 |
+| `start` | date, as for `date` | With `between` | 4 |
+| `end` | date, as for `date`; not before `start` | With `between` | 5 |
+
+In a workbook, a date usually comes from a cell holding an Excel date, which arrives as a serial number; ISO text and serials are both accepted.
+
+**Rules**
+
+- **The version is required.** `dataset` must name a contract version (`@1`). The service refuses a version it doesn't serve rather than answer with another, so a directive never silently receives a different contract.
+- **The dataset must be a time series.** Its contract must declare the dataset a time series, or the directive is a compile error.
+- **`known-at` is required.** Every pull states its knowledge pin. `"run-time"` is resolved when the directive runs and recorded as the concrete time applied, so re-running the recorded request reproduces the answer. An ISO date-time must carry its zone (`Z` or an offset such as `-05:00`).
+- **The number of dates follows the mode.** `on` and `as-of` take exactly one date; `between` takes exactly two, and `start` must not be after `end`. A literal mode is checked when the workbook compiles. A mode taken from a cell is checked when the directive runs, and a mismatch fails the directive with a message; it never returns something unexpected.
+- **Dates follow the dataset's period.** Daily and weekly datasets read a date as an observation date, so `on` a day with no observation returns none. Monthly datasets read any date as the month containing it. Treasury Reporting Rates of Exchange compares `as-of` against each rate's effective date, so it returns the rate actually in effect. The service's `/v1/datasets` listing publishes each contract's period and as-of date.
+- **No filtering.** The directive returns the whole dataset for the requested dates. To select rows, use `pivot` on a later worksheet.
+- **One per worksheet.** The pull fills the worksheet's rows, so the worksheet holds one `time-series` directive and no other directive that fills its rows. Counting the values in any column the pull fills, less the header (for example `COUNTA(A:A) - 1` when column A is `path`), gives the response's row count, which proves the pull arrived whole.
+- **The response is verified before it lands.** The response's headers, the row count (the rows received, the service's count, and the in-sheet `rowcount` row), the contract named, and the delivery's signature must all check out, or the directive fails.
+
 ### Annotating columns and worksheets
 
 #### Directives without arguments
@@ -972,6 +1148,24 @@ pebblestream:header-map("Stage", "Prior Stage", "Score", "Prior Score")
 ```
 
 A renamed column is still a transformed column, so it still must not contain a formula.
+
+### Write drag-down templates deliberately
+
+- **Put special rows first.** A row that must differ from the rest, such as an opening period or a first allocation step, belongs above the repeating rows.
+- **Repeat the dragged-down row at least once,** so the end of the template is explicit rather than relying on the 100-row limit.
+- **Keep transformed columns as data.** They are filled by the directives and are not part of the template, so their sample values may differ on every row.
+- **A constant in a generated column is repeated.** A value typed into a generated column (a rate, a label, a flag) in the last template row appears in every row, which is a deliberate way to give every row the same value.
+- **One or two formula rows are usually enough.** A worksheet that needs many distinct rows of formulas is often clearer split into several worksheets.
+
+### Build a spreadsheet fragment by fragment
+
+1. Sketch the data flow: the spreadsheet's inputs, intermediate worksheets and outputs.
+2. Prepare sample values for the inputs, and expected results for a few hand-checked cases.
+3. Compute each fragment in dependency order. Once a fragment passes, use its output values as inputs to the fragments that depend on it.
+4. Keep each fragment's inputs and expected outputs as fixtures; they become the spreadsheet's tests.
+5. Assemble the spreadsheet, validate it as a whole, and compile it.
+
+When a worksheet changes later, recompute its fragment and the fragments downstream of it; the rest of the spreadsheet is unaffected.
 
 ### Copy header text exactly
 

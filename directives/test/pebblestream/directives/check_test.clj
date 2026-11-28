@@ -87,6 +87,19 @@
           w (first (filter #(= "deprecated-directive" (get % "code")) (get r "warnings")))]
       (is (= "Replace it with pebblestream:group(\"Fund ID\") and pebblestream:sum(\"NII ($)\")." (get w "fix"))))))
 
+(deftest fragment-archives
+  (testing "a fragment: one output worksheet and its direct dependencies, as values"
+    (let [fragment (-> (m/archive "PerShare fragment")
+                       (m/add-sheet (input "ClassNIIWithShares" ["Fund ID" "Share Class" "NII ($)" "Shares"] [["F1" "A" "100" "10"]]))
+                       (m/add-sheet (-> (input "PerShare" ["Fund ID" "Share Class" "NII ($)" "Shares" "Per Share"]
+                                               [["F1" "A" "100" "10" (m/formula "=C2/D2")]])
+                                        (with-directives "Fund ID" "pebblestream:from(ClassNIIWithShares)"))))]
+      (is (true? (get (report fragment) "passed")))))
+  (testing "a formula referring to a worksheet the fragment does not include"
+    (let [fragment (-> (m/archive "Broken fragment")
+                       (m/add-sheet (-> (input "PerShare" ["Per Share"] [[(m/formula "=Rates!B2*2")]]))))]
+      (is (contains? (codes (report fragment) "errors") "unknown-worksheet")))))
+
 (deftest structure-comes-first
   (let [entries (assoc (psosf/write-entries base) "PerShare.csv" "broken")
         r (check/check-entries entries)]

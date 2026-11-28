@@ -484,7 +484,7 @@ A workbook can be exported in two modes. **Compact** is the default.
 
 A compact export applies two rules:
 
-- **Generated worksheets** (those with a transformative or generative directive, whose rows are produced when the worksheet runs) keep their data rows only up to and including the drag-down row: the row whose formulas are filled down to the generated rows. Rows below it are produced at run time and are not written. A generated worksheet with no formulas keeps only its header.
+- **Generated worksheets** (those with a transformative or generative directive, whose rows are produced when the worksheet runs) keep their data rows through their [drag-down template](https://docs.pebblestream.com/docs/pebblescript-reference#drag-down-templates), and one repetition of its last row, so the end of the template stays explicit. Rows below are produced at run time and are not written. A generated worksheet with no generated columns keeps only its header.
 - **Input worksheets** (all others) keep their first data rows, up to the input row limit (default 100). If any formula or directive argument anywhere in the spreadsheet refers to a row beyond the limit, rows are kept through the highest row referred to, so that every reference still points at the same cell.
 
 The manifest's `export` field records the mode and the input row limit. Exporting again with the same settings reproduces the archive exactly, so a compact archive survives a round trip through Excel.
@@ -593,6 +593,20 @@ tests/<test name>/
 | `tolerance` | No | Absolute tolerance for comparing numbers. Defaults to exact comparison. |
 
 ---
+
+## Fragment archives
+
+A [spreadsheet fragment](https://docs.pebblestream.com/docs/pebblescript-reference#spreadsheet-fragments) (one output worksheet with the worksheets it depends on directly) is carried as an ordinary PSOSF archive containing only the fragment's worksheets:
+
+| Part | Contents |
+|---|---|
+| Output worksheet | Its headers, its annotations (including directives), its drag-down template, and any constant values |
+| Input worksheets | Headers and values only: no formulas, and no directives in their annotations |
+| Expected outputs (optional) | Values the output worksheet should produce, carried as a [test](#tests) whose `expected/` file is named for the output worksheet |
+
+The output worksheet is the archive's only worksheet with directives or formulas. A fragment with no input worksheets is an archive with a single worksheet.
+
+A fragment archive follows every rule in this specification, including [escaping](#escaping-fields) and the [function allow-list](#formulas-an-allow-list). Because its inputs are values, a formula or directive in the output worksheet that refers to a worksheet the archive does not include is reported, so a missing direct dependency is found at once.
 
 ## Security
 

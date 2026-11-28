@@ -178,6 +178,21 @@
    :ps/part-value
    [:string {:description "A field value."}]
 
+   :ps/dataset
+   [:re {:description "A Data Service contract: <root>.<publication>@<version>, e.g. treasury.par-yield-curve@1."}
+    "^[a-z0-9]+\\.[a-z0-9-]+@[0-9]+$"]
+
+   :ps/known-at
+   [:or {:description "The knowledge pin: run-time, an ISO date-time with a zone, or an Excel date-time serial."}
+    [:= "run-time"]
+    [:re "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$"]
+    number?]
+
+   :ps/ts-date
+   [:or {:description "A date: ISO yyyy-mm-dd, or an Excel date serial."}
+    [:re "^\\d{4}-\\d{2}-\\d{2}$"]
+    number?]
+
    :ps/unknown
    [:string (ambiguous "Parameter type unknown; the directive was not in the supplied spec.")]})
 
@@ -678,6 +693,29 @@
 
    :workflow-filter {:directive-type :annotative :syntax colon :args no-args}})
 
+;; Directives that pull from the Pebble Stream Data Service.
+(defn- start-not-after-end?
+  "For a literal between, start must not be after end. Dates given as cell
+   references, or as one ISO date and one serial, are checked when the
+   directive runs."
+  [[_ _ mode start end]]
+  (or (not= "between" mode)
+      (not (or (and (string? start) (string? end)) (and (number? start) (number? end))))
+      (<= (compare start end) 0)))
+
+(def data-directives
+  {;; time-series(dataset, known-at, mode, date) or (..., "between", start, end).
+   ;; The rows land from A1 under the headers path, field, raw, value.
+   :time-series
+   {:directive-type :data :syntax paren
+    :args [:and
+           [:alt
+            [:cat (p :dataset) (p :known-at) [:enum "on" "as-of"] (p :ts-date)]
+            [:cat (p :dataset) (p :known-at) [:= "between"] (p :ts-date) (p :ts-date)]
+            ;; mode from a cell: one or two dates, checked against the mode at run time
+            [:cat (p :dataset) (p :known-at) :ps/cell-ref (p :ts-date) [:? (p :ts-date)]]]
+           [:fn {:error/message "start must not be after end"} start-not-after-end?]]}})
+
 (def missing-directives
   "Directives documented or described as existing but absent from the supplied
    spec. Each accepts any strings until its signature is confirmed."
@@ -717,7 +755,7 @@
    different column; see write-conflicts."
   #{:from :cartesian-product :join :outer-join :group :sort :header-map
     :paths :apportion :relieve
-    :expand :generate-rows :match-rows :template-name :workflow-filter
+    :expand :generate-rows :match-rows :template-name :workflow-filter :time-series
     :http :files :sql :queue :email})
 
 (def once-per-spreadsheet
@@ -738,6 +776,21 @@
             (update-in entries [:pivot :excludes] (fnil into #{}) others)
             others)))
 
+(def ^:private row-filling
+  "Directives that fill a worksheet's rows. time-series lands its rows from A1,
+   so it cannot share a worksheet with any of them."
+  #{:from :join :outer-join :cartesian-product :generate-rows :match-rows :template-name
+    :http :files :sql :queue :email})
+
+(defn- time-series-exclusions
+  "time-series excludes every other row-filling directive, written on both
+   sides so every exclusion is listed both ways."
+  [entries]
+  (let [others (filter #(contains? entries %) row-filling)]
+    (reduce (fn [m k] (update-in m [k :excludes] (fnil conj #{}) :time-series))
+            (update-in entries [:time-series :excludes] (fnil into #{}) others)
+            others)))
+
 (defn- mark-once [entries]
   (let [mark (fn [entries ks flag]
                (reduce (fn [m k] (cond-> m (contains? m k) (assoc-in [k flag] true))) entries ks))]
@@ -748,13 +801,15 @@
 (def all-directives
   (update-vals
    (mark-once
+    (time-series-exclusions
     (pivot-exclusions
     (reduce (fn [m k] (assoc-in m [k :status] :deprecated))
            (merge (update-vals directives #(assoc % :pebblestream/source :supplied-spec))
                   (update-vals documented-directives #(assoc % :pebblestream/source :documentation))
                   (update-vals connector-directives #(assoc % :pebblestream/source :design))
+                  (update-vals data-directives #(assoc % :pebblestream/source :data-spec))
                   missing-directives)
-           deprecated-directives)))
+           deprecated-directives))))
    normalize-syntax))
 
 ;; ========================================================
@@ -793,7 +848,9 @@
    {:step 1 :directive :files :within #{:directory :upload :download :poll :remove :rename}}
    {:step 1 :directive :sql   :within #{:select :where :order-by :limit :poll :insert :update :set :call}}
    {:step 1 :directive :queue}
-   {:step 1 :directive :email}])
+   {:step 1 :directive :email}
+   ;; time-series fills the worksheet's rows from the Data Service, in place of from.
+   {:step 1 :directive :time-series}])
 
 (defn execution-step
   "The step number at which a directive runs, or nil when it is not placed."
@@ -910,7 +967,7 @@
 (def sheet-scoped
   "Directives that apply to the whole worksheet. By convention they are
    written in the first column's annotation, though the compiler accepts any."
-  #{:from :do-not-compile :workflow-each :workflow-all :workflow-filter
+  #{:from :do-not-compile :workflow-each :workflow-all :workflow-filter :time-series
     :http :method :send :expect :response :poll :callback
     :files :directory :upload :download :remove :rename
     :sql :select :where :order-by :limit :insert :update :set :call
@@ -1029,7 +1086,7 @@
 
 (def directive-entry
   [:map {:closed true}
-   [:directive-type [:enum :transformative :annotative :generative]]
+   [:directive-type [:enum :transformative :annotative :generative :data]]
    [:syntax [:and [:set [:enum :colon :paren :bare]] [:fn {:error/message "must include :paren"} #(contains? % :paren)]]]
    [:requires {:optional true} [:set :keyword]]
    [:requires-any {:optional true} [:set :keyword]]
@@ -1038,7 +1095,7 @@
    [:once-per-worksheet {:optional true} [:= true]]
    [:once-per-spreadsheet {:optional true} [:= true]]
    [:args :any]
-   [:pebblestream/source [:enum :supplied-spec :documentation :design :not-in-supplied-spec]]
+   [:pebblestream/source [:enum :supplied-spec :documentation :design :data-spec :not-in-supplied-spec]]
    [:pebblestream/ambiguous {:optional true} :string]])
 
 ;; ========================================================
@@ -1252,6 +1309,13 @@
   {:from   (vec (mapcat #(str-args (:args %)) (filter #(#{:from :cartesian-product} (:directive %)) directives)))
    :joined (vec (keep #(first (str-args (:args %))) (filter #(#{:join :outer-join} (:directive %)) directives)))})
 
+(def time-series-headers
+  "The columns a time-series pull fills. A worksheet may have any of them, in
+   any order."
+  #{"path" "field" "raw" "value"})
+
+(defn- time-series? [sheet] (some #(= :time-series (:directive %)) (:directives sheet)))
+
 (defn- transformative? [sheet]
   (some #(= :transformative (get-in all-directives [(:directive %) :directive-type])) (:directives sheet)))
 
@@ -1366,15 +1430,26 @@
    reference is allowed as long as the dependencies form no cycle; a formula
    that refers to a worksheet depending on its own closes one."
   [sheets]
-  (let [graph (into {} (map (juxt :name dependencies) sheets))]
-    (for [s sheets
+  (let [graph (into {} (map (juxt :name dependencies) sheets))
+        names (set (map :name sheets))]
+    (concat
+     ;; a reference to a worksheet that isn't there: in a fragment archive,
+     ;; a missing direct dependency
+     (for [s sheets
+           [h refs] (:formulas s)
+           r refs
+           :when (not (contains? names r))]
+       (err :unknown-worksheet (:name s) h
+            (str "The formulas in \"" h "\" refer to \"" r "\", which is not a worksheet in this archive.")
+            "Add the worksheet, or correct the reference."))
+     (for [s sheets
           [h refs] (:formulas s)
           r refs
           :when (and (not= r (:name s)) (depends-on? graph r (:name s)))]
       (err :reference-to-later-worksheet (:name s) h
            (str "The formulas in \"" h "\" refer to \"" r "\", which depends on \"" (:name s)
                 "\", so the two worksheets form a cycle.")
-           "Refer only to worksheets that do not depend on this one, directly or through others."))))
+           "Refer only to worksheets that do not depend on this one, directly or through others.")))))
 
 (defn- column-errors
   "Formulas in transformed columns. A column that no directive fills and that
@@ -1382,12 +1457,13 @@
   [sheet by-name]
   ;; Skipped when a source worksheet is unknown: that is reported on its own,
   ;; and without the source's headers no column can be judged.
-  (when (and (transformative? sheet)
+  (when (and (or (transformative? sheet) (time-series? sheet))
              (let [{:keys [from joined]} (sources sheet)] (every? by-name (concat from joined))))
     (let [{:keys [from joined]} (sources sheet)
           source-headers (set (mapcat #(get-in by-name [% :headers]) (concat from joined)))
           targets (set (mapcat #(:target (column-roles %)) (:directives sheet)))
-          filled? #(or (contains? source-headers %) (contains? targets %))]
+          filled? #(or (contains? source-headers %) (contains? targets %)
+                       (and (time-series? sheet) (contains? time-series-headers %)))]
       (concat
        (for [[i h] (map-indexed vector (:headers sheet))
              :when (and (filled? h) (contains? (:formulas sheet) h))]
