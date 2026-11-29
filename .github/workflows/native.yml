@@ -3,8 +3,9 @@ name: Native library and Python
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
+  # The release workflow runs this one to build the release's native libraries and wheels.
+  workflow_call:
 
 jobs:
   native:

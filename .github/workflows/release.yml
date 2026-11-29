@@ -1,0 +1,141 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 builds every artifact on every platform, tests
+# them, and publishes a GitHub Release with the artifacts, a SHA256SUMS file
+# and the CHANGELOG entry as its notes. Publishing to Clojars and npm runs only
+# when their tokens are configured (see RELEASING.md).
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: The tag matches VERSION
+        run: |
+          v="$(tr -d '[:space:]' < VERSION)"
+          if [ "v$v" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME does not match VERSION ($v)."
+            exit 1
+          fi
+          grep -q "^## $v " CHANGELOG.md || { echo "::error::CHANGELOG.md has no entry for $v."; exit 1; }
+
+  jvm-and-npm:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - uses: DeLaGuardo/setup-clojure@13.0
+        with:
+          cli: latest
+          bb: latest
+      - run: npm ci || npm install
+      - run: bb test
+      - run: bb jar
+      - run: bb npm
+      - name: Pack the npm packages
+        run: |
+          mkdir -p target/npm
+          (cd npm/psosf && npm pack --pack-destination ../../target/npm)
+          (cd npm/psosf-directives && npm pack --pack-destination ../../target/npm)
+      - uses: actions/upload-artifact@v5
+        with:
+          name: release-jvm-npm
+          path: |
+            target/*.jar
+            target/npm/*.tgz
+
+  native:
+    needs: version
+    uses: ./.github/workflows/native.yml
+
+  release:
+    needs: [jvm-and-npm, native]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          path: dist
+      - name: Assemble the release files
+        run: |
+          v="$(tr -d '[:space:]' < VERSION)"
+          mkdir -p release
+          find dist -name '*.jar' -exec cp {} release/ \;
+          find dist -name '*.tgz' -exec cp {} release/ \;
+          find dist -name '*.whl' -exec cp {} release/ \;
+          for d in dist/libpsosf-*; do
+            platform="${d#dist/libpsosf-}"
+            (cd "$d" && zip -q -r "../../release/libpsosf-$v-$platform.zip" .)
+          done
+          (cd release && sha256sum * > SHA256SUMS)
+          # The release notes: this version's CHANGELOG entry, without its heading.
+          awk -v v="$v" '$0 ~ "^## " v " " {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
+          ls -l release
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="$(tr -d '[:space:]' < VERSION)"
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --title "PSOSF $v" \
+            --notes-file notes.md \
+            --verify-tag
+
+  publish:
+    needs: release
+    runs-on: ubuntu-latest
+    env:
+      HAS_CLOJARS: ${{ secrets.CLOJARS_PASSWORD != '' }}
+      HAS_NPM: ${{ secrets.NPM_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+      - uses: DeLaGuardo/setup-clojure@13.0
+        with:
+          cli: latest
+      - name: Publish to Clojars
+        if: env.HAS_CLOJARS == 'true'
+        env:
+          CLOJARS_USERNAME: ${{ secrets.CLOJARS_USERNAME }}
+          CLOJARS_PASSWORD: ${{ secrets.CLOJARS_PASSWORD }}
+        run: clojure -T:build deploy
+      - uses: actions/download-artifact@v5
+        if: env.HAS_NPM == 'true'
+        with:
+          name: release-jvm-npm
+          path: dist
+      - name: Publish to npm
+        if: env.HAS_NPM == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          for package in dist/npm/*.tgz; do
+            npm publish "$package" --access public
+          done
+      - name: Summary
+        run: |
+          {
+            echo "### Registries"
+            [ "$HAS_CLOJARS" = "true" ] && echo "- Clojars: published" || echo "- Clojars: skipped (no CLOJARS_PASSWORD secret)"
+            [ "$HAS_NPM" = "true" ] && echo "- npm: published" || echo "- npm: skipped (no NPM_TOKEN secret)"
+            echo "- PyPI: not yet (Linux wheels must first be built in a manylinux container)"
+          } >> "$GITHUB_STEP_SUMMARY"

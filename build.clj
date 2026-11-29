@@ -8,6 +8,7 @@
      clojure -T:build jar-core        com.pebblestream/psosf
      clojure -T:build jar-directives  com.pebblestream/psosf-directives
      clojure -T:build install         both, into the local Maven repository
+     clojure -T:build deploy          both, to Clojars (CLOJARS_USERNAME, CLOJARS_PASSWORD)
      clojure -T:build native-jar      the uberjar native-image compiles into libpsosf
      clojure -T:build clean
 
@@ -103,6 +104,19 @@
   (doseq [a (vals artifacts)]
     (let [{:keys [lib class-dir basis jar-file]} (build-jar a)]
       (b/install {:lib lib :version version :basis basis :class-dir class-dir :jar-file jar-file}))))
+
+(defn deploy
+  "Builds both jars and deploys them to Clojars, the core library first since
+   the directive library depends on it. Needs CLOJARS_USERNAME and
+   CLOJARS_PASSWORD (a Clojars deploy token) in the environment."
+  [_]
+  (clean nil)
+  (doseq [a [(:core artifacts) (:directives artifacts)]]
+    (let [{:keys [lib class-dir jar-file]} (build-jar a)]
+      ((requiring-resolve 'deps-deploy.deps-deploy/deploy)
+       {:installer :remote
+        :artifact  jar-file
+        :pom-file  (format "%s/META-INF/maven/%s/%s/pom.xml" class-dir (namespace lib) (name lib))}))))
 
 (def ^:private builder-classes
   "Paths native-image supplies itself, which must not be in the jar."
