@@ -57,7 +57,7 @@
                  "Accounts.csv" ",\ntext,number\n,\nid,amount\n1,435\n"}
         kid "acme/users/a.mensah@acme.example/2026-11"]
     (-> (.generateKey (.-subtle js/crypto) #js {:name "Ed25519"} false #js ["sign" "verify"])
-        (.then (fn [kp]
+        (.then (fn [^js kp]
                  (.then (sign/raw-public-key (.-publicKey kp))
                         (fn [pk]
                           (.then (sign/sign-entries entries {:private-key (.-privateKey kp) :key-id kid :role "author"

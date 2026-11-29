@@ -6,9 +6,12 @@
 {:source-paths ["src" "test" "directives/src" "directives/test"]
  :dependencies [[metosin/malli "0.16.4"] [org.clojure/test.check "1.1.1"]]
  :builds
- {:npm {:target     :esm
+ {;; Published bundles: a JavaScript property the compiler cannot type could
+  ;; be renamed by advanced compilation, so inference warnings fail the build.
+  :npm {:target     :esm
         :output-dir "npm/psosf/dist"
         :js-options {:js-provider :import}
+        :compiler-options {:warnings-as-errors #{:infer-warning}}
         :modules    {:psosf {:exports {classify    psosf.js/classify
                                        read        psosf.js/read
                                        write       psosf.js/write
@@ -24,6 +27,7 @@
   :directives {:target     :esm
                :output-dir "npm/psosf-directives/dist"
                :js-options {:js-provider :import}
+               :compiler-options {:warnings-as-errors #{:infer-warning}}
                :modules    {:psosf-directives {:exports {check     pebblestream.directives.js/check
                                                          checkZip  pebblestream.directives.js/check-zip
                                                          parseLine pebblestream.directives.js/parse-line}}}}

@@ -55,7 +55,7 @@
                   (fflate/unzipSync
                    bytes
                    #js {:filter
-                        (fn [f]
+                        (fn [^js f]
                           (let [n (.-name f) size (.-originalSize f) csize (max 1 (.-size f))]
                             (swap! seen conj n)
                             (swap! total + size)
@@ -104,7 +104,7 @@
   "classifyZip(bytes, options?) -> result. Unzips, then classifies."
   ([bytes] (classify-zip bytes #js {}))
   ([bytes options]
-   (let [u (unzip bytes)]
+   (let [^js u (unzip bytes)]
      (if (pos? (.-length (.-errors u)))
        (->js {"level" "invalid" "errors" (js->clj (.-errors u)) "warnings" [] "acceptance-errors" []})
        (classify (.-entries u) options)))))
@@ -139,7 +139,7 @@
 (defn sign
   "sign(entries, {privateKey, keyId, role, signer, signedAt}) -> Promise<entries>.
    privateKey is a WebCrypto Ed25519 CryptoKey, which may be non-extractable."
-  [entries options]
+  [entries ^js options]
   (.then (sign/sign-entries (js->clj entries)
                             {:private-key (.-privateKey options)
                              :key-id      (.-keyId options)
@@ -148,7 +148,7 @@
                              :signed-at   (or (.-signedAt options) (.toISOString (js/Date.)))})
          clj->js))
 
-(defn- details [options]
+(defn- details [^js options]
   (cond-> {:key-id    (.-keyId options)
            :role      (.-role options)
            :signer    (js->clj (.-signer options))

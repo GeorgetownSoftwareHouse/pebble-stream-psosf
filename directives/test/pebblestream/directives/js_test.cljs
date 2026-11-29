@@ -23,24 +23,24 @@
   (m/update-sheet archive "Totals" m/set-annotation "Fund ID"
                   ["pebblestream:from(ClassNII)" "pebblestream:group(\"Fund ID\")" "pebblestream:sum(\"NII\")"]))
 
-(defn- codes [report] (set (map #(.-code %) (.-errors report))))
+(defn- codes [^js report] (set (map (fn [^js e] (.-code e)) (.-errors report))))
 
 (deftest check-entries-and-zip
-  (let [ok (djs/check (clj->js (psosf/write-entries archive)) #js {"allowed-functions" #js ["SUM"]})]
+  (let [^js ok (djs/check (clj->js (psosf/write-entries archive)) #js {"allowed-functions" #js ["SUM"]})]
     (is (true? (.-passed ok)))
     (is (= "acceptable" (.-level ok))))
-  (let [r (djs/check-zip (psjs/zip (clj->js (psosf/write-entries broken))))
-        e (first (filter #(= "unknown-header" (.-code %)) (.-errors r)))]
+  (let [^js r (djs/check-zip (psjs/zip (clj->js (psosf/write-entries broken))))
+        ^js e (first (filter (fn [^js f] (= "unknown-header" (.-code f))) (.-errors r)))]
     (is (false? (.-passed r)))
     (is (= #{"unknown-header"} (codes r)))
     (is (= "NII" (.-argument e)))
     (is (= "Did you mean \"NII ($)\"?" (.-fix e))))
-  (is (= "invalid" (.-level (djs/check-zip (js/Uint8Array. #js [1 2 3]))))))
+  (is (= "invalid" (.-level ^js (djs/check-zip (js/Uint8Array. #js [1 2 3]))))))
 
 (deftest parse-line
-  (let [p (djs/parse-line "pebblestream:sort(\"Last\", \"Date\":desc, Inputs!B2)")]
+  (let [^js p (djs/parse-line "pebblestream:sort(\"Last\", \"Date\":desc, Inputs!B2)")]
     (is (= "sort" (.-directive p)))
     (is (= "paren" (.-syntax p)))
     (is (= ["Last" {"column" "Date" "order" "desc"} {"ref" "Inputs!B2"}] (js->clj (.-args p)))))
-  (is (= "colon" (.-syntax (djs/parse-line "pebblestream:hint:key:value"))))
-  (is (string? (.-error (djs/parse-line "pebblestream:join(\"Rates\"")))))
+  (is (= "colon" (.-syntax ^js (djs/parse-line "pebblestream:hint:key:value"))))
+  (is (string? (.-error ^js (djs/parse-line "pebblestream:join(\"Rates\"")))))

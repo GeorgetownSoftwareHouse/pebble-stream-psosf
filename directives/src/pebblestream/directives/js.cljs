@@ -18,7 +18,7 @@
   "checkZip(bytes, options?) -> report. Unzips in memory, then checks."
   ([bytes] (check-zip bytes #js {}))
   ([bytes options]
-   (let [u (psjs/unzip bytes)]
+   (let [^js u (psjs/unzip bytes)]
      (if (pos? (.-length (.-errors u)))
        (clj->js {"passed" false "level" "invalid" "errors" (js->clj (.-errors u))
                  "warnings" [] "acceptance-errors" []})
