@@ -7,12 +7,13 @@ A release is made by pushing a version tag. The [release workflow](.github/workf
 1. Set the version in `VERSION`, `package.json`, `npm/psosf/package.json`, `npm/psosf-directives/package.json` and `python/pyproject.toml`. `bb version:check` confirms they agree.
 2. Add an entry to `CHANGELOG.md` headed `## <version> (<date>)`. It becomes the release's notes.
 3. Commit, and push to `main`. Wait for CI and the native workflow to pass.
-4. Tag and push the tag:
+4. Run the release script with the version:
 
    ```
-   git tag -a v0.1.0 -m "PSOSF 0.1.0"
-   git push origin v0.1.0
+   ./create-release.sh 0.1.0
    ```
+
+   It checks that the version files and `CHANGELOG.md` agree, that you are on `main` with no uncommitted changes, that `main` is in step with GitHub, and that the tag doesn't exist yet. It then shows the commit and tag and asks you to confirm before tagging and pushing. `./create-release.sh 0.1.0 --dry-run` runs the checks without tagging.
 
 5. Watch **Actions → Release**. When it finishes, the release appears under **Releases**.
 

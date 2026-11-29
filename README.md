@@ -364,6 +364,6 @@ Requires a JDK (11 or later), the [Clojure CLI](https://clojure.org/guides/insta
 
 To publish the npm packages after `bb npm`, from the repository root: `npm publish --workspace npm/psosf --access public`, then the same for `npm/psosf-directives`. Scoped packages are private on npm unless published with `--access public`.
 
-To make a release, see [RELEASING.md](RELEASING.md).
+To make a release, run `./create-release.sh <version>`; see [RELEASING.md](RELEASING.md).
 
 The version lives in `VERSION`; `bb jar` and `bb npm` refuse to build if any `package.json` disagrees.
