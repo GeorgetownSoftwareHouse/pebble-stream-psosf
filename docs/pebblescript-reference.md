@@ -225,7 +225,7 @@ pebblestream:header-map("Annual Amount ($)", "Total Shared Expense ($)")
 
 ## Spreadsheet fragments
 
-A Pebble Stream spreadsheet is a collection of **fragments**. A fragment is one worksheet together with the worksheets it depends on directly. Fragments are the unit in which a spreadsheet can be built, computed and tested independently, by people or by agents. The spreadsheet fragment is the subject of a Georgetown Software House, Inc. patent.
+A Pebble Stream spreadsheet is a collection of **fragments**. A fragment is one worksheet together with the worksheets it depends on directly. Fragments are the unit in which a spreadsheet can be built, computed and tested independently, by people or by agents.
 
 ### What a fragment is
 
