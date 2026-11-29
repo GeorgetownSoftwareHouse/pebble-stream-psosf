@@ -104,6 +104,15 @@
     (let [{:keys [lib class-dir basis jar-file]} (build-jar a)]
       (b/install {:lib lib :version version :basis basis :class-dir class-dir :jar-file jar-file}))))
 
+(def ^:private builder-classes
+  "Paths native-image supplies itself, which must not be in the jar."
+  ["^org/graalvm/.*"
+   "^com/oracle/.*"
+   "^jdk/graal/.*"
+   "^META-INF/native-image/(org\\.graalvm|com\\.oracle).*"
+   "^META-INF/services/(org\\.graalvm|com\\.oracle|jdk\\.graal).*"
+   "(^|.*/)module-info\\.class$"])
+
 (defn native-jar
   "An uberjar for native-image: the library's namespaces compiled ahead of
    time with direct linking (reflection warnings printed, and they must be
@@ -127,10 +136,11 @@
               :class-dir  class-dir
               :basis      basis
               :javac-opts ["--release" "21" "-proc:none"]})
-    ;; The GraalVM SDK is needed to compile the entry points, but native-image
-    ;; supplies it itself; packed into the jar, its settings would force the
-    ;; jar onto the module path.
+    ;; The GraalVM SDK and image builder classes are needed to compile the
+    ;; entry points, but native-image supplies them itself and refuses a jar
+    ;; that carries its own copies (com.oracle.svm, org.graalvm, and their
+    ;; service registrations and native-image settings).
     (b/uber {:class-dir class-dir :uber-file jar-file :basis basis
-             :exclude   ["^org/graalvm/.*" "^META-INF/native-image/org\\.graalvm.*" "(^|.*/)module-info\\.class$"]})
+             :exclude   builder-classes})
     (println "Built" jar-file)))
 
