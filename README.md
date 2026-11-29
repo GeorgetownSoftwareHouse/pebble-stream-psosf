@@ -1,5 +1,7 @@
 # PSOSF for Clojure
 
+[![CI](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/ci.yml) [![Native library and Python](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/native.yml/badge.svg?branch=main)](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/native.yml) [![Nightly fuzzing](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/fuzz.yml/badge.svg?event=schedule)](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/fuzz.yml) [![Conformance](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/GeorgetownSoftwareHouse/pebble-stream-psosf/badges/conformance.json)](conformance/README.md) [![Fuzzing](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/GeorgetownSoftwareHouse/pebble-stream-psosf/badges/fuzz.json)](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/fuzz.yml)
+
 Read, write, traverse and classify [Pebble Stream Open Spreadsheet Format](https://docs.pebblestream.com/docs/pebble-stream-open-spreadsheet-format) (PSOSF) archives from Clojure and ClojureScript.
 
 PSOSF is a plain-text form of a spreadsheet: one CSV file per worksheet, plus a manifest, bundled in a ZIP archive. This library lets people, tools and AI agents work with PSOSF archives safely, without Excel and without Pebble Stream.
@@ -195,6 +197,8 @@ For a key the library should never hold (the Zen service's key store, a hardware
 The [signature conformance cases](conformance/signatures) are signed on the JVM and verified on the JVM, in JavaScript (Node and browsers), and through the native library in Python; archives signed in JavaScript verify on the JVM; and every platform must produce the same signing message, byte for byte, as `conformance/signatures/signing-message.json`.
 
 ## Fuzzing
+
+The **Nightly fuzzing** badge at the top of this page shows the result of the latest nightly run, and the **Fuzzing** badge how many generated inputs it checked; each run's page breaks the total down. The **Conformance** badge counts the conformance and signature cases the latest build on `main` passed. Both count badges are published by the workflows to the `badges` branch and rendered by [shields.io](https://shields.io).
 
 The readers are fuzzed with property tests (`test/psosf/fuzz_test.cljc`) that run on the JVM and in JavaScript: writing then reading returns the original for CSV, fields and JSON; no field the writer emits begins with a trigger character; malformed and mutated input, including corrupted ZIP bytes, is rejected with an error and never crashes, hangs or exhausts the stack; and a mutated archive that passes classification writes back to one that classifies the same way. Every test run includes a brief pass. A nightly job runs 200,000 cases per property on the JVM, 50,000 in JavaScript, and 30 minutes of coverage-guided fuzzing with [Jazzer](https://github.com/CodeIntelligenceTesting/jazzer). Any failing input becomes a conformance case once fixed. The first run found a stack overflow on deeply nested JSON, now refused beyond 256 levels.
 

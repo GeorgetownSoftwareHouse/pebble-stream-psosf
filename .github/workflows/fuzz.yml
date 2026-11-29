@@ -23,11 +23,14 @@ jobs:
         with:
           cli: latest
       - name: JVM, 200,000 cases per property
-        run: PSOSF_FUZZ_RUNS=200000 clojure -M:test psosf.fuzz-test
+        run: |
+          PSOSF_FUZZ_RUNS=200000 clojure -M:test psosf.fuzz-test
+          echo "- JVM: 8 properties, 200,000 generated inputs each, all passed" >> "$GITHUB_STEP_SUMMARY"
       - name: ClojureScript, 50,000 cases per property
         run: |
           npm ci || npm install
           PSOSF_FUZZ_RUNS=50000 npm run test:fuzz
+          echo "- JavaScript: 8 properties, 50,000 generated inputs each, all passed" >> "$GITHUB_STEP_SUMMARY"
 
   jazzer:
     runs-on: ubuntu-latest
@@ -56,8 +59,30 @@ jobs:
             --instrumentation_includes='psosf.**' \
             -max_total_time=1800 \
             -artifact_prefix=target/fuzz-findings/
+          echo "- Jazzer: 30 minutes of coverage-guided fuzzing of the JVM readers, no findings" >> "$GITHUB_STEP_SUMMARY"
       - if: failure()
         uses: actions/upload-artifact@v5
         with:
           name: fuzz-findings
           path: target/fuzz-findings/
+
+  badge:
+    needs: [properties, jazzer]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # to publish the fuzzing badge on the badges branch
+    steps:
+      - uses: actions/checkout@v5
+      - name: Publish the fuzzing badge
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          properties=$(grep -c "(prop/for-all" test/psosf/fuzz_test.cljc)
+          total=$(python3 -c "print(f'{$properties * (200000 + 50000):,}')")
+          if [ "${{ needs.properties.result }}" = "success" ] && [ "${{ needs.jazzer.result }}" = "success" ]; then
+            bash .github/scripts/publish-badge.sh fuzz fuzzing "$total inputs passed" brightgreen
+          else
+            bash .github/scripts/publish-badge.sh fuzz fuzzing failing red
+          fi
+
