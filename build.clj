@@ -27,6 +27,7 @@
    :directives {:lib       'com.pebblestream/psosf-directives
                 :root      "directives"
                 :src-dirs  ["directives/src"]
+                :local-deps ['com.pebblestream/psosf]
                 :java-dirs []
                 :description "The PebbleScript directive registry and directive string parser."}})
 
@@ -42,9 +43,26 @@
 
 (defn- jar-path [lib] (format "target/%s-%s.jar" (name lib) version))
 
-(defn- build-jar [{:keys [lib root src-dirs java-dirs description]}]
+(defn- add-sibling-dependencies!
+  "write-pom leaves out dependencies on local folders, such as the directive
+   library's dependency on the core library. Adds each to the pom, at this
+   release's version, so the published jar declares what it needs."
+  [class-dir lib deps]
+  (when (seq deps)
+    (let [pom (format "%s/META-INF/maven/%s/%s/pom.xml" class-dir (namespace lib) (name lib))
+          xml (slurp pom)
+          entries (apply str (for [d deps]
+                               (format "    <dependency>\n      <groupId>%s</groupId>\n      <artifactId>%s</artifactId>\n      <version>%s</version>\n    </dependency>\n"
+                                       (namespace d) (name d) version)))]
+      (spit pom (if (string/includes? xml "</dependencies>")
+                  (string/replace-first xml #"\n[ \t]*</dependencies>" (str "\n" entries "  </dependencies>"))
+                  (string/replace-first xml "</project>" (str "  <dependencies>\n" entries "  </dependencies>\n</project>")))))))
+
+(defn- build-jar [{:keys [lib root src-dirs java-dirs description local-deps]}]
   (let [class-dir (str "target/classes/" (name lib))
-        basis     (b/create-basis {:project (str root "/deps.edn")})]
+        ;; Resolve the module's deps.edn from its own folder, so a relative
+        ;; {:local/root ".."} in directives/deps.edn means the repository root.
+        basis     (b/with-project-root root (b/create-basis {:project "deps.edn"}))]
     (b/delete {:path class-dir})
     (b/write-pom {:class-dir class-dir
                   :lib       lib
@@ -64,7 +82,8 @@
       (b/javac {:src-dirs   java-dirs
                 :class-dir  class-dir
                 :basis      basis
-                :javac-opts ["--release" "11"]}))
+                :javac-opts ["--release" "11" "-proc:none"]}))
+    (add-sibling-dependencies! class-dir lib local-deps)
     (b/jar {:class-dir class-dir :jar-file (jar-path lib)})
     (println "Built" (jar-path lib))
     {:lib lib :class-dir class-dir :basis basis :jar-file (jar-path lib)}))
@@ -104,7 +123,7 @@
     (b/javac {:src-dirs   ["src/java" "native/src/java"]
               :class-dir  class-dir
               :basis      basis
-              :javac-opts ["--release" "21"]})
+              :javac-opts ["--release" "21" "-proc:none"]})
     (b/uber {:class-dir class-dir :uber-file jar-file :basis basis})
     (println "Built" jar-file)))
 
