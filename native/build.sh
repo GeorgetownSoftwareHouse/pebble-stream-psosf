@@ -9,11 +9,26 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-clojure -T:build native-jar
+# The Clojure CLI: `clojure` where it is on the PATH; otherwise babashka's
+# built-in copy, which is how this script runs in bash on Windows, where the
+# CLI is a PowerShell module.
+if command -v clojure >/dev/null 2>&1; then
+  CLOJURE=(clojure)
+else
+  CLOJURE=(bb clojure)
+fi
+
+case "$(uname -s)" in
+  Linux*)  lib=libpsosf.so;    native_image=native-image ;;
+  Darwin*) lib=libpsosf.dylib; native_image=native-image ;;
+  *)       lib=libpsosf.dll;   native_image=native-image.cmd ;;
+esac
+
+"${CLOJURE[@]}" -T:build native-jar
 mkdir -p target/native
 cp native/psosf.h target/native/
 
-native-image \
+"$native_image" \
   --shared \
   -jar target/psosf-native.jar \
   -o target/native/libpsosf \
@@ -22,11 +37,6 @@ native-image \
   --initialize-at-build-time=com.pebblestream.psosf.NativeEntryPoints \
   -H:+ReportExceptionStackTraces
 
-case "$(uname -s)" in
-  Linux*)  lib=libpsosf.so ;;
-  Darwin*) lib=libpsosf.dylib ;;
-  *)       lib=libpsosf.dll ;;
-esac
 echo "Built target/native/$lib"
 
 if command -v cc >/dev/null 2>&1 && [ "$lib" != "libpsosf.dll" ]; then

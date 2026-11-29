@@ -46,7 +46,7 @@
 
   native
   {:doc  "Build libpsosf with GraalVM native-image into target/native/"
-   :task (shell "native/build.sh")}
+   :task (shell "bash native/build.sh")}
 
   test
   {:doc     "Run every test suite"
