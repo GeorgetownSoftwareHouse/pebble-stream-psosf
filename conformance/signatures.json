@@ -1,0 +1,14 @@
+{
+  "cases": [
+    "author-and-approver",
+    "unsigned",
+    "changed-cell",
+    "added-file",
+    "relabelled-role",
+    "unknown-key",
+    "revoked-before-receipt",
+    "revoked-after-receipt",
+    "approver-custody-policy"
+  ],
+  "version": "1"
+}

@@ -68,6 +68,15 @@
      (err :unexpected-entry p "This file is not part of a PSOSF archive."))))
 
 #?(:clj
+   (defn- decode-utf8
+     "Decodes UTF-8 strictly: nil for invalid bytes, never replacement characters."
+     [^bytes b]
+     ;; Invalid bytes decode to replacement characters, which re-encode to
+     ;; different bytes; valid UTF-8 round-trips exactly.
+     (let [s (String. b StandardCharsets/UTF_8)]
+       (when (java.util.Arrays/equals b (.getBytes s StandardCharsets/UTF_8)) s))))
+
+#?(:clj
    (defn read-zip
      "Reads a PSOSF archive from a file path. Returns {:entries {path text}
       :errors [...]}. Entries are read from the central directory into memory
@@ -102,8 +111,12 @@
                            :errors (conj errors (err (case over :size :entry-too-large :total :archive-too-large :ratio :compression-ratio)
                                                      p "The archive exceeds a size or compression limit; reading stopped."))}
                           (recur (rest es) (+ total n)
-                                 (assoc out p (String. (.toByteArray buf) StandardCharsets/UTF_8))
-                                 errors)))))
+                                 (if-let [text (decode-utf8 (.toByteArray buf))]
+                                   (assoc out p text)
+                                   out)
+                                 (if (decode-utf8 (.toByteArray buf))
+                                   errors
+                                   (conj errors (err :bad-encoding p "The entry is not valid UTF-8."))))))))
                   {:entries out :errors errors})))))
         (catch Exception e
           {:errors [(err :bad-zip nil (str "Not a readable ZIP archive: " (.getMessage e)))]})))))

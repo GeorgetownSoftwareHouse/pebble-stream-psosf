@@ -77,7 +77,7 @@
                 read-line* (fn [line-no rec cell?]
                              (map-indexed
                               (fn [col f]
-                                (let [r      (field/read-field f {:cell? cell? :legacy? legacy?})
+                                (let [r      (field/read-field f {:cell? cell? :legacy? legacy? :data? cell?})
                                       header (nth header-line col nil)]
                                   (if (:error r)
                                     {:error (err file-name line-no header (:error r) (:message r) (:fix r))}
@@ -117,7 +117,13 @@
                                  :style      (:style (nth styles i {}))})
                               (range width))]
             {:sheet  {:name sheet-name :columns columns :rows (mapv #(mapv (fn [c] (if (:error c) {:kind :text :text ""} c)) %) rows)}
-             :errors (vec (concat width-errs field-errs header-errs type-errs style-errs))})))))))
+             :errors (vec (concat width-errs field-errs header-errs type-errs style-errs))
+             :warnings (vec (for [h headers
+                                  :let [mixed (field/mixed-scripts h)]
+                                  :when mixed]
+                              (err file-name 4 h :mixed-scripts
+                                   (str "The header mixes " (string/join " and " mixed)
+                                        " letters, so it can look like a different header."))))})))))))
 
 (defn write
   "Writes a parsed worksheet back to file text."

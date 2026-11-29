@@ -12,7 +12,15 @@
 
    Writing: text beginning with a trigger character, an apostrophe or psosf:
    gets a leading apostrophe; a formula gets the psosf: prefix. A plain number
-   such as -400 is written as is."
+   such as -400 is written as is.
+
+   Every field is also checked for characters and length:
+     - no control characters other than tab, line feed and carriage return,
+       so raw binary cannot sit in a field;
+     - no more than 32,767 characters, Excel's limit for a cell;
+     - no Unicode direction controls, which can make text display differently
+       from what it is, except in data values, where right-to-left text
+       legitimately uses them."
   (:require [clojure.string :as string]))
 
 (def prefix "psosf:")
@@ -43,12 +51,56 @@
                  (str prefix text))
     :text    (write-text text)))
 
-(defn read-field
-  "Reads one field. Options: :cell? true when the field is a cell (line 5
-   onward), the only place a formula may appear; :legacy? true for a
-   version 1.0 archive. Returns content, or
-   {:error code :message ... :fix ...}."
-  [field {:keys [cell? legacy?]}]
+(def max-field-length
+  "Excel's limit on the characters in a cell, counted as UTF-16 code units."
+  32767)
+
+(def ^:private control-re
+  ;; C0 controls except tab, LF and CR; DEL; C1 controls
+  #"[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]")
+
+(def ^:private bidi-re
+  ;; Arabic letter mark, LRM, RLM, embeddings and overrides, isolates
+  #"[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]")
+
+(defn- code-point-hex [s re]
+  (let [c (re-find re s)
+        n #?(:clj (int (first c)) :cljs (.charCodeAt c 0))
+        h (string/upper-case #?(:clj (Integer/toHexString n) :cljs (.toString n 16)))]
+    (str "U+" (apply str (repeat (- 4 (count h)) "0")) h)))
+
+(defn character-error
+  "An error for a field's characters or length, or nil. data? true for a data
+   value (not a formula), where direction controls are allowed."
+  [field data?]
+  (cond
+    (> (count field) max-field-length)
+    {:error :field-too-long
+     :message (str "A field may hold at most " max-field-length " characters, Excel's cell limit; this one holds " (count field) ".")}
+    (re-find control-re field)
+    {:error :control-character
+     :message (str "A field may not contain the control character " (code-point-hex field control-re) ".")
+     :fix "Remove it. Binary content must not be stored in a field."}
+    (and (not data?) (re-find bidi-re field))
+    {:error :bidi-control
+     :message (str "Headers, annotations and formulas may not contain the direction control " (code-point-hex field bidi-re)
+                   ", which can make text display differently from what it is.")
+     :fix "Remove it."}))
+
+(def ^:private scripts
+  #?(:clj  {"Latin" #"\p{IsLatin}" "Cyrillic" #"\p{IsCyrillic}" "Greek" #"\p{IsGreek}"}
+     :cljs {"Latin" (js/RegExp. "\\p{Script=Latin}" "u") "Cyrillic" (js/RegExp. "\\p{Script=Cyrillic}" "u")
+            "Greek" (js/RegExp. "\\p{Script=Greek}" "u")}))
+
+(defn mixed-scripts
+  "The scripts a name mixes from Latin, Cyrillic and Greek, when it mixes two
+   or more: such a name can impersonate another (a Cyrillic а in place of a
+   Latin a). nil otherwise."
+  [s]
+  (let [found (sort (for [[script re] scripts :when (re-find re s)] script))]
+    (when (> (count found) 1) found)))
+
+(defn- read-escaped [field cell? legacy?]
   (cond
     ;; Version 1.0: a cell beginning with = is a formula, and only text
     ;; beginning with = or ' was escaped with an apostrophe.
@@ -83,3 +135,16 @@
               (str "Write '" field "."))})
 
     :else {:kind :text :text field}))
+
+(defn read-field
+  "Reads one field. Options: :cell? true when the field is a cell (line 5
+   onward), the only place a formula may appear; :legacy? true for a
+   version 1.0 archive; :data? true for a data value (a cell, or a test
+   file's value), where direction controls are allowed. Returns content, or
+   {:error code :message ... :fix ...}."
+  [field {:keys [cell? legacy? data?]}]
+  (let [formula? (or (string/starts-with? field prefix)
+                     (and legacy? cell? (string/starts-with? field "=")))]
+    (or (character-error field (and data? (not formula?)))
+        (read-escaped field cell? legacy?))))
+

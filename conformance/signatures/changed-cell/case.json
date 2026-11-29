@@ -1,0 +1,46 @@
+{
+  "description": "A cell changed after signing invalidates every signature.",
+  "expect": {
+    "changed": [
+      "Accounts.csv"
+    ],
+    "status": "failed",
+    "valid": [
+      false,
+      false
+    ]
+  },
+  "input": {
+    "entries": {
+      "Accounts.csv": ",\ntext,number\n,\nid,amount\n1,436\n2,-400\n",
+      "manifest.json": "{\n  \"format\": \"psosf\",\n  \"format-version\": \"1.1\",\n  \"name\": \"Ledger\",\n  \"sheets\": [\n    \"Accounts\"\n  ]\n}\n",
+      "signatures.json": "{\n  \"digests\": [\n    {\n      \"path\": \"Accounts.csv\",\n      \"sha-256\": \"f7576498652977de38f417926e1b3c0f1c4dd8b78cd1ade80cb9e0d550c06a03\"\n    },\n    {\n      \"path\": \"manifest.json\",\n      \"sha-256\": \"f629eaf46140fa753cd7b53dca75d7c65c1871c08cdfec5f8cdef651da354cc4\"\n    }\n  ],\n  \"format\": \"psosf-signatures\",\n  \"format-version\": \"1\",\n  \"signatures\": [\n    {\n      \"algorithm\": \"ed25519\",\n      \"key-id\": \"acme/users/author@acme.example/2026-11\",\n      \"role\": \"author\",\n      \"signature\": \"Z1homoiifK2WasYbStGpeLpo16Y4D4iAI2Y82mMj49+Ix2wkw7li012aJBylZ/NUISU8z46wgv6OiO3Z0J3ZAQ==\",\n      \"signed-at\": \"2026-11-29T10:00:00Z\",\n      \"signer\": {\n        \"id\": \"author@acme.example\",\n        \"kind\": \"human\"\n      }\n    },\n    {\n      \"algorithm\": \"ed25519\",\n      \"key-id\": \"acme/users/approver@acme.example/2026-11\",\n      \"role\": \"approver\",\n      \"signature\": \"nIiyhOvvwrzCcsYQ1nDEPFkVUYgNCMaKLPuV5GhPs8LWs7p7Sa1WkZW6GAKBXlxgYLLjnt3m+x+NnmT7zZxqCA==\",\n      \"signed-at\": \"2026-11-29T10:00:00Z\",\n      \"signer\": {\n        \"id\": \"approver@acme.example\",\n        \"kind\": \"human\"\n      }\n    }\n  ]\n}\n"
+    }
+  },
+  "keys": [
+    {
+      "custody": "device",
+      "key-id": "acme/users/author@acme.example/2026-11",
+      "owner": {
+        "id": "author@acme.example",
+        "kind": "human"
+      },
+      "public-key": "4EfSGHXxTv51X67xcEiFHt/D49m1IbTjxZsgwN/EkZ4=",
+      "registered-at": "2026-11-01T00:00:00Z",
+      "revoked-at": null
+    },
+    {
+      "custody": "device",
+      "key-id": "acme/users/approver@acme.example/2026-11",
+      "owner": {
+        "id": "approver@acme.example",
+        "kind": "human"
+      },
+      "public-key": "raF7cq1CXhb+IWjE2//cdH5CFSrDL4o/T9cnQ+2RsWM=",
+      "registered-at": "2026-11-01T00:00:00Z",
+      "revoked-at": null
+    }
+  ],
+  "name": "changed-cell",
+  "options": {}
+}

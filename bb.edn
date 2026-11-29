@@ -6,8 +6,8 @@
 
   test:jvm
   {:doc  "Run the psosf tests on the JVM (babashka)"
-   :task (do (require 'clojure.test 'psosf.core-test 'psosf.model-test 'psosf.conformance-test)
-             (let [{:keys [fail error]} (clojure.test/run-tests 'psosf.core-test 'psosf.model-test 'psosf.conformance-test)]
+   :task (do (require 'clojure.test 'psosf.core-test 'psosf.model-test 'psosf.conformance-test 'psosf.sign-test 'psosf.signature-conformance-test 'psosf.fuzz-test)
+             (let [{:keys [fail error]} (clojure.test/run-tests 'psosf.core-test 'psosf.model-test 'psosf.conformance-test 'psosf.sign-test 'psosf.signature-conformance-test 'psosf.fuzz-test)]
                (when (pos? (+ fail error)) (System/exit 1))))}
 
   test:directives
@@ -31,9 +31,31 @@
   {:doc  "Run the directive check's ClojureScript tests (shadow-cljs and Node)"
    :task (shell "npm run test:directives")}
 
+  test:browser
+  {:doc  "Run the conformance and signature tests in Chromium, Firefox and WebKit (needs: npx playwright install --with-deps)"
+   :task (shell "npm run test:browser")}
+
+  test:python
+  {:doc  "Run the Python tests (PSOSF_LIBRARY=path/to/libpsosf, or PSOSF_TEST_BACKEND=bb)"
+   :task (shell {:dir "python" :extra-env {"PYTHONPATH" "src"}} "python3 -m pytest -q")}
+
+  fuzz
+  {:doc  "Fuzz the readers for longer: bb fuzz [cases-per-property], default 20000"
+   :task (let [n (or (first *command-line-args*) "20000")]
+           (shell {:extra-env {"PSOSF_FUZZ_RUNS" n}} "bb -cp src:test -e \"(require 'clojure.test 'psosf.fuzz-test) (let [{:keys [fail error]} (clojure.test/run-tests 'psosf.fuzz-test)] (System/exit (if (zero? (+ fail error)) 0 1)))\""))}
+
+  native
+  {:doc  "Build libpsosf with GraalVM native-image into target/native/"
+   :task (shell "native/build.sh")}
+
   test
   {:doc     "Run every test suite"
    :depends [test:jvm test:directives test:cljs test:cljs-directives]}
+
+  verify
+  {:doc  "Verify a signed PSOSF archive: bb verify FILE.psosf --keys KEYS.json [--received-at ISO-TIME]"
+   :task (do (require 'psosf.verify-cli)
+             (System/exit ((resolve 'psosf.verify-cli/run) *command-line-args*)))}
 
   conformance:generate
   {:doc  "Regenerate the conformance cases from conformance/generate.clj"
@@ -44,6 +66,10 @@
    :task (do (require 'pebblestream.directives.cli)
              (System/exit ((resolve 'pebblestream.directives.cli/run) *command-line-args*)))}
 
+  conformance:generate-signatures
+  {:doc  "Regenerate the signature conformance cases (new keys each run)"
+   :task (shell "bb -cp src conformance/generate_signatures.clj")}
+
   version:check
   {:doc  "Fail if package.json and VERSION disagree"
    :task (let [v   (string/trim (slurp "VERSION"))
@@ -51,6 +77,10 @@
            (doseq [f ["package.json" "npm/psosf/package.json" "npm/psosf-directives/package.json"]]
              (when-not (= v (pkg-version f))
                (println "VERSION is" v "but" f "is" (pkg-version f))
+               (System/exit 1)))
+           (let [py (second (re-find (re-pattern "(?m)^version = \"([^\"]+)\"") (slurp "python/pyproject.toml")))]
+             (when-not (= v py)
+               (println "VERSION is" v "but python/pyproject.toml is" py)
                (System/exit 1))))}
 
   jar

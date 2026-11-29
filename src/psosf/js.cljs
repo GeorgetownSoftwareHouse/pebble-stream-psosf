@@ -7,6 +7,7 @@
   (:refer-clojure :exclude [read])
   (:require [psosf.api :as api]
             [psosf.archive :as archive]
+            [psosf.sign :as sign]
             ["fflate" :as fflate]))
 
 (defn- ->clj [x] (js->clj x))
@@ -107,3 +108,71 @@
      (if (pos? (.-length (.-errors u)))
        (->js {"level" "invalid" "errors" (js->clj (.-errors u)) "warnings" [] "acceptance-errors" []})
        (classify (.-entries u) options)))))
+
+;; ========================================================
+;; Signatures
+;; ========================================================
+
+(defn- result->js [r]
+  (letfn [(j [x] (cond (keyword? x) (name x)
+                       (map? x) (into {} (for [[k v] x :when (some? v)] [(if (keyword? k) (name k) k) (j v)]))
+                       (sequential? x) (mapv j x)
+                       :else x))]
+    (clj->js (j r))))
+
+(defn verify
+  "verify(entries, keys, options?) -> Promise<result>. keys is an array of key
+   records, or a function from a key id to a key record (or a promise of
+   one). options: receivedAt, approverCustody."
+  ([entries keys] (verify entries keys #js {}))
+  ([entries keys options]
+   (let [resolve (if (fn? keys)
+                   keys
+                   (let [by-id (into {} (map (juxt #(get % "key-id") identity)) (js->clj keys))] by-id))
+         opts    (js->clj (or options #js {}))]
+     (.then (sign/verify-entries (js->clj entries)
+                                 (cond-> {:resolve-key resolve}
+                                   (get opts "receivedAt")      (assoc :received-at (get opts "receivedAt"))
+                                   (get opts "approverCustody") (assoc :approver-custody (set (get opts "approverCustody")))))
+            result->js))))
+
+(defn sign
+  "sign(entries, {privateKey, keyId, role, signer, signedAt}) -> Promise<entries>.
+   privateKey is a WebCrypto Ed25519 CryptoKey, which may be non-extractable."
+  [entries options]
+  (.then (sign/sign-entries (js->clj entries)
+                            {:private-key (.-privateKey options)
+                             :key-id      (.-keyId options)
+                             :role        (.-role options)
+                             :signer      (js->clj (.-signer options))
+                             :signed-at   (or (.-signedAt options) (.toISOString (js/Date.)))})
+         clj->js))
+
+(defn- details [options]
+  (cond-> {:key-id    (.-keyId options)
+           :role      (.-role options)
+           :signer    (js->clj (.-signer options))
+           :signed-at (or (.-signedAt options) (.toISOString (js/Date.)))}
+    (.-publicKey options) (assoc :public-key (.-publicKey options))))
+
+(defn signing-message
+  "signingMessage(entries, {keyId, role, signer, signedAt}) -> Promise<string>:
+   the exact text to sign, for a key the library cannot hold. Sign its UTF-8
+   bytes with Ed25519, then call attachSignature with the same details,
+   including the same signedAt."
+  [entries options]
+  (sign/signing-message (js->clj entries) (details options)))
+
+(defn attach-signature
+  "attachSignature(entries, {keyId, role, signer, signedAt, publicKey?},
+   signatureBase64) -> Promise<entries>. With publicKey (Base64, raw 32 bytes),
+   the signature is checked first and the promise rejects if it does not verify."
+  [entries options signature-base64]
+  (.then (sign/attach-signature (js->clj entries) (details options) signature-base64) clj->js))
+
+(defn export-public-key
+  "exportPublicKey(publicKey) -> Promise<string>: the Base64 of the raw 32
+   bytes, the form registered with the Zen service."
+  [public-key]
+  (sign/raw-public-key public-key))
+

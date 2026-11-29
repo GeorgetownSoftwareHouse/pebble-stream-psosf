@@ -1,0 +1,16 @@
+{
+  "details": {
+    "key-id": "acme/users/author@acme.example/2026-11",
+    "role": "author",
+    "signed-at": "2026-11-29T10:00:00Z",
+    "signer": {
+      "id": "author@acme.example",
+      "kind": "human"
+    }
+  },
+  "entries": {
+    "Accounts.csv": ",\ntext,number\n,\nid,amount\n1,435\n2,-400\n",
+    "manifest.json": "{\n  \"format\": \"psosf\",\n  \"format-version\": \"1.1\",\n  \"name\": \"Ledger\",\n  \"sheets\": [\n    \"Accounts\"\n  ]\n}\n"
+  },
+  "message": "psosf-signature 1\nalgorithm: ed25519\nkey-id: acme/users/author@acme.example/2026-11\nrole: author\nsigner-kind: human\nsigner-id: author@acme.example\nsigned-at: 2026-11-29T10:00:00Z\ndigests:\nf7576498652977de38f417926e1b3c0f1c4dd8b78cd1ade80cb9e0d550c06a03  Accounts.csv\nf629eaf46140fa753cd7b53dca75d7c65c1871c08cdfec5f8cdef651da354cc4  manifest.json\n"
+}

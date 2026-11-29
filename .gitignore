@@ -1,11 +1,17 @@
+*.egg-info/
 *.jar
 .clj-kondo/.cache/
 .cpcache/
 .lsp/.cache/
 .nrepl-port
+.pytest_cache/
 .shadow-cljs/
+__pycache__/
 node_modules/
 npm/*/LICENSE
 npm/*/NOTICE
 npm/*/dist/
+python/build/
+python/dist/
+python/src/psosf/_lib/libpsosf.*
 target/

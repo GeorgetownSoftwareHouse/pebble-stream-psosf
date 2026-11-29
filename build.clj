@@ -8,6 +8,7 @@
      clojure -T:build jar-core        com.pebblestream/psosf
      clojure -T:build jar-directives  com.pebblestream/psosf-directives
      clojure -T:build install         both, into the local Maven repository
+     clojure -T:build native-jar      the uberjar native-image compiles into libpsosf
      clojure -T:build clean
 
    The version is read from VERSION, which package.json must match."
@@ -83,3 +84,27 @@
   (doseq [a (vals artifacts)]
     (let [{:keys [lib class-dir basis jar-file]} (build-jar a)]
       (b/install {:lib lib :version version :basis basis :class-dir class-dir :jar-file jar-file}))))
+
+(defn native-jar
+  "An uberjar for native-image: the library's namespaces compiled ahead of
+   time with direct linking (reflection warnings printed, and they must be
+   fixed), the C entry points, and the native-image API. native/build.sh
+   turns it into libpsosf."
+  [_]
+  (let [class-dir "target/classes/native"
+        basis     (b/create-basis {:project "deps.edn" :aliases [:native]})
+        jar-file  "target/psosf-native.jar"]
+    (b/delete {:path class-dir})
+    (b/compile-clj {:basis        basis
+                    :src-dirs     ["src"]
+                    :class-dir    class-dir
+                    :ns-compile   '[psosf.api psosf.sign psosf.core psosf.json]
+                    :compile-opts {:direct-linking true}
+                    :bindings     {#'clojure.core/*warn-on-reflection* true}})
+    (b/javac {:src-dirs   ["src/java" "native/src/java"]
+              :class-dir  class-dir
+              :basis      basis
+              :javac-opts ["--release" "21"]})
+    (b/uber {:class-dir class-dir :uber-file jar-file :basis basis})
+    (println "Built" jar-file)))
+

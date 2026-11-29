@@ -1,0 +1,11 @@
+<!doctype html>
+<!-- Copyright 2026 Georgetown Software House, Inc. SPDX-License-Identifier: Apache-2.0 -->
+<meta charset="utf-8">
+<title>PSOSF browser tests</title>
+<pre id="out">Running…</pre>
+<script type="module">
+  import { run } from "/target/browser-test/browser-test.js";
+  run(location.origin).then(
+    (r) => { window.__psosfResult = r; document.getElementById("out").textContent = JSON.stringify(r, null, 2); },
+    (e) => { window.__psosfResult = { passed: false, count: 0, failures: [{ name: "runner", problems: [String(e)] }] }; });
+</script>

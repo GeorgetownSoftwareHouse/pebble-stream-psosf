@@ -1,9 +1,10 @@
 ;; The npm packages, both ES modules with fflate kept as an import:
 ;;   npm        -> npm/psosf/dist/             @pebblestream/psosf
 ;;   directives -> npm/psosf-directives/dist/  @pebblestream/psosf-directives
-;; and test-directives, which runs the directive check's tests under Node.
-{:source-paths ["src" "directives/src" "directives/test"]
- :dependencies [[metosin/malli "0.16.4"]]
+;; test-directives, which runs the directive check's tests under Node, and
+;; browser-test, the bundle test/browser/index.html runs in real browsers.
+{:source-paths ["src" "test" "directives/src" "directives/test"]
+ :dependencies [[metosin/malli "0.16.4"] [org.clojure/test.check "1.1.1"]]
  :builds
  {:npm {:target     :esm
         :output-dir "npm/psosf/dist"
@@ -13,7 +14,12 @@
                                        write       psosf.js/write
                                        unzip       psosf.js/unzip
                                        zip         psosf.js/zip
-                                       classifyZip psosf.js/classify-zip}}}}
+                                       classifyZip psosf.js/classify-zip
+                                       verify      psosf.js/verify
+                                       sign        psosf.js/sign
+                                       exportPublicKey psosf.js/export-public-key
+                                       signingMessage  psosf.js/signing-message
+                                       attachSignature psosf.js/attach-signature}}}}
 
   :directives {:target     :esm
                :output-dir "npm/psosf-directives/dist"
@@ -21,6 +27,15 @@
                :modules    {:psosf-directives {:exports {check     pebblestream.directives.js/check
                                                          checkZip  pebblestream.directives.js/check-zip
                                                          parseLine pebblestream.directives.js/parse-line}}}}
+
+  ;; npm dependencies are bundled here, since a browser cannot resolve "fflate"
+  :browser-test {:target     :esm
+                 :output-dir "target/browser-test"
+                 :modules    {:browser-test {:exports {run psosf.browser-test/run}}}}
+
+  :fuzz-js {:target    :node-test
+            :output-to "target/fuzz-js.js"
+            :ns-regexp "psosf\\.fuzz-test$"}
 
   :test-directives {:target    :node-test
                     :output-to "target/test-directives.js"

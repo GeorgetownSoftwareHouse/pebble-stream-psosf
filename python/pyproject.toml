@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pebblestream-psosf"
+version = "0.1.0"
+description = "Read, write, classify, sign and verify Pebble Stream Open Spreadsheet Format (PSOSF) archives."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.9"
+authors = [{ name = "Georgetown Software House, Inc." }]
+keywords = ["psosf", "spreadsheet", "excel", "pebble-stream"]
+classifiers = [
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+]
+
+[project.urls]
+Homepage = "https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+psosf = ["_lib/*", "py.typed"]

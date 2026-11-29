@@ -1,0 +1,28 @@
+{
+  "description": "A header mixing Latin and Cyrillic letters is accepted, with a warning that it can impersonate another.",
+  "expect": {
+    "acceptance-errors": [],
+    "errors": [],
+    "level": "acceptable",
+    "warnings": [
+      {
+        "code": "mixed-scripts",
+        "column": "аmount",
+        "file": "Accounts.csv",
+        "line": 4
+      }
+    ]
+  },
+  "input": {
+    "entries": {
+      "Accounts.csv": "Account identifier.,\"pebblestream:not-blank\nCustomer type.\",Balance.,pebblestream:fail\ntext,text,number,boolean\n,,,\nid,type,аmount,negative\n1,individual,435,psosf:=C2<0\n2,corporate,-400,psosf:=C3<0\n",
+      "manifest.json": "{\n  \"format\": \"psosf\",\n  \"format-version\": \"1.1\",\n  \"name\": \"Conformance\",\n  \"sheets\": [\n    \"Accounts\"\n  ]\n}\n"
+    }
+  },
+  "name": "mixed-script-header",
+  "options": {
+    "allowed-functions": [
+      "SUM"
+    ]
+  }
+}

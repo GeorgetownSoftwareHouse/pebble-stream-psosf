@@ -1,0 +1,122 @@
+# Copyright 2026 Georgetown Software House, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+"""Read, write, classify, sign and verify PSOSF archives.
+
+An archive is held as entries: a dict from archive path to file text, such as
+{"manifest.json": "...", "Accounts.csv": "..."}. Results are the JSON shapes
+defined in the library's schema/psosf-api-v1.schema.json, as dicts.
+
+Keys are Base64 strings of their raw 32 bytes (bytes are accepted too): an
+Ed25519 private key seed, or a public key as WebCrypto exports it.
+"""
+
+import base64
+from datetime import datetime, timezone
+
+from . import _native
+from ._native import PsosfError
+
+__all__ = [
+    "PsosfError", "classify", "classify_file", "read", "write", "read_file",
+    "write_file", "verify", "signing_message", "attach_signature", "sign",
+    "generate_key",
+]
+
+
+def _call(name, request):
+    return _native.call(name, request)
+
+
+def _b64(value):
+    return base64.b64encode(value).decode("ascii") if isinstance(value, (bytes, bytearray)) else value
+
+
+def _options(allowed_functions):
+    return {} if allowed_functions is None else {"allowed-functions": list(allowed_functions)}
+
+
+def _now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+# ---- Reading, writing and classifying ---------------------------------------
+
+def classify(entries, allowed_functions=None):
+    """Classifies an archive as invalid, valid or acceptable."""
+    return _call("classify_json", {"entries": entries, "options": _options(allowed_functions)})
+
+
+def classify_file(path, allowed_functions=None):
+    """Reads a .psosf file as untrusted input and classifies it."""
+    return _call("classify_file_json", {"path": str(path), "options": _options(allowed_functions)})
+
+
+def read(entries):
+    """Reads an archive into data: {"archive", "errors", "warnings"}."""
+    return _call("read_json", {"entries": entries})
+
+
+def write(archive):
+    """Writes an archive in canonical form, returning its entries."""
+    return _call("write_json", {"archive": archive})["entries"]
+
+
+def read_file(path):
+    """Reads a .psosf file into (entries, errors), in memory, with size limits."""
+    result = _call("read_file_json", {"path": str(path)})
+    return result["entries"], result["errors"]
+
+
+def write_file(path, entries):
+    """Writes entries to a .psosf file."""
+    _call("write_file_json", {"path": str(path), "entries": entries})
+
+
+# ---- Signatures ---------------------------------------------------------------
+
+def verify(entries, keys, received_at=None, approver_custody=None):
+    """Verifies an archive's signatures against the signers' key records.
+
+    received_at: ISO 8601 UTC time the archive was received; a key revoked
+    after it still vouches for the archive. approver_custody: custodies an
+    approver's key may have, such as ["device"].
+    """
+    request = {"entries": entries, "keys": list(keys)}
+    if received_at is not None:
+        request["received-at"] = received_at
+    if approver_custody is not None:
+        request["approver-custody"] = list(approver_custody)
+    return _call("verify_json", request)
+
+
+def _details(key_id, role, signer, signed_at):
+    return {"key-id": key_id, "role": role, "signer": signer, "signed-at": signed_at or _now()}
+
+
+def signing_message(entries, *, key_id, role, signer, signed_at):
+    """The exact text to sign, for signing in two steps. Sign its UTF-8 bytes
+    with Ed25519, then pass the signature to attach_signature with the same
+    details, including the same signed_at."""
+    return _call("signing_message_json", {"entries": entries, **_details(key_id, role, signer, signed_at)})["message"]
+
+
+def attach_signature(entries, signature, *, key_id, role, signer, signed_at, public_key=None):
+    """Adds a signature made over signing_message(...). With public_key, a
+    signature that does not verify is refused with PsosfError."""
+    request = {"entries": entries, "signature": _b64(signature), **_details(key_id, role, signer, signed_at)}
+    if public_key is not None:
+        request["public-key"] = _b64(public_key)
+    return _call("attach_signature_json", request)["entries"]
+
+
+def sign(entries, private_key, *, key_id, role, signer, signed_at=None):
+    """Adds a signature with a private key given as its raw 32-byte seed."""
+    request = {"entries": entries, "private-key": _b64(private_key), **_details(key_id, role, signer, signed_at)}
+    return _call("sign_json", request)["entries"]
+
+
+def generate_key():
+    """A new Ed25519 key pair, as (private_key, public_key) Base64 strings."""
+    result = _call("generate_key_json", {})
+    return result["private-key"], result["public-key"]

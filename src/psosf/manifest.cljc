@@ -4,6 +4,7 @@
 (ns psosf.manifest
   "manifest.json: structure, namespaces, license and canonical form."
   (:require [clojure.string :as string]
+            [psosf.field :as field]
             [psosf.json :as json]))
 
 (def supported-versions #{"1.1"})
@@ -70,7 +71,25 @@
          (when (and (some? (get m "description")) (not (string? (get m "description"))))
            [(err :bad-description "\"description\" must be text.")])))
        :warnings
-       (vec (for [k (sort (keys m)) :when (not (contains? known-keys k))]
-              (err :unknown-key (str "Unknown manifest key \"" k "\"; it will be ignored."))))})))
+       (vec (concat
+             (for [k (sort (keys m)) :when (not (contains? known-keys k))]
+               (err :unknown-key (str "Unknown manifest key \"" k "\"; it will be ignored.")))
+             (for [s (when (vector? sheets) sheets) :when (string? s) :let [mixed (field/mixed-scripts s)] :when mixed]
+               (err :mixed-scripts (str "The worksheet name \"" s "\" mixes " (string/join " and " mixed)
+                                        " letters, so it can look like a different name.")))))})))
+
+(defn character-errors
+  "Character and length errors in the manifest's text: names are checked as
+   headers are, the description as prose."
+  [m]
+  (when (map? m)
+    (for [[label text data?] (concat [["name" (get m "name") false]
+                                      ["namespace" (get m "namespace") false]
+                                      ["description" (get m "description") true]]
+                                     (for [s (when (vector? (get m "sheets")) (get m "sheets"))] ["sheets" s false]))
+          :when (string? text)
+          :let [e (field/character-error text data?)]
+          :when e]
+      (err (:error e) (str "In \"" label "\": " (:message e)) (:fix e)))))
 
 (defn canonical? [text m] (= text (json/write-canonical m)))

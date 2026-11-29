@@ -6,9 +6,10 @@
   (:require [cljs.test :as t]
             [psosf.js-test]
             [psosf.model-test]
-            [psosf.conformance-js]))
+            [psosf.conformance-js]
+            [psosf.signature-conformance-js]))
 
 (defmethod t/report [:cljs.test/default :end-run-tests] [m]
   (when-not (t/successful? m) (set! (.-exitCode js/process) 1)))
 
-(t/run-tests 'psosf.js-test 'psosf.model-test 'psosf.conformance-js)
+(t/run-tests 'psosf.js-test 'psosf.model-test 'psosf.conformance-js 'psosf.signature-conformance-js)

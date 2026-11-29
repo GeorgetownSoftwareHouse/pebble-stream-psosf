@@ -1,0 +1,63 @@
+name: Fuzz
+
+# Long fuzzing runs: every night, and on demand. Ordinary CI runs the same
+# property tests briefly on every push.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  properties:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: DeLaGuardo/setup-clojure@13.0
+        with:
+          cli: latest
+      - name: JVM, 200,000 cases per property
+        run: PSOSF_FUZZ_RUNS=200000 clojure -M:test psosf.fuzz-test
+      - name: ClojureScript, 50,000 cases per property
+        run: |
+          npm ci || npm install
+          PSOSF_FUZZ_RUNS=50000 npm run test:fuzz
+
+  jazzer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: DeLaGuardo/setup-clojure@13.0
+        with:
+          cli: latest
+      - name: Build the harness
+        run: |
+          curl -sL -o jazzer.tgz https://github.com/CodeIntelligenceTesting/jazzer/releases/download/v0.22.1/jazzer-linux.tar.gz
+          tar xzf jazzer.tgz
+          CP="$(clojure -Spath -A:fuzz)"
+          mkdir -p target/fuzz
+          javac -cp "$CP" -d target/fuzz fuzz/jazzer/com/pebblestream/psosf/PsosfFuzzer.java
+          echo "FUZZ_CP=target/fuzz:$CP" >> "$GITHUB_ENV"
+      - name: Fuzz for 30 minutes
+        run: |
+          mkdir -p target/fuzz-findings
+          ./jazzer --cp="$FUZZ_CP" \
+            --target_class=com.pebblestream.psosf.PsosfFuzzer \
+            --instrumentation_includes='psosf.**' \
+            -max_total_time=1800 \
+            -artifact_prefix=target/fuzz-findings/
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-findings
+          path: target/fuzz-findings/

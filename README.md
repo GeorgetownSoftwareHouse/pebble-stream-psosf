@@ -21,6 +21,7 @@ Replace the tag and the short commit SHA with those of the release you want.
 
 - **Reads archives as hostile input.** Entries are read into memory, never extracted to disk. Path traversal, absolute paths, reserved names, duplicates, case collisions, oversized entries and ZIP bombs are rejected.
 - **Applies field escaping.** Formulas are written `psosf:=A1+3`; text that a spreadsheet application could evaluate gets a leading apostrophe. Unescaped fields are rejected with a precise fix, never repaired.
+- **Checks characters and lengths.** No control characters (so raw binary cannot sit in a field), no field longer than Excel's 32,767-character cell limit, no Unicode direction controls outside data values, strictly valid UTF-8, and a warning for names that mix Latin, Cyrillic or Greek letters.
 - **Parses worksheets into data.** Headers, types, styles, cells, and annotations split into PebbleScript directive lines and comment lines.
 - **Writes canonical archives.** The same spreadsheet always produces the same bytes.
 - **Classifies an archive** at one of three levels.
@@ -124,11 +125,13 @@ Everything is portable `.cljc` except reading and writing the ZIP container. On 
 | Archive reading and writing, limits | Done |
 | Field escaping, worksheets, manifest, tests folder | Done |
 | Structural validation and the three levels | Done |
-| Signature verification and signing | Planned; archives with `signatures.json` are read, with a warning that signatures were not verified |
+| Signature verification and signing (`psosf.sign`, `bb verify`) | Done, on the JVM and in JavaScript |
 | Building, traversing and editing (`psosf.model`) | Done |
 | PebbleScript text ⇄ JSON Notation | Planned |
-| npm package (JavaScript, TypeScript) | Done |
-| Native library and command line (Python, .NET, any language) | Planned |
+| npm package (JavaScript, TypeScript), Node and browsers | Done; browser tests run in CI |
+| Native library (`libpsosf`, C interface) | Built and tested in CI on five platforms |
+| Python package | Done, on the native library |
+| C#, Janet, Rust bindings | Planned, on the native library |
 
 ## Java
 
@@ -141,6 +144,74 @@ import java.util.List;
 String result = Psosf.classifyFile("account-balances.psosf", List.of("SUM", "IF"));
 // {"acceptance-errors":[],"archive":{...},"errors":[],"level":"acceptable","warnings":[]}
 ```
+
+## Signatures
+
+`psosf.sign` verifies and creates the signatures defined in the PSOSF specification. A signed archive's `signatures.json` holds the SHA-256 of every other file and Ed25519 signatures over them, so any change to the archive's content invalidates every signature, and each signature records who signed and in what role (`author` or `approver`).
+
+```
+bb verify ledger.psosf --keys keys.json
+```
+
+```clojure
+(require '[psosf.sign :as sign])
+
+(sign/verify-entries entries {:resolve-key lookup :received-at "2026-11-30T00:00:00Z"})
+;; => {:status :verified, :digests {:match true ...}, :signatures [{:role "author" :valid true ...}] ...}
+
+(sign/sign-entries entries {:private-key k :key-id "..." :role "approver"
+                            :signer {"kind" "human" "id" "a.mensah@acme.example"}
+                            :signed-at "2026-11-30T09:15:00Z"})
+```
+
+Keys are found through `:resolve-key`, a function from a key id to a key record:
+
+```json
+{
+  "key-id": "acme/users/a.mensah@acme.example/2026-11",
+  "public-key": "<Base64 of the raw 32-byte Ed25519 public key>",
+  "owner": { "kind": "human", "id": "a.mensah@acme.example" },
+  "registered-at": "2026-11-02T14:00:00Z",
+  "revoked-at": null
+}
+```
+
+This is the raw form WebCrypto exports, and the form the Zen service returns for a key id. `custody` records who holds the private key: `"device"` (the signer's own machine, the default) or `"service"` (the Zen service, signing for the signed-in user). A signature is valid only when the files are exactly those signed, the key is known, the signer is the key's owner, and the key had not been revoked when the archive was received; with `:approver-custody #{"device"}`, an approver's key must also be held on the approver's own device. A failed check never removes a signature.
+
+In JavaScript, the npm package signs and verifies with WebCrypto, so a private key can stay non-extractable:
+
+```javascript
+import { sign, verify, exportPublicKey } from "@pebblestream/psosf";
+
+const keys = await crypto.subtle.generateKey({ name: "Ed25519" }, false, ["sign", "verify"]);
+const publicKey = await exportPublicKey(keys.publicKey);   // register this with the Zen service
+const signed = await sign(entries, { privateKey: keys.privateKey, keyId, role: "author",
+                                     signer: { kind: "human", id: "a.mensah@acme.example" } });
+const result = await verify(signed, keyRecords, { approverCustody: ["device"] });
+```
+
+For a key the library should never hold (the Zen service's key store, a hardware key, an organization's own key service), sign in two steps: `signing-message` returns the exact text to sign, the caller signs its UTF-8 bytes with Ed25519 however it holds the key, and `attach-signature` adds the result (checking it first when given the public key). The same two functions exist in JavaScript (`signingMessage`, `attachSignature`), Python and C.
+
+The [signature conformance cases](conformance/signatures) are signed on the JVM and verified on the JVM, in JavaScript (Node and browsers), and through the native library in Python; archives signed in JavaScript verify on the JVM; and every platform must produce the same signing message, byte for byte, as `conformance/signatures/signing-message.json`.
+
+## Fuzzing
+
+The readers are fuzzed with property tests (`test/psosf/fuzz_test.cljc`) that run on the JVM and in JavaScript: writing then reading returns the original for CSV, fields and JSON; no field the writer emits begins with a trigger character; malformed and mutated input, including corrupted ZIP bytes, is rejected with an error and never crashes, hangs or exhausts the stack; and a mutated archive that passes classification writes back to one that classifies the same way. Every test run includes a brief pass. A nightly job runs 200,000 cases per property on the JVM, 50,000 in JavaScript, and 30 minutes of coverage-guided fuzzing with [Jazzer](https://github.com/CodeIntelligenceTesting/jazzer). Any failing input becomes a conformance case once fixed. The first run found a stack overflow on deeply nested JSON, now refused beyond 256 levels.
+
+## Python and C
+
+`libpsosf` is the library compiled with GraalVM native-image into a shared library with a C interface ([`native/psosf.h`](native/psosf.h)): each function takes and returns JSON, so it applies exactly the same rules as the JVM and JavaScript libraries. The Python package (`pip install pebblestream-psosf`) wraps it:
+
+```python
+import psosf
+
+psosf.classify_file("ledger.psosf", allowed_functions=["SUM"])["level"]
+private_key, public_key = psosf.generate_key()
+signed = psosf.sign(entries, private_key, key_id=key_id, role="author", signer={"kind": "agent", "id": "bot"})
+psosf.verify(signed, keys=[...])["status"]
+```
+
+C# (P/Invoke), Janet and Rust can call the same library. CI builds it for Linux (x64, ARM64), macOS (x64, ARM64) and Windows (x64), runs a C smoke test and the Python conformance tests against each build, and produces a Python wheel per platform.
 
 ## Checking spreadsheets for errors
 
@@ -246,6 +317,8 @@ pebble-stream-psosf/
 ├── directives/
 │   ├── src/pebblestream/      the directive registry, parsers and the check
 │   └── test/                  their tests
+├── native/                    libpsosf: C entry points, psosf.h, build script, C smoke test
+├── python/                    the Python package and its tests
 ├── npm/
 │   ├── psosf/                 the @pebblestream/psosf package: package.json, index.d.ts, README
 │   └── psosf-directives/      the @pebblestream/psosf-directives package
@@ -271,6 +344,11 @@ Requires a JDK (11 or later), the [Clojure CLI](https://clojure.org/guides/insta
 | `bb npm` | Both npm packages, in `npm/psosf/dist/` and `npm/psosf-directives/dist/` |
 | `bb build` | All tests, then all builds |
 | `bb check FILE.psosf` | Check an archive for errors and print a JSON report |
+| `bb verify FILE.psosf --keys KEYS.json` | Verify a signed archive and print the result as JSON |
+| `bb test:browser` | The conformance and signature tests in Chromium, Firefox and WebKit |
+| `bb native` | Build `libpsosf` with GraalVM native-image into `target/native/` |
+| `bb test:python` | The Python tests, against `libpsosf` (`PSOSF_LIBRARY=...`) |
+| `bb fuzz [n]` | Fuzz the readers with `n` generated inputs per property (default 20,000) |
 | `bb clean` | Remove build output |
 | `bb conformance:generate` | Regenerate the conformance cases |
 

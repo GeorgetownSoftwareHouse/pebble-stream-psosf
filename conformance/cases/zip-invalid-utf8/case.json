@@ -1,0 +1,23 @@
+{
+  "description": "An entry that is not valid UTF-8 is refused, never decoded with replacement characters.",
+  "expect": {
+    "acceptance-errors": [],
+    "errors": [
+      {
+        "code": "bad-encoding",
+        "file": "Accounts.csv"
+      }
+    ],
+    "level": "invalid",
+    "warnings": []
+  },
+  "input": {
+    "zip": "archive.psosf"
+  },
+  "name": "zip-invalid-utf8",
+  "options": {
+    "allowed-functions": [
+      "SUM"
+    ]
+  }
+}

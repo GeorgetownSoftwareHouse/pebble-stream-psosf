@@ -48,7 +48,7 @@
                                    (assoc (err :field-count path (str "Line " (inc i) " has " (count r) " fields; the header has " width ".")) :line (inc i))))
                        records)
          (for [[i r] (map-indexed vector records) f r
-               :let [res (field/read-field f {:cell? false})]
+               :let [res (field/read-field f {:cell? false :data? (pos? i)})]
                :when (:error res)]
            (cond-> (assoc (err (if (= :formula-outside-cells (:error res)) :formula-in-test (:error res)) path
                                (if (= :formula-outside-cells (:error res)) "Test files may not contain formulas." (:message res)))
@@ -64,7 +64,9 @@
         has-manifest (contains? entries "manifest.json")
         version     (if has-manifest "1.1" "1.0")
         {m :value m-err :error} (when has-manifest (parse-json "manifest.json" (get entries "manifest.json")))
-        {merrs :errors mwarns :warnings} (if (and has-manifest (not m-err)) (manifest/check m) {:errors [] :warnings []})
+        {merrs :errors mwarns :warnings} (if (and has-manifest (not m-err))
+                                            (update (manifest/check m) :errors into (manifest/character-errors m))
+                                            {:errors [] :warnings []})
         csv-files   (sort (filter #(re-matches #"[^/]+\.csv" %) paths))
         file-sheets (map #(string/replace % #"\.csv$" "") csv-files)
         listed      (if (and has-manifest (vector? (get m "sheets"))) (get m "sheets") (vec file-sheets))
@@ -114,14 +116,14 @@
                      (when (= "1.0" version)
                        [(err :version-1-0 nil "No manifest.json: read as a version 1.0 archive.")])
                      (when (contains? entries "signatures.json")
-                       [(err :signatures-not-verified "signatures.json" "This version of the library does not verify signatures.")]))]
+                       [(err :signatures-not-verified "signatures.json" "Signatures were not verified; verify them with psosf.sign/verify-entries and the signers' keys.")]))]
     {:archive  {:version    version
                 :manifest   m
                 :sheets     (vec (keep :sheet parsed))
                 :tests      tests
                 :signatures (get entries "signatures.json")}
      :errors   (vec (concat struct-errs (when m-err [m-err]) merrs sheet-list-errs (mapcat :errors parsed) test-errs))
-     :warnings (vec (concat mwarns canon-warns))}))
+     :warnings (vec (concat mwarns canon-warns (mapcat :warnings parsed)))}))
 
 (defn acceptance
   "Pebble Stream acceptance findings for a structurally valid archive."

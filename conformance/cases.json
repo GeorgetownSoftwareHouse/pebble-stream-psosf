@@ -31,6 +31,13 @@
     "sheet-list-mismatch",
     "hostile-names",
     "test-problems",
+    "control-character",
+    "field-too-long",
+    "bidi-control-in-annotation",
+    "bidi-control-in-formula",
+    "right-to-left-data",
+    "mixed-script-header",
+    "zip-invalid-utf8",
     "zip-acceptable",
     "zip-not-a-zip",
     "zip-compression-ratio"

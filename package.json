@@ -11,12 +11,15 @@
   "scripts": {
     "build": "shadow-cljs release npm directives",
     "test": "nbb --classpath src:test test/psosf/js_runner.cljs",
-    "test:directives": "shadow-cljs compile test-directives && node target/test-directives.js"
+    "test:directives": "shadow-cljs compile test-directives && node target/test-directives.js",
+    "test:browser": "shadow-cljs release browser-test && node test/browser/run.mjs",
+    "test:fuzz": "shadow-cljs compile fuzz-js && node target/fuzz-js.js"
   },
   "devDependencies": {
     "ajv": "^8.17.1",
     "nbb": "^1.3.0",
     "shadow-cljs": "^3.5.0",
-    "fflate": "^0.8.2"
+    "fflate": "^0.8.2",
+    "playwright": "^1.49.0"
   }
 }

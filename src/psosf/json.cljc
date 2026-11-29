@@ -36,6 +36,11 @@
 
 (declare read-value)
 
+(def max-depth
+  "The deepest nesting of arrays and objects read. PSOSF's JSON needs only a
+   few levels; the limit keeps a hostile document from exhausting the stack."
+  256)
+
 (defn- hex-val [s i]
   (when (> (+ i 4) (count s)) (fail "Truncated \\u escape" i))
   (let [h (subs s i (+ i 4))]
@@ -78,19 +83,19 @@
     [value (+ i (count word))]
     (fail "Unexpected token" i)))
 
-(defn- read-array [s i]
+(defn- read-array [s i depth]
   (let [i (skip-ws s i)]
     (if (= \] (nth s i nil))
       [[] (inc i)]
       (loop [i i out (transient [])]
-        (let [[v i] (read-value s i)
+        (let [[v i] (read-value s i depth)
               i     (skip-ws s i)]
           (case (nth s i nil)
             \, (recur (inc i) (conj! out v))
             \] [(persistent! (conj! out v)) (inc i)]
             (fail "Expected , or ]" i)))))))
 
-(defn- read-object [s i]
+(defn- read-object [s i depth]
   (let [i (skip-ws s i)]
     (if (= \} (nth s i nil))
       [{} (inc i)]
@@ -100,7 +105,7 @@
               [k i] (read-string* s (inc i))
               i     (skip-ws s i)
               _     (when-not (= \: (nth s i nil)) (fail "Expected :" i))
-              [v i] (read-value s (inc i))
+              [v i] (read-value s (inc i) depth)
               _     (when (contains? out k) (fail (str "Duplicate key \"" k "\"") i))
               out   (assoc out k v)
               i     (skip-ws s i)]
@@ -109,11 +114,14 @@
             \} [out (inc i)]
             (fail "Expected , or }" i)))))))
 
-(defn- read-value [s i]
-  (let [i (skip-ws s i)]
+(defn- read-value [s i depth]
+  (let [i (skip-ws s i)
+        nested (fn [f] (if (>= depth max-depth)
+                         (fail (str "Nesting deeper than " max-depth " levels") i)
+                         (f s (inc i) (inc depth))))]
     (case (nth s i nil)
-      \{ (read-object s (inc i))
-      \[ (read-array s (inc i))
+      \{ (nested read-object)
+      \[ (nested read-array)
       \" (read-string* s (inc i))
       \t (read-literal s i "true" true)
       \f (read-literal s i "false" false)
@@ -124,7 +132,7 @@
 (defn read-str
   "Parses a JSON document. Throws ex-info with :psosf/json-error on bad input."
   [s]
-  (let [[v i] (read-value s 0)
+  (let [[v i] (read-value s 0 0)
         i     (skip-ws s i)]
     (when (< i (count s)) (fail "Unexpected content after the document" i))
     v))

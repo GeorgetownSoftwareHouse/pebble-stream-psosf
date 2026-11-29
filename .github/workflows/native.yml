@@ -1,0 +1,68 @@
+name: Native library and Python
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux wheels for PyPI must be built in a manylinux_2_28 container so the
+          # library links against an old enough glibc; these runners give wheels
+          # for testing and direct installation.
+          - { os: ubuntu-latest,    platform: linux-x64,   wheel-tag: linux_x86_64 }
+          - { os: ubuntu-24.04-arm, platform: linux-arm64, wheel-tag: linux_aarch64 }
+          - { os: macos-13,         platform: macos-x64,   wheel-tag: macosx_11_0_x86_64 }
+          - { os: macos-14,         platform: macos-arm64, wheel-tag: macosx_11_0_arm64 }
+          - { os: windows-latest,   platform: windows-x64, wheel-tag: win_amd64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: "21"
+          distribution: graalvm-community
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: DeLaGuardo/setup-clojure@13.0
+        with:
+          cli: latest
+      - if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+      - run: native/build.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python tests against the native library
+        run: |
+          pip install pytest
+          case "${{ runner.os }}" in
+            Linux)   export PSOSF_LIBRARY="$PWD/target/native/libpsosf.so" ;;
+            macOS)   export PSOSF_LIBRARY="$PWD/target/native/libpsosf.dylib" ;;
+            Windows) export PSOSF_LIBRARY="$PWD/target/native/libpsosf.dll" ;;
+          esac
+          cd python && PYTHONPATH=src pytest -q
+      - name: Python wheel, with the library inside
+        run: |
+          cp target/native/libpsosf.* python/src/psosf/_lib/
+          pip install build wheel
+          cd python
+          python -m build --wheel
+          python -m wheel tags --remove --python-tag py3 --abi-tag none --platform-tag ${{ matrix.wheel-tag }} dist/*.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-wheel-${{ matrix.platform }}
+          path: python/dist/*.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libpsosf-${{ matrix.platform }}
+          path: |
+            target/native/libpsosf.*
+            target/native/*.h

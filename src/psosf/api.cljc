@@ -23,6 +23,7 @@
   (:refer-clojure :exclude [read])
   (:require [clojure.string :as string]
             [psosf.archive]
+            #?(:clj [psosf.sign])
             [psosf.core :as core]
             [psosf.json :as json]))
 
@@ -120,6 +121,84 @@
         (if (seq errors)
           {"level" "invalid" "errors" (mapv finding errors) "warnings" [] "acceptance-errors" []}
           (classify entries options))))))
+
+#?(:clj
+   (do
+     (defn- ->json-shape
+       "Keywords to strings, nil values dropped, throughout."
+       [x]
+       (cond (keyword? x) (name x)
+             (map? x) (into {} (for [[k v] x :when (some? v)] [(if (keyword? k) (name k) k) (->json-shape v)]))
+             (sequential? x) (mapv ->json-shape x)
+             :else x))
+
+     (defn- signing-details [{:strs [key-id role signer signed-at public-key]}]
+       (cond-> {:key-id key-id :role role :signer signer :signed-at signed-at}
+         public-key (assoc :public-key public-key)))
+
+     (defn verify-json
+       "{\"entries\", \"keys\": [key records], \"received-at\"?, \"approver-custody\"?}
+        -> verification result, as JSON text. See psosf.sign."
+       [text]
+       (let [{:strs [entries keys received-at approver-custody]} (json/read-str text)
+             by-id (into {} (map (juxt #(get % "key-id") identity)) keys)]
+         (json/write-compact
+          (->json-shape (psosf.sign/verify-entries entries (cond-> {:resolve-key by-id}
+                                                              received-at (assoc :received-at received-at)
+                                                              approver-custody (assoc :approver-custody (set approver-custody))))))))
+
+     (defn signing-message-json
+       "{\"entries\", \"key-id\", \"role\", \"signer\", \"signed-at\"} -> {\"message\"}:
+        the exact text to sign, for signing in two steps."
+       [text]
+       (let [req (json/read-str text)]
+         (json/write-compact {"message" (psosf.sign/signing-message (get req "entries") (signing-details req))})))
+
+     (defn attach-signature-json
+       "{\"entries\", \"key-id\", \"role\", \"signer\", \"signed-at\", \"signature\",
+         \"public-key\"?} -> {\"entries\"}. With public-key, a signature that does
+        not verify is refused."
+       [text]
+       (let [req (json/read-str text)]
+         (json/write-compact {"entries" (psosf.sign/attach-signature (get req "entries") (signing-details req)
+                                                                     (get req "signature"))})))
+
+     (defn sign-json
+       "{\"entries\", \"private-key\" (Base64 raw 32-byte seed), \"key-id\", \"role\",
+         \"signer\", \"signed-at\"} -> {\"entries\"}."
+       [text]
+       (let [req (json/read-str text)]
+         (json/write-compact {"entries" (psosf.sign/sign-entries (get req "entries")
+                                                                 (assoc (signing-details (dissoc req "public-key"))
+                                                                        :private-key (psosf.sign/private-key (get req "private-key"))))})))
+
+     (defn generate-key-json
+       "{} -> {\"private-key\", \"public-key\"}: a new Ed25519 key pair, each as the
+        Base64 of its raw 32 bytes. For callers without their own key generator."
+       [_]
+       (let [kp (.generateKeyPair (java.security.KeyPairGenerator/getInstance "Ed25519"))]
+         (json/write-compact
+          {"private-key" (.encodeToString (java.util.Base64/getEncoder) (byte-array (take-last 32 (.getEncoded (.getPrivate kp)))))
+           "public-key"  (psosf.sign/raw-public-key (.getPublic kp))})))
+
+     (defn classify-file-json
+       "{\"path\", \"options\"?} -> classify result, as JSON text."
+       [text]
+       (let [{:strs [path options]} (json/read-str text)]
+         (json/write-compact (classify-file path (or options {})))))
+
+     (defn read-file-json
+       "{\"path\"} -> {\"entries\", \"errors\"}: a .psosf file read as hostile input."
+       [text]
+       (let [{:keys [entries errors]} (psosf.archive/read-zip (get (json/read-str text) "path"))]
+         (json/write-compact {"entries" (or entries {}) "errors" (->json-shape (vec errors))})))
+
+     (defn write-file-json
+       "{\"path\", \"entries\"} -> {}: writes entries to a .psosf file."
+       [text]
+       (let [{:strs [path entries]} (json/read-str text)]
+         (psosf.archive/write-zip path entries)
+         "{}"))))
 
 (defn read-json
   "{\"entries\": {...}} -> {\"archive\" ..., \"errors\" ..., \"warnings\" ...}, as JSON text."

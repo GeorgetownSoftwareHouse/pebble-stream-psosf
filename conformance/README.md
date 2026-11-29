@@ -62,6 +62,10 @@ For every name in `cases.json`:
 
 A binding conforms when every case passes.
 
+## Signature cases
+
+`signatures.json` lists the signature cases in `signatures/<name>/case.json`. Each holds a signed archive (`input.entries`), the signers' key records (`keys`), verification options (`received-at`, `approver-custody`) and the expected `status`, the validity of each signature in order, and, where relevant, the files `changed`, `added` or `removed`. A binding that verifies signatures must produce the same result for every case. `bb conformance:generate-signatures` regenerates them with fresh keys; the expected results stay the same.
+
 ## Versioning
 
 `cases.json` carries the suite version. New cases may be added within a

@@ -294,6 +294,51 @@
                                        (f "unknown-test-sheet" "tests/t1/inputs/Ghost.csv")
                                        (f "formula-in-test" "tests/t1/expected/Accounts.csv" 2)])}
 
+   ;; ---- characters and lengths ---------------------------------------------------
+   {:name "control-character"
+    :description "A control character in a cell; raw binary cannot sit in a field."
+    :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 1 (str "indi" (char 1) "vidual"))))
+    :options allow
+    :expect (expect "invalid" :errors [(f "control-character" "Accounts.csv" 5 "type")])}
+
+   {:name "field-too-long"
+    :description "A cell longer than Excel's limit of 32,767 characters."
+    :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 1 (apply str (repeat 32768 "x")))))
+    :options allow
+    :expect (expect "invalid" :errors [(f "field-too-long" "Accounts.csv" 5 "type")])}
+
+   {:name "bidi-control-in-annotation"
+    :description "A direction control in an annotation, which could make it display differently from what it is."
+    :entries (assoc base-entries "Accounts.csv" (accounts-with #(assoc-in % [:annotations 0] (str "Account " (char 0x202E) "identifier."))))
+    :options allow
+    :expect (expect "invalid" :errors [(f "bidi-control" "Accounts.csv" 1 "id")])}
+
+   {:name "bidi-control-in-formula"
+    :description "A direction control in a formula."
+    :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 3 (str "psosf:=C2<0" (char 0x2066)))))
+    :options allow
+    :expect (expect "invalid" :errors [(f "bidi-control" "Accounts.csv" 5 "negative")])}
+
+   {:name "right-to-left-data"
+    :description "Right-to-left text with a direction mark is allowed in a data value."
+    :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 1 (str "שותפות" (char 0x200F)))))
+    :options allow
+    :expect (expect "acceptable")
+    :round-trip :same}
+
+   {:name "mixed-script-header"
+    :description "A header mixing Latin and Cyrillic letters is accepted, with a warning that it can impersonate another."
+    :entries (assoc base-entries "Accounts.csv" (accounts-with #(assoc-in % [:headers 2] (str (char 0x0430) "mount"))))
+    :options allow
+    :expect (expect "acceptable" :warnings [(f "mixed-scripts" "Accounts.csv" 4 (str (char 0x0430) "mount"))])}
+
+   {:name "zip-invalid-utf8"
+    :description "An entry that is not valid UTF-8 is refused, never decoded with replacement characters."
+    :zip-raw {"manifest.json" (.getBytes ^String (manifest base-manifest) "UTF-8")
+              "Accounts.csv" (byte-array (concat (.getBytes ^String (sheet-csv accounts) "UTF-8") [(unchecked-byte 0xff) (unchecked-byte 0xfe) 10]))}
+    :options allow
+    :expect (expect "invalid" :errors [(f "bad-encoding" "Accounts.csv")])}
+
    ;; ---- ZIP containers ---------------------------------------------------------
    {:name "zip-acceptable"
     :description "A well-formed archive read from its ZIP container."
@@ -325,12 +370,21 @@
         (.closeEntry out)))
     (.toByteArray buf)))
 
-(defn write-case [{:keys [name description entries zip zip-bytes options expect round-trip]}]
+(defn- raw-zip-bytes [entries]
+  (let [buf (java.io.ByteArrayOutputStream.)]
+    (with-open [out (ZipOutputStream. buf)]
+      (doseq [[p ^bytes b] (sort-by key entries)]
+        (.putNextEntry out (ZipEntry. ^String p))
+        (.write out b)
+        (.closeEntry out)))
+    (.toByteArray buf)))
+
+(defn write-case [{:keys [name description entries zip zip-raw zip-bytes options expect round-trip]}]
   (let [dir (io/file out-dir name)]
     (.mkdirs dir)
-    (when (or zip zip-bytes)
+    (when (or zip zip-raw zip-bytes)
       (with-open [o (io/output-stream (io/file dir "archive.psosf"))]
-        (.write o ^bytes (or zip-bytes (->zip-bytes zip)))))
+        (.write o ^bytes (or zip-bytes (when zip-raw (raw-zip-bytes zip-raw)) (->zip-bytes zip)))))
     (spit (io/file dir "case.json")
           (json/write-canonical
            (cond-> {"name" name
@@ -338,7 +392,7 @@
                     "options" options
                     "expect" expect}
              entries    (assoc "input" {"entries" entries})
-             (or zip zip-bytes) (assoc "input" {"zip" "archive.psosf"})
+             (or zip zip-raw zip-bytes) (assoc "input" {"zip" "archive.psosf"})
              round-trip (assoc "round-trip" {"entries" (if (= :same round-trip) entries round-trip)}))))))
 
 (defn -main []

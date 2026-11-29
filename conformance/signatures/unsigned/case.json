@@ -1,0 +1,16 @@
+{
+  "description": "An archive without signatures.json.",
+  "expect": {
+    "status": "unsigned",
+    "valid": []
+  },
+  "input": {
+    "entries": {
+      "Accounts.csv": ",\ntext,number\n,\nid,amount\n1,435\n2,-400\n",
+      "manifest.json": "{\n  \"format\": \"psosf\",\n  \"format-version\": \"1.1\",\n  \"name\": \"Ledger\",\n  \"sheets\": [\n    \"Accounts\"\n  ]\n}\n"
+    }
+  },
+  "keys": [],
+  "name": "unsigned",
+  "options": {}
+}
