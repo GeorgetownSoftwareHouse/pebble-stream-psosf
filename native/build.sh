@@ -44,7 +44,7 @@ cp native/psosf.h target/native/
 begin "compiling with native-image"
 "$native_image" \
   --shared \
-  -cp target/psosf-native.jar \
+  -cp target/psosf-image.jar \
   -o target/native/libpsosf \
   --no-fallback \
   --features=clj_easy.graal_build_time.InitClojureClasses \

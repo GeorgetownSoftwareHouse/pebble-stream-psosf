@@ -107,12 +107,15 @@
 (defn native-jar
   "An uberjar for native-image: the library's namespaces compiled ahead of
    time with direct linking (reflection warnings printed, and they must be
-   fixed), the C entry points, and the native-image API. native/build.sh
+   fixed) and the C entry points, but not the native-image API, which
+   native-image supplies itself. native/build.sh
    turns it into libpsosf."
   [_]
   (let [class-dir "target/classes/native"
         basis     (b/create-basis {:project "deps.edn" :aliases [:native]})
-        jar-file  "target/psosf-native.jar"]
+        ;; A name that is also a valid Java module name (psosf.image); "native"
+        ;; is a Java keyword, so psosf-native.jar could not be one.
+        jar-file  "target/psosf-image.jar"]
     (b/delete {:path class-dir})
     (b/compile-clj {:basis        basis
                     :src-dirs     ["src"]
@@ -124,6 +127,10 @@
               :class-dir  class-dir
               :basis      basis
               :javac-opts ["--release" "21" "-proc:none"]})
-    (b/uber {:class-dir class-dir :uber-file jar-file :basis basis})
+    ;; The GraalVM SDK is needed to compile the entry points, but native-image
+    ;; supplies it itself; packed into the jar, its settings would force the
+    ;; jar onto the module path.
+    (b/uber {:class-dir class-dir :uber-file jar-file :basis basis
+             :exclude   ["^org/graalvm/.*" "^META-INF/native-image/org\\.graalvm.*" "(^|.*/)module-info\\.class$"]})
     (println "Built" jar-file)))
 
