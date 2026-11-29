@@ -36,7 +36,7 @@
                             (and (= \" (nth formula j)) (= \" (nth formula (inc j) nil))) (recur (+ j 2))
                             (= \" (nth formula j)) (inc j)
                             :else (recur (inc j))))]
-              (recur j fns external? dde?))
+              (recur (long j) fns external? dde?))
 
             (= c \')                                  ; quoted sheet name, '' escapes
             (let [j (loop [j (inc i)]
@@ -45,7 +45,7 @@
                             (= \' (nth formula j)) (inc j)
                             :else (recur (inc j))))
                   quoted (subs formula i (min j n))]
-              (recur j fns (or external? (string/includes? quoted "[")) dde?))
+              (recur (long j) fns (or external? (string/includes? quoted "[")) dde?))
 
             (= c \[) (recur (inc i) fns true dde?)
             (= c \|) (recur (inc i) fns external? true)

@@ -38,6 +38,7 @@
       (if (>= i n)
         (if (seq record) (conj records record) records)
         (let [[text j] (if (= \" (nth s i)) (read-quoted s (inc i)) (read-plain s i))
+              j        (long j)
               record   (conj record text)
               c        (nth s j nil)]
           (cond

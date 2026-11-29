@@ -110,7 +110,7 @@
                           {:entries out
                            :errors (conj errors (err (case over :size :entry-too-large :total :archive-too-large :ratio :compression-ratio)
                                                      p "The archive exceeds a size or compression limit; reading stopped."))}
-                          (recur (rest es) (+ total n)
+                          (recur (rest es) (+ total (long n))
                                  (if-let [text (decode-utf8 (.toByteArray buf))]
                                    (assoc out p text)
                                    out)

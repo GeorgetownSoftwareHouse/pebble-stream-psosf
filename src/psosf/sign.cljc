@@ -123,22 +123,41 @@
          (when (not= 32 (alength raw)) (throw (ex-info "An Ed25519 public key is 32 bytes" {})))
          (.generatePublic (KeyFactory/getInstance "Ed25519")
                           (X509EncodedKeySpec. (byte-array (concat x509-prefix raw))))))
+))
 
-     (defn raw-public-key
-       "The Base64 of the raw 32 bytes of a JVM Ed25519 PublicKey, as stored in a key record."
-       [k]
-       (let [enc (.getEncoded k)]
-         (.encodeToString (Base64/getEncoder) (byte-array (drop 12 enc)))))
+;; Babashka cannot resolve the JCA key classes, even as type hints, so these
+;; three have an unhinted version for babashka and a hinted one for the JVM,
+;; where reflection would fail at run time in a native image.
+#?(:bb
+   (defn raw-public-key [k]
+     (.encodeToString (Base64/getEncoder) (byte-array (drop 12 (.getEncoded k)))))
+   :clj
+   (defn raw-public-key
+     "The Base64 of the raw 32 bytes of a JVM Ed25519 PublicKey, as stored in a key record."
+     [^java.security.PublicKey k]
+     (.encodeToString (Base64/getEncoder) (byte-array (drop 12 (.getEncoded k))))))
 
-     (defn- ed25519-verify? [k ^String text ^String sig-base64]
-       (try
-         (let [v (doto (Signature/getInstance "Ed25519") (.initVerify k) (.update (utf8 text)))]
-           (.verify v (.decode (Base64/getDecoder) sig-base64)))
-         (catch Exception _ false)))
+#?(:bb
+   (defn- ed25519-verify? [k ^String text ^String sig-base64]
+     (try
+       (let [v (doto (Signature/getInstance "Ed25519") (.initVerify k) (.update (utf8 text)))]
+         (.verify v (.decode (Base64/getDecoder) sig-base64)))
+       (catch Exception _ false)))
+   :clj
+   (defn- ed25519-verify? [^java.security.PublicKey k ^String text ^String sig-base64]
+     (try
+       (let [v (doto (Signature/getInstance "Ed25519") (.initVerify k) (.update (utf8 text)))]
+         (.verify v (.decode (Base64/getDecoder) sig-base64)))
+       (catch Exception _ false))))
 
-     (defn- ed25519-sign ^String [k ^String text]
-       (let [s (doto (Signature/getInstance "Ed25519") (.initSign k) (.update (utf8 text)))]
-         (.encodeToString (Base64/getEncoder) (.sign s))))))
+#?(:bb
+   (defn- ed25519-sign ^String [k ^String text]
+     (let [s (doto (Signature/getInstance "Ed25519") (.initSign k) (.update (utf8 text)))]
+       (.encodeToString (Base64/getEncoder) (.sign s))))
+   :clj
+   (defn- ed25519-sign ^String [^java.security.PrivateKey k ^String text]
+     (let [s (doto (Signature/getInstance "Ed25519") (.initSign k) (.update (utf8 text)))]
+       (.encodeToString (Base64/getEncoder) (.sign s)))))
 
 ;; ========================================================
 ;; Verifying: the rules (portable)
