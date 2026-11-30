@@ -1,0 +1,30 @@
+{
+  "description": "A version 1.0 archive, which has no manifest, has no tests. Found by fuzzing.",
+  "expect": {
+    "compatibility-errors": [],
+    "errors": [
+      {
+        "code": "unexpected-entry",
+        "file": "tests/t/test.json"
+      }
+    ],
+    "level": "invalid",
+    "warnings": [
+      {
+        "code": "version-1-0"
+      }
+    ]
+  },
+  "input": {
+    "entries": {
+      "Accounts.csv": "Account identifier.,\"pebblestream:not-blank\nCustomer type.\",Balance.,pebblestream:fail\ntext,text,number,boolean\n,,,\nid,type,amount,negative\n1,individual,435,psosf:=C2<0\n2,corporate,-400,psosf:=C3<0\n",
+      "tests/t/test.json": "{\n  \"expect\": \"pass\"\n}\n"
+    }
+  },
+  "name": "version-1-0-with-tests",
+  "options": {
+    "allowed-functions": [
+      "SUM"
+    ]
+  }
+}

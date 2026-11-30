@@ -51,14 +51,16 @@ jobs:
           mkdir -p target/fuzz
           javac -cp "$CP" -d target/fuzz fuzz/jazzer/com/pebblestream/psosf/PsosfFuzzer.java
           echo "FUZZ_CP=target/fuzz:$CP" >> "$GITHUB_ENV"
-      - name: Fuzz for 30 minutes
+      - name: Fuzz for 30 minutes, after replaying every past failure
         run: |
-          mkdir -p target/fuzz-findings
+          mkdir -p target/fuzz-findings target/corpus
+          # Past failures (fuzz/corpus) are replayed first; new inputs go to target/corpus.
           ./jazzer --cp="$FUZZ_CP" \
             --target_class=com.pebblestream.psosf.PsosfFuzzer \
             --instrumentation_includes='psosf.**' \
             -max_total_time=1800 \
-            -artifact_prefix=target/fuzz-findings/
+            -artifact_prefix=target/fuzz-findings/ \
+            target/corpus fuzz/corpus
           echo "- Jazzer: 30 minutes of coverage-guided fuzzing of the JVM readers, no findings" >> "$GITHUB_STEP_SUMMARY"
       - if: failure()
         uses: actions/upload-artifact@v5
