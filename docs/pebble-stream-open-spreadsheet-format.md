@@ -130,6 +130,7 @@ An archive without `license` declares nothing; its absence does not grant any ri
 - Two-space indentation, one key or array element per line.
 - Object keys in sorted order at every level.
 - Non-ASCII characters written as UTF-8 rather than escaped.
+- Integers between −9,007,199,254,740,991 and 9,007,199,254,740,991 (±(2⁵³ − 1)), the range every platform represents exactly, and finite decimals. Readers reject numbers outside it, so no two readers can read the same text as different numbers.
 
 ### Namespaces
 
@@ -698,7 +699,7 @@ Readers treat every archive as hostile input:
 - Reject an archive containing absolute paths, `..` segments, backslashes, drive letters, symbolic links, duplicate names, names that differ only in case, overlapping entries, or data before the first local file header.
 - Reject names that are not valid UTF-8, contain control characters, end in a dot or a space, or match a reserved Windows device name (`CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`, `LPT1` to `LPT9`).
 - Cap the number of entries, the size of each entry, the total uncompressed size and each entry's compression ratio, and stop reading as soon as a cap is reached.
-- Reject any file the manifest and the archive structure do not account for.
+- Reject any file the manifest and the archive structure do not account for. A directory entry (a name ending in `/`) is accepted only when it is empty and names a directory PSOSF uses: `tests/`, a test's folder, or its `inputs/` or `expected/` folder. A version 1.0 archive has no tests and no signatures, so those files are rejected in one.
 - Limit how deeply JSON arrays and objects may nest (PSOSF's own JSON needs only a few levels), so a hostile `manifest.json`, `test.json` or style cannot exhaust a reader's stack.
 
 The same caution applies to the `.xlsx` side, which is also a ZIP archive of XML parts. Every XML parser that reads a workbook, including the parser for the PSOSF custom XML parts, disables document type declarations and external entities, so a crafted part cannot read local files or make network requests through XML external entity (XXE) expansion.

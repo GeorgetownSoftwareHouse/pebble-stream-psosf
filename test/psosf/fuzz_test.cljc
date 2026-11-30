@@ -61,7 +61,9 @@
 (def gen-json
   (gen/recursive-gen
    (fn [inner] (gen/one-of [(gen/vector inner 0 4) (gen/map gen-safe-text inner {:max-elements 4})]))
-   (gen/one-of [(gen/return nil) gen/boolean gen/large-integer gen-safe-text])))
+   (gen/one-of [(gen/return nil) gen/boolean
+                (gen/large-integer* {:min (- json/max-safe-integer) :max json/max-safe-integer})
+                gen-safe-text])))
 
 ;; ========================================================
 ;; Round trips and safety
@@ -103,10 +105,19 @@
 
 (deftest json-reader-never-crashes
   (is (check (prop/for-all [s (gen/one-of [gen-text
-                                           (gen/fmap #(apply str %) (gen/vector (gen/elements ["{" "}" "[" "]" "\"" ":" "," "1" "null" "\\u" " "]) 0 60))])]
+                                           (gen/fmap #(apply str %) (gen/vector (gen/elements ["{" "}" "[" "]" "\"" ":" "," "1" "null" "\\u" " " "-" "." "e" "88888888888888888888" "9007199254740992" "1e999"]) 0 60))])]
                (only-json-errors? s))))
   (is (only-json-errors? (apply str (repeat 100000 "["))) "deep nesting is refused, not a stack overflow")
-  (is (only-json-errors? (apply str (repeat 100000 "{\"a\":"))) "deep objects too"))
+  (is (only-json-errors? (apply str (repeat 100000 "{\"a\":"))) "deep objects too")
+  ;; Found by coverage-guided fuzzing: an integer too large for 64 bits threw
+  ;; a platform exception on the JVM and lost precision in JavaScript.
+  (is (only-json-errors? (str (apply str (repeat 114 "8")) "[]")))
+  (is (= 9007199254740991 (json/read-str "9007199254740991")) "the largest exact integer is read")
+  (is (= -9007199254740991 (json/read-str "-9007199254740991")))
+  (doseq [s ["9007199254740992" "-9007199254740992" "12345678901234567" "1e999" "-1e999"]]
+    (is (= "Number out of range" (try (json/read-str s) nil
+                                      (catch #?(:clj Exception :cljs :default) e (:psosf/json-error (ex-data e)))))
+        s)))
 
 (deftest csv-reader-never-crashes
   (is (check (prop/for-all [s gen-text]

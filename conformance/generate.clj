@@ -350,6 +350,19 @@
     :options allow
     :expect (expect "invalid" :errors [(f "bad-encoding" "Accounts.csv")])}
 
+   {:name "directory-entry-with-content"
+    :description "An entry ending in / must be an empty directory marker; one carrying content is not part of the archive. Found by fuzzing."
+    :entries (assoc base-entries "0/" (manifest base-manifest))
+    :options allow
+    :expect (expect "invalid" :errors [(f "unexpected-entry" "0/")])}
+
+   {:name "version-1-0-with-tests"
+    :description "A version 1.0 archive, which has no manifest, has no tests. Found by fuzzing."
+    :entries (-> base-entries (dissoc "manifest.json")
+                 (assoc "tests/t/test.json" "{\n  \"expect\": \"pass\"\n}\n"))
+    :options allow
+    :expect (expect "invalid" :errors [(f "unexpected-entry" "tests/t/test.json")] :warnings [(f "version-1-0")])}
+
    ;; ---- ZIP containers ---------------------------------------------------------
    {:name "zip-compatible"
     :description "A well-formed archive read from its ZIP container."

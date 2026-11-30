@@ -61,9 +61,23 @@
    {:archive archive :errors [...] :warnings [...]}."
   [entries]
   (let [paths       (vec (keys entries))
-        struct-errs (vec (archive/structure-errors paths))
         has-manifest (contains? entries "manifest.json")
         version     (if has-manifest "1.1" "1.0")
+        struct-errs (vec (concat
+                          (archive/structure-errors paths)
+                          ;; An entry ending in / is a directory marker: it must be
+                          ;; empty, and only where PSOSF has directories.
+                          (for [p paths
+                                :when (and (string/ends-with? p "/")
+                                           (or (seq (get entries p))
+                                               (not (re-matches #"tests/(?:[^/]+/(?:(?:inputs|expected)/)?)?" p))))]
+                            (err :unexpected-entry p "This entry is not part of a PSOSF archive."))
+                          ;; Tests and signatures arrived with version 1.1.
+                          (when-not has-manifest
+                            (for [p paths
+                                  :when (and (not (string/ends-with? p "/"))
+                                             (or (string/starts-with? p "tests/") (= p "signatures.json")))]
+                              (err :unexpected-entry p "A version 1.0 archive (one without a manifest) has no tests or signatures.")))))
         {m :value m-err :error} (when has-manifest (parse-json "manifest.json" (get entries "manifest.json")))
         {merrs :errors mwarns :warnings} (if (and has-manifest (not m-err))
                                             (update (manifest/check m) :errors into (manifest/character-errors m))
@@ -165,10 +179,13 @@
 
 (defn write-entries
   "Writes an archive to an entries map {path text}, in canonical form and as
-   version 1.1. The manifest's sheets are taken from :sheets, in order."
+   version 1.1. The manifest's sheets are taken from :sheets, in order. A
+   version 1.0 archive, which has no manifest, is named \"Untitled\"."
   [{:keys [manifest sheets tests signatures]}]
-  (let [m (assoc (or manifest {}) "format" "psosf" "format-version" "1.1"
-                 "sheets" (mapv :name sheets))]
+  (let [m (cond-> (assoc (or manifest {}) "format" "psosf" "format-version" "1.1"
+                         "sheets" (mapv :name sheets))
+            ;; A version 1.0 archive has no manifest, so no name; 1.1 requires one.
+            (not (string? (get manifest "name"))) (assoc "name" "Untitled"))]
     (cond-> (into {"manifest.json" (json/write-canonical m)}
                   (for [s sheets] [(str (:name s) ".csv") (sheet/write s)]))
       (seq tests)

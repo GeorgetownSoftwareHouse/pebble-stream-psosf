@@ -70,13 +70,30 @@
         (< (code c) 0x20) (fail "Control character in string" i)
         :else (recur (inc i) (conj! out c))))))
 
+(def max-safe-integer
+  "The largest integer every platform represents exactly: 2^53 - 1, the limit
+   of a JavaScript number. Integers beyond it are refused, so the JVM, .NET
+   and JavaScript never read the same text as different numbers."
+  9007199254740991)
+
+(defn- finite? [x]
+  #?(:clj (not (or (Double/isInfinite x) (Double/isNaN x)))
+     :cljr (not (or (Double/IsInfinity x) (Double/IsNaN x)))
+     :cljs (js/isFinite x)))
+
 (defn- read-number [s i]
   (let [m (re-find #"^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?" (subs s i))]
     (when-not m (fail "Bad number" i))
     (let [text (first m)
           n    (if (or (nth m 2) (nth m 3))
-                 #?(:clj (Double/parseDouble text) :cljr (Double/Parse text System.Globalization.CultureInfo/InvariantCulture) :cljs (js/parseFloat text))
-                 #?(:clj (Long/parseLong text) :cljr (Int64/Parse text System.Globalization.CultureInfo/InvariantCulture) :cljs (js/parseInt text 10)))]
+                 (let [d #?(:clj (Double/parseDouble text) :cljr (Double/Parse text System.Globalization.CultureInfo/InvariantCulture) :cljs (js/parseFloat text))]
+                   (if (finite? d) d (fail "Number out of range" i)))
+                 ;; More than 16 digits can't be within range; checking the
+                 ;; length first keeps the parse from overflowing.
+                 (if (> (count (second m)) 16)
+                   (fail "Number out of range" i)
+                   (let [n #?(:clj (Long/parseLong text) :cljr (Int64/Parse text System.Globalization.CultureInfo/InvariantCulture) :cljs (js/parseInt text 10))]
+                     (if (<= (- max-safe-integer) n max-safe-integer) n (fail "Number out of range" i)))))]
       [n (+ i (count text))])))
 
 (defn- read-literal [s i word value]
@@ -169,7 +186,11 @@
     (false? x)   "false"
     (string? x)  (escape-str x)
     (keyword? x) (escape-str (name x))
-    (number? x)  (text/number->string x)
+    (number? x)  (if (or (and (integer? x) (not (<= (- max-safe-integer) x max-safe-integer)))
+                         (and (not (integer? x)) (not (finite? (double x)))))
+                   (throw (ex-info (str "The number " x " is out of the range every PSOSF reader accepts.")
+                                   {:psosf/json-error "Number out of range"}))
+                   (text/number->string x))
     :else (throw (ex-info (str "Cannot write " (pr-str x) " as JSON") {:value x}))))
 
 (defn- sorted-entries [m]

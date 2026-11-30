@@ -117,3 +117,18 @@
           r (core/read-entries entries)]
       (is (= {"Accounts" "id\n1\n"} (get-in r [:archive :tests name :inputs])) name))))
 
+(deftest version-1-0-archives-write-back-as-valid-1-1
+  ;; Found by fuzzing: writing a 1.0 archive produced a 1.1 manifest with no name.
+  (let [v10 (dissoc entries "manifest.json")
+        r (core/classify v10 {:allowed-functions #{"SUM"}})
+        written (core/write-entries (:archive r))]
+    (is (not= :invalid (:level r)))
+    (is (= "Untitled" (get (psosf.json/read-str (get written "manifest.json")) "name")))
+    (is (= (:level r) (:level (core/classify written {:allowed-functions #{"SUM"}}))))))
+
+(deftest empty-directory-markers-are-allowed-under-tests
+  (is (not= :invalid (:level (core/classify (assoc entries "tests/" "" "tests/t/" "" "tests/t/inputs/" ""
+                                                                   "tests/t/test.json" "{\n  \"expect\": \"pass\"\n}\n")
+                                            {:allowed-functions #{"SUM"}}))))
+  (is (= :invalid (:level (core/classify (assoc entries "docs/" "") {:allowed-functions #{"SUM"}})))))
+

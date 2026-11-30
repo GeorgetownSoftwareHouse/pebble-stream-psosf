@@ -40,6 +40,8 @@
     "right-to-left-data",
     "mixed-script-header",
     "zip-invalid-utf8",
+    "directory-entry-with-content",
+    "version-1-0-with-tests",
     "zip-compatible",
     "zip-not-a-zip",
     "zip-compression-ratio"

@@ -41,6 +41,6 @@ The first release of the official libraries for the Pebble Stream Open Spreadshe
 
 ### Assurance
 
-- A language-neutral conformance suite of 43 cases and 9 signature cases, which every language passes, and a JSON Schema of the API contract.
-- Fuzzing on every build and nightly, on the JVM and in JavaScript, plus coverage-guided fuzzing of the JVM readers. Fuzzing found one bug before release, a stack overflow on deeply nested JSON, now refused beyond 256 levels.
+- A language-neutral conformance suite of 45 cases and 9 signature cases, which every language passes, and a JSON Schema of the API contract.
+- Fuzzing on every build and nightly, on the JVM and in JavaScript, plus coverage-guided fuzzing of the JVM readers. Fuzzing found five bugs before release, all fixed: a stack overflow on deeply nested JSON, a regular expression built from a test's name, a directory entry that slipped past the checks, version 1.0 archives accepting tests and writing back without a name, and JSON integers too large to be read the same on every platform (now limited to ±(2⁵³ − 1)).
 - Browser tests in Chromium, Firefox and WebKit, and native tests on all five platforms.
