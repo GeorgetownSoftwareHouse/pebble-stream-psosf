@@ -1,0 +1,244 @@
+// Copyright 2026 Georgetown Software House, Inc.
+// SPDX-License-Identifier: Apache-2.0
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Nodes;
+using clojure.lang;
+using ClojureApi = clojure.clr.api.Clojure;
+
+namespace PebbleStream.Psosf;
+
+/// <summary>A request the PSOSF library could not carry out, such as a diff that doesn't apply.</summary>
+public sealed class PsosfException : Exception
+{
+    /// <summary>Creates the exception.</summary>
+    public PsosfException(string message, Exception? inner = null) : base(message, inner) { }
+}
+
+/// <summary>Who signs: a person or an agent.</summary>
+/// <param name="Kind">"human" or "agent".</param>
+/// <param name="Id">The signer's identifier, such as an email address or an agent's name.</param>
+/// <param name="Model">For an agent, the model it runs on; optional.</param>
+public sealed record Signer(string Kind, string Id, string? Model = null);
+
+/// <summary>The details recorded in a signature.</summary>
+/// <param name="KeyId">The signing key's id, as registered.</param>
+/// <param name="Role">"author" or "approver".</param>
+/// <param name="Signer">Who signs.</param>
+/// <param name="SignedAt">ISO 8601 UTC time; the current time when null. Pass the same value to
+/// <see cref="Psosf.SigningMessage"/> and <see cref="Psosf.AttachSignature"/>.</param>
+public sealed record SigningDetails(string KeyId, string Role, Signer Signer, string? SignedAt = null);
+
+/// <summary>A diff for people.</summary>
+/// <param name="Text">One paragraph.</param>
+/// <param name="Details">Markdown: which formulas, data, directives and columns changed, to what, and where.</param>
+/// <param name="Report">One compact line per change.</param>
+public sealed record Summary(string Text, string Details, IReadOnlyList<string> Report);
+
+/// <summary>
+/// Reads, writes, classifies, signs, verifies and diffs PSOSF archives. An archive is held as
+/// entries: archive path to file text, such as <c>{"manifest.json": "...", "Accounts.csv": "..."}</c>.
+/// Results are the JSON shapes of the library's API (schema/psosf-api-v1.schema.json).
+/// </summary>
+public static class Psosf
+{
+    private static readonly IFn ClassifyFn, ClassifyFileFn, ReadFn, WriteFn, ReadFileFn, WriteFileFn,
+        VerifyFn, SigningMessageFn, AttachSignatureFn, SignFn, GenerateKeyFn,
+        DiffFn, DiffFilesFn, SummarizeFn, PatchFn;
+
+    static Psosf()
+    {
+        // ClojureCLR finds classes in loaded assemblies; load BouncyCastle before the sources need it.
+        _ = typeof(Org.BouncyCastle.Crypto.Signers.Ed25519Signer);
+
+        // The shared sources are copied to clojure/ beside this assembly.
+        var dir = Path.Combine(AppContext.BaseDirectory, "clojure");
+        var path = Environment.GetEnvironmentVariable("CLOJURE_LOAD_PATH");
+        Environment.SetEnvironmentVariable("CLOJURE_LOAD_PATH",
+            string.IsNullOrEmpty(path) ? dir : dir + Path.PathSeparator + path);
+
+        ClojureApi.var("clojure.core", "require").invoke(ClojureApi.read("psosf.api"));
+        IFn Api(string name) => ClojureApi.var("psosf.api", name);
+        ClassifyFn = Api("classify-json");
+        ClassifyFileFn = Api("classify-file-json");
+        ReadFn = Api("read-json");
+        WriteFn = Api("write-json");
+        ReadFileFn = Api("read-file-json");
+        WriteFileFn = Api("write-file-json");
+        VerifyFn = Api("verify-json");
+        SigningMessageFn = Api("signing-message-json");
+        AttachSignatureFn = Api("attach-signature-json");
+        SignFn = Api("sign-json");
+        GenerateKeyFn = Api("generate-key-json");
+        DiffFn = Api("diff-json");
+        DiffFilesFn = Api("diff-files-json");
+        SummarizeFn = Api("summarize-json");
+        PatchFn = Api("patch-json");
+    }
+
+    // ---- Calling the shared code -------------------------------------------------------
+
+    private static JsonNode Call(IFn fn, JsonObject request)
+    {
+        string text;
+        try
+        {
+            text = (string)fn.invoke(request.ToJsonString());
+        }
+        catch (Exception e)
+        {
+            var inner = e;
+            while (inner is not ExceptionInfo && inner.InnerException != null) inner = inner.InnerException;
+            throw new PsosfException(inner.Message, e);
+        }
+        return JsonNode.Parse(text) ?? throw new PsosfException("The library returned no result.");
+    }
+
+    private static JsonObject ToJson(IReadOnlyDictionary<string, string> entries)
+    {
+        var o = new JsonObject();
+        foreach (var (path, text) in entries) o[path] = text;
+        return o;
+    }
+
+    private static IReadOnlyDictionary<string, string> ToEntries(JsonNode? node) =>
+        node is JsonObject o
+            ? o.ToDictionary(kv => kv.Key, kv => kv.Value?.GetValue<string>() ?? "")
+            : throw new PsosfException("The library returned no entries.");
+
+    private static JsonObject Options(IEnumerable<string>? allowedFunctions)
+    {
+        var o = new JsonObject();
+        if (allowedFunctions != null) o["allowed-functions"] = new JsonArray(allowedFunctions.Select(f => (JsonNode?)f).ToArray());
+        return o;
+    }
+
+    private static JsonObject Details(SigningDetails d)
+    {
+        var signer = new JsonObject { ["kind"] = d.Signer.Kind, ["id"] = d.Signer.Id };
+        if (d.Signer.Model != null) signer["model"] = d.Signer.Model;
+        return new JsonObject
+        {
+            ["key-id"] = d.KeyId,
+            ["role"] = d.Role,
+            ["signer"] = signer,
+            ["signed-at"] = d.SignedAt ?? DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"),
+        };
+    }
+
+    // ---- Reading, writing and classifying ----------------------------------------------
+
+    /// <summary>Classifies an archive as invalid, valid or compatible.</summary>
+    /// <param name="entries">The archive's entries.</param>
+    /// <param name="allowedFunctions">The functions formulas may use; Pebble Stream's supported functions when null.</param>
+    public static JsonNode Classify(IReadOnlyDictionary<string, string> entries, IEnumerable<string>? allowedFunctions = null) =>
+        Call(ClassifyFn, new JsonObject { ["entries"] = ToJson(entries), ["options"] = Options(allowedFunctions) });
+
+    /// <summary>Reads a .psosf file as untrusted input and classifies it.</summary>
+    public static JsonNode ClassifyFile(string path, IEnumerable<string>? allowedFunctions = null) =>
+        Call(ClassifyFileFn, new JsonObject { ["path"] = path, ["options"] = Options(allowedFunctions) });
+
+    /// <summary>Reads an archive into data: <c>{"archive", "errors", "warnings"}</c>.</summary>
+    public static JsonNode Read(IReadOnlyDictionary<string, string> entries) =>
+        Call(ReadFn, new JsonObject { ["entries"] = ToJson(entries) });
+
+    /// <summary>Writes an archive's data in canonical form, returning its entries.</summary>
+    public static IReadOnlyDictionary<string, string> Write(JsonNode archive) =>
+        ToEntries(Call(WriteFn, new JsonObject { ["archive"] = archive.DeepClone() })["entries"]);
+
+    /// <summary>Reads a .psosf file into its entries and any errors, in memory, with size limits.</summary>
+    public static (IReadOnlyDictionary<string, string> Entries, JsonArray Errors) ReadFile(string path)
+    {
+        var r = Call(ReadFileFn, new JsonObject { ["path"] = path });
+        return (ToEntries(r["entries"]), r["errors"]?.AsArray() ?? new JsonArray());
+    }
+
+    /// <summary>Writes entries to a .psosf file.</summary>
+    public static void WriteFile(string path, IReadOnlyDictionary<string, string> entries) =>
+        Call(WriteFileFn, new JsonObject { ["path"] = path, ["entries"] = ToJson(entries) });
+
+    // ---- Signatures -------------------------------------------------------------------
+
+    /// <summary>Verifies an archive's signatures against the signers' key records.</summary>
+    /// <param name="entries">The archive's entries.</param>
+    /// <param name="keys">Key records: <c>{"key-id", "public-key", "owner", "custody"?, "revoked-at"?}</c>.</param>
+    /// <param name="receivedAt">When the archive was received (ISO 8601 UTC); a key revoked later still vouches for it.</param>
+    /// <param name="approverCustody">Custodies an approver's key may have, such as "device".</param>
+    public static JsonNode Verify(IReadOnlyDictionary<string, string> entries, JsonArray keys,
+                                  string? receivedAt = null, IEnumerable<string>? approverCustody = null)
+    {
+        var request = new JsonObject { ["entries"] = ToJson(entries), ["keys"] = keys.DeepClone() };
+        if (receivedAt != null) request["received-at"] = receivedAt;
+        if (approverCustody != null) request["approver-custody"] = new JsonArray(approverCustody.Select(c => (JsonNode?)c).ToArray());
+        return Call(VerifyFn, request);
+    }
+
+    /// <summary>The exact text to sign, for a key the library never holds. Sign its UTF-8 bytes with
+    /// Ed25519, then pass the signature to <see cref="AttachSignature"/> with the same details.</summary>
+    public static string SigningMessage(IReadOnlyDictionary<string, string> entries, SigningDetails details)
+    {
+        var request = Details(details);
+        request["entries"] = ToJson(entries);
+        return Call(SigningMessageFn, request)["message"]!.GetValue<string>();
+    }
+
+    /// <summary>Adds a signature made over <see cref="SigningMessage"/>. With <paramref name="publicKey"/>
+    /// (Base64, raw 32 bytes), a signature that does not verify is refused.</summary>
+    public static IReadOnlyDictionary<string, string> AttachSignature(IReadOnlyDictionary<string, string> entries,
+        string signatureBase64, SigningDetails details, string? publicKey = null)
+    {
+        var request = Details(details);
+        request["entries"] = ToJson(entries);
+        request["signature"] = signatureBase64;
+        if (publicKey != null) request["public-key"] = publicKey;
+        return ToEntries(Call(AttachSignatureFn, request)["entries"]);
+    }
+
+    /// <summary>Adds a signature with a private key given as the Base64 of its raw 32-byte seed.</summary>
+    public static IReadOnlyDictionary<string, string> Sign(IReadOnlyDictionary<string, string> entries,
+        string privateKeyBase64, SigningDetails details)
+    {
+        var request = Details(details);
+        request["entries"] = ToJson(entries);
+        request["private-key"] = privateKeyBase64;
+        return ToEntries(Call(SignFn, request)["entries"]);
+    }
+
+    /// <summary>A new Ed25519 key pair, each key the Base64 of its raw 32 bytes.</summary>
+    public static (string PrivateKey, string PublicKey) GenerateKey()
+    {
+        var r = Call(GenerateKeyFn, new JsonObject());
+        return (r["private-key"]!.GetValue<string>(), r["public-key"]!.GetValue<string>());
+    }
+
+    // ---- Diffs and patches ------------------------------------------------------------
+
+    /// <summary>The changes between two archives: a complete, versioned description. Pass it to
+    /// <see cref="Summarize"/> for people, or to <see cref="Patch"/> to apply it.</summary>
+    public static JsonNode Diff(IReadOnlyDictionary<string, string> from, IReadOnlyDictionary<string, string> to) =>
+        Call(DiffFn, new JsonObject { ["from"] = ToJson(from), ["to"] = ToJson(to) });
+
+    /// <summary>The changes between two .psosf files, each read as untrusted input.</summary>
+    public static JsonNode DiffFiles(string fromPath, string toPath) =>
+        Call(DiffFilesFn, new JsonObject { ["from"] = fromPath, ["to"] = toPath });
+
+    /// <summary>A diff for people: a paragraph, Markdown details, and one line per change.</summary>
+    /// <param name="diff">A diff from <see cref="Diff"/>.</param>
+    /// <param name="maxRows">The most changes listed per section; 50 for details and 20 for the report when null.</param>
+    public static Summary Summarize(JsonNode diff, int? maxRows = null)
+    {
+        var request = new JsonObject { ["diff"] = diff.DeepClone() };
+        if (maxRows != null) request["options"] = new JsonObject { ["max-rows"] = maxRows };
+        var r = Call(SummarizeFn, request);
+        return new Summary(r["summary"]!.GetValue<string>(), r["details"]!.GetValue<string>(),
+                           r["report"]!.AsArray().Select(l => l!.GetValue<string>()).ToList());
+    }
+
+    /// <summary>Applies a diff to the archive it was made from. Throws <see cref="PsosfException"/>
+    /// when the archive isn't the one the diff expects.</summary>
+    public static IReadOnlyDictionary<string, string> Patch(IReadOnlyDictionary<string, string> entries, JsonNode diff) =>
+        ToEntries(Call(PatchFn, new JsonObject { ["entries"] = ToJson(entries), ["diff"] = diff.DeepClone() })["entries"]);
+}

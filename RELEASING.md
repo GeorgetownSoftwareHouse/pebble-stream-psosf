@@ -4,7 +4,7 @@ A release is made by pushing a version tag. The [release workflow](.github/workf
 
 ## Making a release
 
-1. Set the version in `VERSION`, `package.json`, `npm/psosf/package.json`, `npm/psosf-directives/package.json` and `python/pyproject.toml`. `bb version:check` confirms they agree.
+1. Set the version in `VERSION`, `package.json`, `npm/psosf/package.json`, `npm/psosf-directives/package.json`, `python/pyproject.toml` and `dotnet/src/PebbleStream.Psosf/PebbleStream.Psosf.csproj`. `bb version:check` confirms they agree.
 2. Add an entry to `CHANGELOG.md` headed `## <version> (<date>)`. It becomes the release's notes.
 3. Commit, and push to `main`. Wait for CI and the native workflow to pass.
 4. Run the release script with the version:
@@ -27,6 +27,7 @@ If the release workflow fails, fix the cause, delete the tag (`git push --delete
 | `pebblestream-psosf-<version>.tgz`, `pebblestream-psosf-directives-<version>.tgz` | npm packages, installable with `npm install <file>` |
 | `libpsosf-<version>-<platform>.zip` | The native library and its headers, for Linux, macOS and Windows |
 | `pebblestream_psosf-<version>-py3-none-<platform>.whl` | Python wheels, installable with `pip install <file>` |
+| `PebbleStream.Psosf.<version>.nupkg` | The .NET package, installable from a local folder source |
 | `SHA256SUMS` | Checksums of every file, to verify a download |
 
 ## Publishing to registries
@@ -35,9 +36,10 @@ The release workflow also publishes to Clojars and npm when their tokens are con
 
 | Registry | Secrets | One-time setup |
 |---|---|---|
+| Maven Central | `CENTRAL_USERNAME`, `CENTRAL_PASSWORD` (a Central Portal user token, not the login), `GPG_PRIVATE_KEY` (ASCII-armored), `GPG_PASSPHRASE` | Create an account at central.sonatype.com and verify the `com.pebblestream` namespace with the DNS TXT record it gives you. Create a GPG key for signing releases, and publish its public half to a key server (`gpg --keyserver keys.openpgp.org --send-keys <id>`), where Central checks signatures. |
 | Clojars | `CLOJARS_USERNAME`, `CLOJARS_PASSWORD` (a deploy token, not the account password) | Clojars only accepts new libraries in a verified group. Verify `com.pebblestream` by adding the TXT record Clojars gives you to the `pebblestream.com` DNS. |
+| NuGet | `NUGET_API_KEY` (scoped to push `PebbleStream.Psosf`) | Create a nuget.org account, ideally an organization, and reserve the `PebbleStream.*` prefix so no one else can publish under it. |
 | npm | `NPM_TOKEN` (an automation token) | Create the `pebblestream` organization on npm, so the `@pebblestream/` packages can be published. |
 | PyPI | — | Not yet: PyPI needs Linux wheels built in a `manylinux` container, so they run on older Linux systems. Until then, the wheels are attached to the GitHub Release. |
-| Maven Central | — | Later, if Java users ask for it: it needs `com.pebblestream` namespace verification and signed artifacts. |
 
 Publishing to a registry can't be undone: a version, once published, can't be replaced. Publish only when the GitHub Release looks right.

@@ -9,6 +9,7 @@
      clojure -T:build jar-directives  com.pebblestream/psosf-directives
      clojure -T:build install         both, into the local Maven repository
      clojure -T:build deploy          both, to Clojars (CLOJARS_USERNAME, CLOJARS_PASSWORD)
+     clojure -T:build central-bundle  both, laid out for Maven Central in target/central/
      clojure -T:build native-jar      the uberjar native-image compiles into libpsosf
      clojure -T:build clean
 
@@ -32,15 +33,22 @@
                 :java-dirs []
                 :description "The PebbleScript directive registry and directive string parser."}})
 
-(defn- pom-data [description]
-  [[:description description]
+(defn- pom-data [lib description]
+  [[:name (str "PSOSF: " (name lib))]
+   [:description description]
    [:url scm-url]
    [:licenses
     [:license
      [:name "Apache License, Version 2.0"]
      [:url "https://www.apache.org/licenses/LICENSE-2.0"]
      [:distribution "repo"]]]
-   [:organization [:name "Georgetown Software House, Inc."]]])
+   [:organization [:name "Georgetown Software House, Inc."]]
+   ;; Maven Central requires the developers and the source repository.
+   [:developers
+    [:developer
+     [:name "Georgetown Software House, Inc."]
+     [:organization "Georgetown Software House, Inc."]
+     [:organizationUrl "https://www.pebblestream.com"]]]])
 
 (defn- jar-path [lib] (format "target/%s-%s.jar" (name lib) version))
 
@@ -70,8 +78,10 @@
                   :version   version
                   :basis     basis
                   :src-dirs  src-dirs
-                  :scm       {:url scm-url :tag (str "v" version)}
-                  :pom-data  (pom-data description)})
+                  :scm       {:url scm-url :tag (str "v" version)
+                              :connection (str "scm:git:" scm-url ".git")
+                              :developerConnection (str "scm:git:" scm-url ".git")}
+                  :pom-data  (pom-data lib description)})
     ;; Clojure libraries ship as source; .cljs files are left out of the jar.
     (b/copy-dir {:src-dirs   (remove #(string/ends-with? % "java") src-dirs)
                  :target-dir class-dir
@@ -117,6 +127,35 @@
        {:installer :remote
         :artifact  jar-file
         :pom-file  (format "%s/META-INF/maven/%s/%s/pom.xml" class-dir (namespace lib) (name lib))}))))
+
+(defn central-bundle
+  "Lays out both libraries for Maven Central in target/central/, in Maven's
+   repository layout: each library's jar, pom, sources jar and javadoc jar.
+   .github/scripts/publish-maven-central.sh signs, checksums and uploads them."
+  [_]
+  (clean nil)
+  (doseq [{:keys [src-dirs java-dirs] :as a} [(:core artifacts) (:directives artifacts)]]
+    (let [{:keys [lib class-dir jar-file]} (build-jar a)
+          n (name lib)
+          dir (format "target/central/%s/%s/%s" (string/replace (namespace lib) "." "/") n version)
+          base (str dir "/" n "-" version)
+          sources-dir (str "target/sources/" n)
+          javadoc-dir (str "target/javadoc/" n)]
+      (b/copy-file {:src jar-file :target (str base ".jar")})
+      (b/copy-file {:src (format "%s/META-INF/maven/%s/%s/pom.xml" class-dir (namespace lib) n)
+                    :target (str base ".pom")})
+      ;; Sources: the Clojure and Java sources the jar was built from.
+      (b/copy-dir {:src-dirs (concat src-dirs java-dirs) :target-dir sources-dir})
+      (b/jar {:class-dir sources-dir :jar-file (str base "-sources.jar")})
+      ;; Javadoc: Central requires a javadoc jar. The library's API is Clojure
+      ;; and the JSON contract, so it holds a pointer to the documentation.
+      (b/write-file {:path (str javadoc-dir "/README.md")
+                     :string (str "# " n " " version "\n\n"
+                                  "Documentation: " scm-url "#readme\n\n"
+                                  "Java callers use com.pebblestream.psosf.Psosf, whose methods take and return JSON; "
+                                  "its source is in the sources jar.\n")})
+      (b/jar {:class-dir javadoc-dir :jar-file (str base "-javadoc.jar")})
+      (println "Laid out" dir))))
 
 (def ^:private builder-classes
   "Paths native-image supplies itself, which must not be in the jar."

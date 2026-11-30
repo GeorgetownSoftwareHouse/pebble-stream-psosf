@@ -1,0 +1,38 @@
+name: .NET
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # The release workflow runs this one to build the NuGet package.
+  workflow_call:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "8.0.x"
+      - name: Conformance and library tests, on ClojureCLR
+        run: dotnet test dotnet/tests/PebbleStream.Psosf.Tests -c Release
+
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "8.0.x"
+      - name: NuGet package
+        run: dotnet pack dotnet/src/PebbleStream.Psosf -c Release -o target/nuget
+      - uses: actions/upload-artifact@v5
+        with:
+          name: nuget-package
+          path: target/nuget/*.nupkg

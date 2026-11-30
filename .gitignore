@@ -1,5 +1,6 @@
 *.egg-info/
 *.jar
+*.nupkg
 .clj-kondo/.cache/
 .cpcache/
 .lsp/.cache/
@@ -7,6 +8,8 @@
 .pytest_cache/
 .shadow-cljs/
 __pycache__/
+dotnet/**/bin/
+dotnet/**/obj/
 node_modules/
 npm/*/LICENSE
 npm/*/NOTICE

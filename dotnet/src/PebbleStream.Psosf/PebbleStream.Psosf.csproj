@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>PebbleStream.Psosf</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <PackageId>PebbleStream.Psosf</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Georgetown Software House, Inc.</Authors>
+    <Company>Georgetown Software House, Inc.</Company>
+    <Description>Official library to read, write, validate, sign, verify and diff Pebble Stream Open Spreadsheet Format (PSOSF) archives. The same Clojure implementation as the JVM, JavaScript, Python and C libraries, run on .NET with ClojureCLR.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>psosf;spreadsheet;excel;pebble-stream;pebblescript</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- ClojureCLR runs the shared Clojure sources; BouncyCastle provides Ed25519, which .NET lacks. -->
+    <PackageReference Include="Clojure" Version="1.12.0" />
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The shared sources, the same files every platform compiles. They are copied beside the
+         assembly, where ClojureCLR loads them, and packed so they reach a consumer's output too. -->
+    <Content Include="../../../src/psosf/*.cljc"
+             Link="clojure/psosf/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             PackagePath="contentFiles/any/any/clojure/psosf/"
+             PackageCopyToOutput="true" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>

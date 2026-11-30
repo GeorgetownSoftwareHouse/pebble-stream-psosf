@@ -26,7 +26,7 @@
   (:refer-clojure :exclude [read])
   (:require [clojure.string :as string]
             [psosf.archive]
-            #?(:clj [psosf.sign])
+            #?(:clj [psosf.sign] :cljr [psosf.sign])
             [psosf.core :as core]
             [psosf.diff :as diff]
             [psosf.json :as json]))
@@ -115,7 +115,8 @@
   (let [{:strs [entries options]} (json/read-str text)]
     (json/write-compact (classify entries (or options {})))))
 
-#?(:clj
+#?(:cljs nil
+   :default
    (defn classify-file
      "Reads and classifies a .psosf file (JVM). Same result shape as classify;
       an archive that cannot be read is reported as invalid."
@@ -126,7 +127,8 @@
           {"level" "invalid" "errors" (mapv finding errors) "warnings" [] "compatibility-errors" []}
           (classify entries options))))))
 
-#?(:clj
+#?(:cljs nil
+   :default
    (do
      (defn- ->json-shape
        "Keywords to strings, nil values dropped, throughout."
@@ -180,10 +182,7 @@
        "{} -> {\"private-key\", \"public-key\"}: a new Ed25519 key pair, each as the
         Base64 of its raw 32 bytes. For callers without their own key generator."
        [_]
-       (let [kp (.generateKeyPair (java.security.KeyPairGenerator/getInstance "Ed25519"))]
-         (json/write-compact
-          {"private-key" (.encodeToString (java.util.Base64/getEncoder) (byte-array (take-last 32 (.getEncoded (.getPrivate kp)))))
-           "public-key"  (psosf.sign/raw-public-key (.getPublic kp))})))
+       (json/write-compact (psosf.sign/generate-key-pair)))
 
      (defn classify-file-json
        "{\"path\", \"options\"?} -> classify result, as JSON text."
@@ -249,7 +248,8 @@
   (let [{:strs [entries] :as req} (json/read-str text)]
     (json/write-compact {"entries" (patch entries (get req "diff"))})))
 
-#?(:clj
+#?(:cljs nil
+   :default
    (defn diff-files-json
      "{\"from\": path, \"to\": path} -> the diff, as JSON text. Each .psosf file
       is read as untrusted input."

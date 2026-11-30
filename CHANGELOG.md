@@ -37,6 +37,8 @@ The first release of the official libraries for the Pebble Stream Open Spreadshe
 - **JavaScript and TypeScript:** `@pebblestream/psosf` and `@pebblestream/psosf-directives`, for Node and browsers, with TypeScript types.
 - **C:** `libpsosf`, a native shared library with a JSON interface, for Linux (x64, ARM64), macOS (x64, ARM64) and Windows (x64).
 - **Python:** `pebblestream-psosf`, on `libpsosf`.
+- **C# and .NET:** `PebbleStream.Psosf` on NuGet, running the shared Clojure code on ClojureCLR, with Ed25519 from BouncyCastle; the directive checks are not yet included.
+- **Java on Maven Central:** both libraries are published there, signed, with sources jars, so Maven and Gradle need no extra repository.
 - One implementation, written in Clojure and compiled for each platform, so every language applies exactly the same rules.
 
 ### Assurance

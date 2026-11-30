@@ -54,7 +54,13 @@
   [a b]
   (let [cps (fn [s] (loop [i 0 out []]
                       (if (>= i (count s)) out
-                          (let [cp #?(:clj (.codePointAt ^String s (int i)) :cljs (.codePointAt s i))]
+                          (let [cp #?(:clj (.codePointAt ^String s (int i))
+                                      :cljr (if (and (< (inc i) (count s))
+                                                     (Char/IsHighSurrogate ^String s (int i))
+                                                     (Char/IsLowSurrogate ^String s (int (inc i))))
+                                              (Char/ConvertToUtf32 ^String s (int i))
+                                              (int (nth s i)))
+                                      :cljs (.codePointAt s i))]
                             (recur (+ i (if (> cp 0xFFFF) 2 1)) (conj out cp))))))]
     ;; lexicographic: (compare v w) on vectors would compare lengths first
     (loop [[x & xs :as v] (cps a) [y & ys :as w] (cps b)]
@@ -125,6 +131,72 @@
                           (X509EncodedKeySpec. (byte-array (concat x509-prefix raw))))))
 ))
 
+;; ========================================================
+;; Hashing and Ed25519 (.NET): BouncyCastle, as .NET has no Ed25519
+;; ========================================================
+
+#?(:cljr
+   (do
+     (defn- utf8 [^String s] (.GetBytes (System.Text.UTF8Encoding. false) s))
+
+     (defn sha-256-hex
+       "Lowercase hex SHA-256 of a string's UTF-8 bytes."
+       [^String s]
+       (.ToLowerInvariant (Convert/ToHexString (System.Security.Cryptography.SHA256/HashData (utf8 s)))))
+
+     (defn digests
+       "The digest map {path hex} of every entry except signatures.json."
+       [entries]
+       (into {} (for [[p text] entries :when (not= p signatures-path)] [p (sha-256-hex text)])))
+
+     (defn archive-digest
+       "The SHA-256 of the digest list, identifying the archive's content."
+       [entries]
+       (sha-256-hex (digest-list-text (digests entries))))
+
+     (defn- raw-bytes [^String b64 n what]
+       (let [raw (Convert/FromBase64String b64)]
+         (when (not= n (alength raw)) (throw (ex-info (str "An Ed25519 " what " is " n " bytes") {})))
+         raw))
+
+     (defn public-key
+       "A BouncyCastle Ed25519 public key from the Base64 of its raw 32 bytes."
+       [^String raw-base64]
+       (Org.BouncyCastle.Crypto.Parameters.Ed25519PublicKeyParameters. (raw-bytes raw-base64 32 "public key") 0))
+
+     (defn raw-public-key
+       "The Base64 of the raw 32 bytes of a public key, as stored in a key record."
+       [k]
+       (Convert/ToBase64String (.GetEncoded k)))
+
+     (defn private-key
+       "A BouncyCastle Ed25519 private key from the Base64 of its raw 32-byte seed."
+       [^String seed-base64]
+       (Org.BouncyCastle.Crypto.Parameters.Ed25519PrivateKeyParameters. (raw-bytes seed-base64 32 "private key seed") 0))
+
+     (defn- ed25519-verify? [k ^String text ^String sig-base64]
+       (try
+         (let [v (Org.BouncyCastle.Crypto.Signers.Ed25519Signer.)
+               m (utf8 text)]
+           (.Init v false k)
+           (.BlockUpdate v m 0 (alength m))
+           (.VerifySignature v (Convert/FromBase64String sig-base64)))
+         (catch Exception _ false)))
+
+     (defn- ed25519-sign ^String [k ^String text]
+       (let [s (Org.BouncyCastle.Crypto.Signers.Ed25519Signer.)
+             m (utf8 text)]
+         (.Init s true k)
+         (.BlockUpdate s m 0 (alength m))
+         (Convert/ToBase64String (.GenerateSignature s))))
+
+     (defn generate-key-pair
+       "A new Ed25519 key pair: {\"private-key\" seed, \"public-key\" raw}, each Base64."
+       []
+       (let [k (Org.BouncyCastle.Crypto.Parameters.Ed25519PrivateKeyParameters. (Org.BouncyCastle.Security.SecureRandom.))]
+         {"private-key" (Convert/ToBase64String (.GetEncoded k))
+          "public-key"  (Convert/ToBase64String (.GetEncoded (.GeneratePublicKey k)))}))))
+
 ;; Babashka cannot resolve the JCA key classes, even as type hints, so these
 ;; three have an unhinted version for babashka and a hinted one for the JVM,
 ;; where reflection would fail at run time in a native image.
@@ -190,7 +262,7 @@
 (defn- parse-signatures
   "signatures.json as data, or {:error finding}."
   [text]
-  (let [doc (try (json/read-str text) (catch #?(:clj Exception :cljs :default) e {::error (ex-message e)}))]
+  (let [doc (try (json/read-str text) (catch #?(:clj Exception :cljr Exception :cljs :default) e {::error (ex-message e)}))]
     (cond
       (::error doc)
       {:error {:code :bad-signatures :message (str "signatures.json is not valid JSON: " (::error doc))}}
@@ -225,7 +297,8 @@
 
 (defn- failed [finding] {:status :failed :signatures [] :errors [finding]})
 
-#?(:clj
+#?(:cljs nil
+   :default
    (defn verify-entries
      "Verifies an archive's signatures. Options:
         :resolve-key       key id -> key record, or nil when unknown (required)
@@ -256,6 +329,28 @@
                                                  "The signature does not match the archive's content."))]]
                           (result-of sig record reason)))))))))
 
+#?(:clj
+   (do
+     (def ^:private pkcs8-prefix
+       ;; The DER header that wraps a raw 32-byte Ed25519 private key seed.
+       (byte-array (map unchecked-byte [0x30 0x2e 0x02 0x01 0x00 0x30 0x05 0x06 0x03 0x2b 0x65 0x70 0x04 0x22 0x04 0x20])))
+
+     (defn private-key
+       "A JVM PrivateKey from the Base64 of a raw 32-byte Ed25519 seed, for
+        callers (Python, C) that hold the key as bytes."
+       [^String seed-base64]
+       (let [seed (.decode (Base64/getDecoder) seed-base64)]
+         (when (not= 32 (alength seed)) (throw (ex-info "An Ed25519 private key seed is 32 bytes" {})))
+         (.generatePrivate (KeyFactory/getInstance "Ed25519")
+                           (java.security.spec.PKCS8EncodedKeySpec. (byte-array (concat pkcs8-prefix seed))))))
+
+     (defn generate-key-pair
+       "A new Ed25519 key pair: {\"private-key\" seed, \"public-key\" raw}, each Base64."
+       []
+       (let [kp (.generateKeyPair (java.security.KeyPairGenerator/getInstance "Ed25519"))]
+         {"private-key" (.encodeToString (Base64/getEncoder) (byte-array (take-last 32 (.getEncoded (.getPrivate kp)))))
+          "public-key"  (raw-public-key (.getPublic kp))}))))
+
 ;; ========================================================
 ;; Signing
 ;; ========================================================
@@ -281,7 +376,8 @@
 (def ^:private signature-mismatch
   "The signature does not verify against the signing message and public key given.")
 
-#?(:clj
+#?(:cljs nil
+   :default
    (do
      (defn signing-message
        "Signing in two steps, for a key the library cannot hold (a key service,
@@ -303,25 +399,12 @@
              (throw (ex-info signature-mismatch {:psosf/error :signature-mismatch}))))
          (with-signature entries actual (assoc sig "signature" signature-base64))))
 
-     (def ^:private pkcs8-prefix
-       ;; The DER header that wraps a raw 32-byte Ed25519 private key seed.
-       (byte-array (map unchecked-byte [0x30 0x2e 0x02 0x01 0x00 0x30 0x05 0x06 0x03 0x2b 0x65 0x70 0x04 0x22 0x04 0x20])))
-
-     (defn private-key
-       "A JVM PrivateKey from the Base64 of a raw 32-byte Ed25519 seed, for
-        callers (Python, C) that hold the key as bytes."
-       [^String seed-base64]
-       (let [seed (.decode (Base64/getDecoder) seed-base64)]
-         (when (not= 32 (alength seed)) (throw (ex-info "An Ed25519 private key seed is 32 bytes" {})))
-         (.generatePrivate (KeyFactory/getInstance "Ed25519")
-                           (java.security.spec.PKCS8EncodedKeySpec. (byte-array (concat pkcs8-prefix seed))))))
-
      (defn sign-entries
        "Adds a signature to an archive, returning the new entries. Every other
         file must already be in its final form; signing never changes them. An
         existing signatures.json keeps its signatures, so an approver signs an
         archive the author has already signed.
-          :private-key  a JVM Ed25519 PrivateKey
+          :private-key  an Ed25519 private key: see private-key
           :key-id       the key's id, as registered
           :role         \"author\" or \"approver\"
           :signer       {\"kind\" \"human\"|\"agent\" \"id\" ... \"model\" ...}

@@ -158,6 +158,6 @@
   "The functions a given Pebble Stream runtime version supports, for example
    (functions-for \"1.4.0\"): those whose `since` version is not later."
   [runtime-version]
-  (let [parse (fn [v] (mapv #(#?(:clj Long/parseLong :cljs js/parseInt) %) (re-seq #"\d+" v)))
+  (let [parse (fn [v] (mapv #(#?(:clj Long/parseLong :cljr Int64/Parse :cljs js/parseInt) %) (re-seq #"\d+" v)))
         rv    (parse runtime-version)]
     (set (for [[f v] since :when (<= (compare (parse v) rv) 0)] f))))

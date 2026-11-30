@@ -4,6 +4,7 @@
 |---|---|
 | [![CI](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/ci.yml) | Every push to `main`: the JVM, ClojureScript and directive test suites, the jars and npm packages, and the conformance and signature cases in Chromium, Firefox and WebKit. |
 | [![Native library and Python](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/native.yml/badge.svg?branch=main)](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/native.yml) | The native library (`libpsosf`) built for Linux, macOS and Windows on x64 and ARM, a C smoke test, and the Python package's tests against each build. |
+| [![.NET](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/dotnet.yml/badge.svg?branch=main)](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/dotnet.yml) | The .NET library on ClojureCLR, on Linux, macOS and Windows: the conformance and signature cases, signing, diffs and patches, and the NuGet package. |
 | [![Conformance](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/GeorgetownSoftwareHouse/pebble-stream-psosf/badges/conformance.json&label=conformance)](conformance/README.md) | How many language-neutral conformance and signature cases the latest build on `main` passed. Every language binding must pass the same cases. |
 | [![Nightly fuzzing](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/fuzz.yml/badge.svg?event=schedule)](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/fuzz.yml) | The latest nightly fuzzing run: generated and corrupted input against every reader, on the JVM and in JavaScript, plus 30 minutes of coverage-guided fuzzing. |
 | [![Fuzzing](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/GeorgetownSoftwareHouse/pebble-stream-psosf/badges/fuzz.json&label=fuzzing)](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/fuzz.yml) | How many generated inputs the latest nightly fuzzing run checked without a failure. |
@@ -18,14 +19,16 @@ Licensed under the [Apache License 2.0](LICENSE). Source: [github.com/Georgetown
 
 ## Installation
 
-Add the library to `deps.edn` as a Git dependency, using the tag and commit of the [latest release](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/releases):
+| Language | Package |
+|---|---|
+| Clojure | `com.pebblestream/psosf {:mvn/version "0.1.0"}` in `deps.edn` (Maven Central and Clojars) |
+| Java | `com.pebblestream:psosf:0.1.0` from Maven Central, with Maven or Gradle and no extra repository |
+| C# and .NET | `dotnet add package PebbleStream.Psosf` from NuGet |
+| JavaScript and TypeScript | `npm install @pebblestream/psosf` |
+| Python | `pip install pebblestream-psosf`, or a wheel from the [latest release](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/releases) |
+| C | `libpsosf` for your platform from the [latest release](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/releases) |
 
-```clojure
-{:deps {io.github.GeorgetownSoftwareHouse/pebble-stream-psosf
-        {:git/tag "v0.1.0" :git/sha "abc1234"}}}
-```
-
-Replace the tag and the short commit SHA with those of the release you want.
+Every release also attaches all of these files to its GitHub Release, with a `SHA256SUMS` file to verify them. Clojure users can depend on the repository directly too, with `{:git/tag "v0.1.0" :git/sha "..."}`.
 
 ## What it does
 
@@ -126,7 +129,7 @@ The compatibility check tests every formula against the spreadsheet functions Pe
 
 ## Platforms
 
-Everything is portable `.cljc` except reading and writing the ZIP container. On the JVM, `classify-file` and `write-file` handle it with the standard library; in JavaScript, the npm package uses [fflate](https://github.com/101arrowz/fflate). The Clojure library has no dependencies beyond Clojure itself.
+Everything is portable `.cljc` except reading and writing the ZIP container and the cryptography. The JVM uses its standard library for both; .NET uses `System.IO.Compression` and BouncyCastle; JavaScript uses [fflate](https://github.com/101arrowz/fflate) and WebCrypto. The Clojure library has no dependencies beyond Clojure itself.
 
 ## Status
 
@@ -141,9 +144,25 @@ Everything is portable `.cljc` except reading and writing the ZIP container. On 
 | npm package (JavaScript, TypeScript), Node and browsers | Done; browser tests run in CI |
 | Native library (`libpsosf`, C interface) | Built and tested in CI on five platforms |
 | Python package | Done, on the native library |
-| C#, Janet, Rust bindings | Planned, on the native library |
+| .NET library (C#, F#, VB) | Done, on ClojureCLR; tested in CI on Linux, macOS and Windows |
+| Maven Central | Published by the release workflow, signed |
+| Janet, Rust bindings | Planned, on the native library |
 
 ## Java
+
+The library is on Maven Central, so Maven and Gradle find it with no extra repository:
+
+```xml
+<dependency>
+  <groupId>com.pebblestream</groupId>
+  <artifactId>psosf</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
+
+```groovy
+implementation "com.pebblestream:psosf:0.1.0"
+```
 
 The jar includes a small Java class, `com.pebblestream.psosf.Psosf`, so Java code never handles Clojure types. Every method returns JSON text:
 
@@ -262,6 +281,27 @@ The **Nightly fuzzing** badge at the top of this page shows the result of the la
 
 The readers are fuzzed with property tests (`test/psosf/fuzz_test.cljc`) that run on the JVM and in JavaScript: writing then reading returns the original for CSV, fields and JSON; no field the writer emits begins with a trigger character; malformed and mutated input, including corrupted ZIP bytes, is rejected with an error and never crashes, hangs or exhausts the stack; and a mutated archive that passes classification writes back to one that classifies the same way. Every test run includes a brief pass. A nightly job runs 200,000 cases per property on the JVM, 50,000 in JavaScript, and 30 minutes of coverage-guided fuzzing with [Jazzer](https://github.com/CodeIntelligenceTesting/jazzer). Any failing input becomes a conformance case once fixed. The first run found a stack overflow on deeply nested JSON, now refused beyond 256 levels.
 
+## C# and .NET
+
+`PebbleStream.Psosf` runs the same Clojure implementation on .NET, through ClojureCLR, and passes the same conformance cases. Entries are dictionaries, results are `System.Text.Json` nodes, and a request the library can't carry out throws `PsosfException`:
+
+```csharp
+using PebbleStream.Psosf;
+
+var result = Psosf.ClassifyFile("ledger.psosf");
+Console.WriteLine(result["level"]);                    // invalid, valid or compatible
+
+var (entries, errors) = Psosf.ReadFile("ledger.psosf");
+var (privateKey, publicKey) = Psosf.GenerateKey();
+var details = new SigningDetails("acme/agents/ledger-bot/2026-11", "author", new Signer("agent", "ledger-bot"));
+var signedEntries = Psosf.Sign(entries, privateKey, details);
+
+var changes = Psosf.DiffFiles("before.psosf", "after.psosf");
+Console.WriteLine(Psosf.Summarize(changes).Details);  // what changed, to what, and where
+```
+
+Ed25519 comes from BouncyCastle, since .NET has none of its own. The PebbleScript directive checks are not yet in the .NET library.
+
 ## Python and C
 
 `libpsosf` is the library compiled with GraalVM native-image into a shared library with a C interface ([`native/psosf.h`](native/psosf.h)): each function takes and returns JSON, so it applies exactly the same rules as the JVM and JavaScript libraries. The Python package (`pip install pebblestream-psosf`) wraps it:
@@ -275,7 +315,7 @@ signed = psosf.sign(entries, private_key, key_id=key_id, role="author", signer={
 psosf.verify(signed, keys=[...])["status"]
 ```
 
-C# (P/Invoke), Janet and Rust can call the same library. CI builds it for Linux (x64, ARM64), macOS (x64, ARM64) and Windows (x64), runs a C smoke test and the Python conformance tests against each build, and produces a Python wheel per platform.
+Janet, Rust and any language with a C interface can call the same library. CI builds it for Linux (x64, ARM64), macOS (x64, ARM64) and Windows (x64), runs a C smoke test and the Python conformance tests against each build, and produces a Python wheel per platform.
 
 ## Checking spreadsheets for errors
 
@@ -381,6 +421,7 @@ pebble-stream-psosf/
 ├── directives/
 │   ├── src/pebblestream/      the directive registry, parsers and the check
 │   └── test/                  their tests
+├── dotnet/                    the .NET library (PebbleStream.Psosf) and its tests
 ├── native/                    libpsosf: C entry points, psosf.h, build script, C smoke test
 ├── python/                    the Python package and its tests
 ├── npm/

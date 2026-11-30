@@ -73,7 +73,7 @@
   #"(?<![A-Za-z0-9_.$'])((?:'(?:[^']|'')+'|[A-Za-z_][A-Za-z0-9_.]*)!)?(\$?)([A-Z]{1,3})(\$?)([0-9]+)(?![0-9A-Za-z_(!])")
 
 (defn- column-number [letters]
-  (reduce (fn [n ch] (+ (* n 26) (- #?(:clj (int ch) :cljs (.charCodeAt ch 0)) 64))) 0 letters))
+  (reduce (fn [n ch] (+ (* n 26) (- #?(:cljs (.charCodeAt ch 0) :default (int ch)) 64))) 0 letters))
 
 (defn- column-letters [n]
   (loop [n n out ""]
@@ -82,7 +82,7 @@
         (recur (quot (dec n) 26) (str (char (+ 65 r)) out)))
       out)))
 
-(defn- parse-long* [s] (#?(:clj Long/parseLong :cljs js/parseInt) s))
+(defn- parse-long* [s] (#?(:clj Long/parseLong :cljr Int64/Parse :cljs js/parseInt) s))
 
 (defn- unquote-sheet [prefix]
   (let [s (subs prefix 0 (dec (count prefix)))]

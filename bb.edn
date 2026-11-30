@@ -96,6 +96,10 @@
            (let [py (second (re-find (re-pattern "(?m)^version = \"([^\"]+)\"") (slurp "python/pyproject.toml")))]
              (when-not (= v py)
                (println "VERSION is" v "but python/pyproject.toml is" py)
+               (System/exit 1)))
+           (let [cs (second (re-find (re-pattern "<Version>([^<]+)</Version>") (slurp "dotnet/src/PebbleStream.Psosf/PebbleStream.Psosf.csproj")))]
+             (when-not (= v cs)
+               (println "VERSION is" v "but the .NET project is" cs)
                (System/exit 1))))}
 
   jar

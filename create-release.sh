@@ -32,6 +32,7 @@ check_version package.json "$(json_version package.json)"
 check_version npm/psosf/package.json "$(json_version npm/psosf/package.json)"
 check_version npm/psosf-directives/package.json "$(json_version npm/psosf-directives/package.json)"
 check_version python/pyproject.toml "$(sed -n 's/^version = "\([^"]*\)".*/\1/p' python/pyproject.toml | head -1)"
+check_version dotnet/src/PebbleStream.Psosf/PebbleStream.Psosf.csproj "$(sed -n 's/.*<Version>\([^<]*\)<\/Version>.*/\1/p' dotnet/src/PebbleStream.Psosf/PebbleStream.Psosf.csproj | head -1)"
 grep -q "^## $version " CHANGELOG.md || fail "CHANGELOG.md has no entry headed \"## $version (date)\"."
 
 # ---- the repository is ready ------------------------------------------------
