@@ -1,7 +1,7 @@
 {
   "description": "A line with fewer fields than there are headers.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "field-count",

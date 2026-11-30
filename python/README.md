@@ -10,7 +10,7 @@ pip install pebblestream-psosf
 import psosf
 
 result = psosf.classify_file("ledger.psosf", allowed_functions=["SUM", "IF"])
-print(result["level"])                       # invalid, valid or acceptable
+print(result["level"])                       # invalid, valid or compatible
 
 entries, errors = psosf.read_file("ledger.psosf")
 private_key, public_key = psosf.generate_key()

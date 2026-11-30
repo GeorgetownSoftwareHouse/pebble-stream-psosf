@@ -1,7 +1,7 @@
 {
   "description": "A style without a style object.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "bad-style",

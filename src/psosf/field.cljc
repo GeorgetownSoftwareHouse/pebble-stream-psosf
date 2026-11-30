@@ -21,7 +21,8 @@
      - no Unicode direction controls, which can make text display differently
        from what it is, except in data values, where right-to-left text
        legitimately uses them."
-  (:require [clojure.string :as string]))
+  (:require [clojure.string :as string]
+            [psosf.text :as text]))
 
 (def prefix "psosf:")
 
@@ -65,8 +66,8 @@
 
 (defn- code-point-hex [s re]
   (let [c (re-find re s)
-        n #?(:clj (int (first c)) :cljs (.charCodeAt c 0))
-        h (string/upper-case #?(:clj (Integer/toHexString n) :cljs (.toString n 16)))]
+        n (text/code-unit c 0)
+        h (text/hex n)]
     (str "U+" (apply str (repeat (- 4 (count h)) "0")) h)))
 
 (defn character-error
@@ -88,16 +89,18 @@
      :fix "Remove it."}))
 
 (def ^:private scripts
-  #?(:clj  {"Latin" #"\p{IsLatin}" "Cyrillic" #"\p{IsCyrillic}" "Greek" #"\p{IsGreek}"}
-     :cljs {"Latin" (js/RegExp. "\\p{Script=Latin}" "u") "Cyrillic" (js/RegExp. "\\p{Script=Cyrillic}" "u")
-            "Greek" (js/RegExp. "\\p{Script=Greek}" "u")}))
+  ;; Explicit Unicode ranges rather than each regex engine's script classes,
+  ;; which .NET does not support: the same ranges on every platform.
+  {"Latin"    #"[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF]"
+   "Cyrillic" #"[\u0400-\u052F\u1C80-\u1C8F\u2DE0-\u2DFF\uA640-\uA69F]"
+   "Greek"    #"[\u0370-\u03FF\u1F00-\u1FFF]"})
 
 (defn mixed-scripts
   "The scripts a name mixes from Latin, Cyrillic and Greek, when it mixes two
    or more: such a name can impersonate another (a Cyrillic а in place of a
    Latin a). nil otherwise."
   [s]
-  (let [found (sort (for [[script re] scripts :when (re-find re s)] script))]
+  (let [found (text/sort-strings (for [[script re] scripts :when (re-find re s)] script))]
     (when (> (count found) 1) found)))
 
 (defn- read-escaped [field cell? legacy?]

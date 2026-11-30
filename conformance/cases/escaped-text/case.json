@@ -1,9 +1,9 @@
 {
   "description": "Text that a spreadsheet application could evaluate is escaped with an apostrophe; plain numbers are not.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [],
-    "level": "acceptable",
+    "level": "compatible",
     "warnings": []
   },
   "input": {

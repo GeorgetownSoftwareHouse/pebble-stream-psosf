@@ -1,7 +1,7 @@
 {
   "description": "A control character in a cell; raw binary cannot sit in a field.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "control-character",

@@ -19,6 +19,7 @@ FUNCTIONS = [
     "classify_json", "classify_file_json", "read_json", "write_json",
     "read_file_json", "write_file_json", "verify_json", "signing_message_json",
     "attach_signature_json", "sign_json", "generate_key_json",
+    "diff_json", "diff_files_json", "summarize_json", "patch_json",
 ]
 
 _NAMES = {"linux": "libpsosf.so", "darwin": "libpsosf.dylib", "win32": "libpsosf.dll"}

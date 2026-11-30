@@ -1,9 +1,9 @@
 {
   "description": "Right-to-left text with a direction mark is allowed in a data value.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [],
-    "level": "acceptable",
+    "level": "compatible",
     "warnings": []
   },
   "input": {

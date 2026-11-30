@@ -25,7 +25,7 @@
 (deftest build-then-classify
   (let [entries (core/write-entries ledger)
         result  (core/classify entries {:allowed-functions #{"SUM"}})]
-    (is (= :acceptable (:level result)) (pr-str (:errors result) (:acceptance-errors result)))
+    (is (= :compatible (:level result)) (pr-str (:errors result) (:compatibility-errors result)))
     (is (= #{"manifest.json" "Accounts.csv"} (set (keys entries))))
     (testing "what was built is what is read back"
       (is (= (:sheets ledger) (:sheets (:archive result))))
@@ -62,7 +62,7 @@
     (is (= "" (:text (m/cell s 1 "type"))))
     (is (= ["Accounts" "Account Totals"] (get-in a [:manifest "sheets"])))
     (is (some #{{:column "id" :text "pebblestream:unique"}} (m/directives s)))
-    (is (= :valid (:level (core/classify (core/write-entries a)))))
+    (is (= :valid (:level (core/classify (core/write-entries a) {:allowed-functions #{}}))))
     (is (= ["id" "amount" "negative"] (m/headers (m/remove-column s "type"))))
     (is (= 1 (m/row-count (m/remove-row s 0))))
     (is (= ["Accounts"] (m/sheet-names (m/remove-sheet a "Account Totals"))))

@@ -21,6 +21,10 @@
                                        verify      psosf.js/verify
                                        sign        psosf.js/sign
                                        exportPublicKey psosf.js/export-public-key
+                                       diff            psosf.js/diff
+                                       diffZip         psosf.js/diff-zip
+                                       summarize       psosf.js/summarize
+                                       patch           psosf.js/patch
                                        signingMessage  psosf.js/signing-message
                                        attachSignature psosf.js/attach-signature}}}}
 

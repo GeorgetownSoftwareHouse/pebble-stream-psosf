@@ -1,9 +1,9 @@
 {
   "description": "Quotes around fields that do not need them are accepted, and dropped when written.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [],
-    "level": "acceptable",
+    "level": "compatible",
     "warnings": []
   },
   "input": {

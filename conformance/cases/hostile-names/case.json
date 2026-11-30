@@ -1,7 +1,7 @@
 {
   "description": "Path traversal, a file outside the format, and names that differ only in case.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "path-traversal",

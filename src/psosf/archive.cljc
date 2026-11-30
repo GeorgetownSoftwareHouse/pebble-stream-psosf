@@ -6,9 +6,10 @@
 
    The portable part checks a list of entry names and an entries map
    {path -> text}. Reading the ZIP container itself is platform-specific; on
-   the JVM, read-zip reads it from the central directory with caps enforced
-   while reading, never extracting to disk."
+   the JVM and .NET, read-zip reads it from the central directory with caps
+   enforced while reading, never extracting to disk."
   (:require [clojure.string :as string]
+            [psosf.text :as text]
             #?(:clj [clojure.java.io :as io]))
   #?(:clj (:import [java.util.zip ZipFile ZipOutputStream ZipEntry]
                    [java.io ByteArrayOutputStream File]
@@ -50,7 +51,7 @@
    (for [[p n] (frequencies names) :when (> n 1)]
      (err :duplicate-entry p (str "The entry appears " n " times.")))
    ;; sorted, so the reported entry is the same on every platform
-   (for [[_ ps] (group-by string/lower-case (sort (distinct names))) :when (> (count ps) 1)]
+   (for [[_ ps] (group-by string/lower-case (text/sort-strings (distinct names))) :when (> (count ps) 1)]
      (err :case-collision (first ps) (str "Entries differ only in case: " (string/join ", " ps))))))
 
 (defn allowed-entry?
@@ -130,3 +131,69 @@
          (.putNextEntry out (ZipEntry. ^String p))
          (.write out (.getBytes ^String text StandardCharsets/UTF_8))
          (.closeEntry out)))))
+
+;; ========================================================
+;; .NET (ClojureCLR): the same reading rules, on System.IO.Compression
+;; ========================================================
+
+#?(:cljr
+   (defn- decode-utf8
+     "Decodes UTF-8 strictly: nil for invalid bytes, never replacement characters."
+     [bytes]
+     (try
+       (.GetString (System.Text.UTF8Encoding. false true) bytes)
+       (catch Exception _ nil))))
+
+#?(:cljr
+   (defn read-zip
+     "Reads a PSOSF archive from a file path. Returns {:entries {path text}
+      :errors [...]}, with the same caps and errors as on the JVM."
+     ([path] (read-zip path default-limits))
+     ([path {:keys [max-entries max-entry-bytes max-total-bytes max-ratio]}]
+      (try
+        (with-open [za (System.IO.Compression.ZipFile/OpenRead (str path))]
+          (let [entries (vec (.Entries za))]
+            (if (> (count entries) max-entries)
+              {:errors [(err :too-many-entries nil (str "The archive has more than " max-entries " entries."))]}
+              (loop [es entries total 0 out {} errors []]
+                (if-let [e (first es)]
+                  (let [p (.FullName e)]
+                    (if (.EndsWith ^String p "/")
+                      (recur (rest es) total out errors)
+                      (let [buf   (System.IO.MemoryStream.)
+                            chunk (byte-array 8192)
+                            csize (max 1 (.CompressedLength e))
+                            [n over] (with-open [in (.Open e)]
+                                       (loop [n 0]
+                                         (let [r (.Read in chunk 0 8192)]
+                                           (cond
+                                             (<= r 0) [n nil]
+                                             (> (+ n r) max-entry-bytes) [n :size]
+                                             (> (+ total n r) max-total-bytes) [n :total]
+                                             (> (/ (+ n r) csize) max-ratio) [n :ratio]
+                                             :else (do (.Write buf chunk 0 r) (recur (+ n r)))))))]
+                        (if over
+                          {:entries out
+                           :errors (conj errors (err (case over :size :entry-too-large :total :archive-too-large :ratio :compression-ratio)
+                                                     p "The archive exceeds a size or compression limit; reading stopped."))}
+                          (let [content (decode-utf8 (.ToArray buf))]
+                            (recur (rest es) (+ total n)
+                                   (if content (assoc out p content) out)
+                                   (if content
+                                     errors
+                                     (conj errors (err :bad-encoding p "The entry is not valid UTF-8.")))))))))
+                  {:entries out :errors errors})))))
+        (catch Exception e
+          {:errors [(err :bad-zip nil (str "Not a readable ZIP archive: " (.Message e)))]})))))
+
+#?(:cljr
+   (defn write-zip
+     "Writes an entries map {path text} to a ZIP file, in path order."
+     [path entries]
+     (with-open [fs (System.IO.File/Create (str path))
+                 za (System.IO.Compression.ZipArchive. fs System.IO.Compression.ZipArchiveMode/Create)]
+       (doseq [[p content] (sort-by key text/compare-strings entries)]
+         (let [bytes (.GetBytes (System.Text.UTF8Encoding. false) ^String content)]
+           (with-open [out (.Open (.CreateEntry za p))]
+             (.Write out bytes 0 (alength bytes))))))))
+

@@ -20,7 +20,7 @@ from ._native import PsosfError
 __all__ = [
     "PsosfError", "classify", "classify_file", "read", "write", "read_file",
     "write_file", "verify", "signing_message", "attach_signature", "sign",
-    "generate_key",
+    "generate_key", "diff", "diff_files", "summarize", "patch",
 ]
 
 
@@ -43,7 +43,7 @@ def _now():
 # ---- Reading, writing and classifying ---------------------------------------
 
 def classify(entries, allowed_functions=None):
-    """Classifies an archive as invalid, valid or acceptable."""
+    """Classifies an archive as invalid, valid or compatible."""
     return _call("classify_json", {"entries": entries, "options": _options(allowed_functions)})
 
 
@@ -71,6 +71,35 @@ def read_file(path):
 def write_file(path, entries):
     """Writes entries to a .psosf file."""
     _call("write_file_json", {"path": str(path), "entries": entries})
+
+
+# ---- Diffs and patches -----------------------------------------------------------
+
+def diff(entries_from, entries_to):
+    """The changes between two archives: a complete, versioned description, as
+    a dict. Pass it to summarize for people, or to patch to apply it."""
+    return _call("diff_json", {"from": entries_from, "to": entries_to})
+
+
+def diff_files(path_from, path_to):
+    """The changes between two .psosf files, each read as untrusted input."""
+    return _call("diff_files_json", {"from": str(path_from), "to": str(path_to)})
+
+
+def summarize(d, max_rows=None):
+    """A diff for people: {"summary": paragraph, "details": Markdown saying which
+    formulas, data, directives and columns changed, to what, and where, and
+    "report": compact lines, one per change}."""
+    request = {"diff": d}
+    if max_rows is not None:
+        request["options"] = {"max-rows": max_rows}
+    return _call("summarize_json", request)
+
+
+def patch(entries, d):
+    """Applies a diff to the archive it was made from, returning the patched
+    entries. Raises PsosfError when the archive isn't the one the diff expects."""
+    return _call("patch_json", {"entries": entries, "diff": d})["entries"]
 
 
 # ---- Signatures ---------------------------------------------------------------

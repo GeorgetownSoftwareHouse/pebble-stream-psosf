@@ -1,7 +1,7 @@
 {
   "description": "A worksheet file shorter than its four preamble lines.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "missing-preamble",

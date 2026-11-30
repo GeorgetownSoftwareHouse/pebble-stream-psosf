@@ -136,6 +136,6 @@
   (let [tmp (java.io.File/createTempFile "signed" ".psosf")]
     (core/write-file tmp (:archive (core/read-entries signed)))
     (let [r (core/classify-file tmp {:allowed-functions #{"SUM"}})]
-      (is (= :acceptable (:level r)))
+      (is (= :compatible (:level r)))
       (is (= :verified (:status (verify (core/write-entries (:archive r)))))
           "writing a signed archive back reproduces its files and keeps its signatures"))))

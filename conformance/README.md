@@ -30,7 +30,7 @@ conformance/
     "level": "valid",
     "errors": [],
     "warnings": [],
-    "acceptance-errors": [
+    "compatibility-errors": [
       { "code": "function-not-allowed", "file": "Accounts.csv", "line": 5, "column": "negative" }
     ]
   },
@@ -50,7 +50,7 @@ For every name in `cases.json`:
    `options`.
 2. **Compare the level.** It must equal `expect.level`.
 3. **Compare the findings.** For each of `errors`, `warnings` and
-   `acceptance-errors`, reduce every finding in the result to its `code`,
+   `compatibility-errors`, reduce every finding in the result to its `code`,
    `file`, `line` and `column` (dropping absent keys, `message` and `fix`), and
    compare with `expect` as a multiset: the same findings, the same number of
    times, in any order. Messages and fixes are human text and may change.

@@ -9,11 +9,14 @@
 
    Keys are kebab-case, as in PSOSF's own JSON files.
 
-   classify  entries [options] -> {\"level\" \"invalid\"|\"valid\"|\"acceptable\",
+   classify  entries [options] -> {\"level\" \"invalid\"|\"valid\"|\"compatible\",
                                     \"errors\" [...], \"warnings\" [...],
-                                    \"acceptance-errors\" [...], \"archive\" {...}}
+                                    \"compatibility-errors\" [...], \"archive\" {...}}
    read      entries           -> {\"archive\" {...}, \"errors\" [...], \"warnings\" [...]}
    write     archive           -> entries
+   diff      entries entries   -> diff (complete and versioned; see psosf.diff)
+   summarize diff [options]    -> {\"summary\" \"...\", \"details\" \"...\", \"report\" [\"...\"]}
+   patch     entries diff      -> entries
 
    entries is a map of archive path to file text. options may hold
    \"allowed-functions\", a list of function names.
@@ -25,6 +28,7 @@
             [psosf.archive]
             #?(:clj [psosf.sign])
             [psosf.core :as core]
+            [psosf.diff :as diff]
             [psosf.json :as json]))
 
 ;; ========================================================
@@ -92,7 +96,7 @@
      {"level"             (name (:level r))
       "errors"            (mapv finding (:errors r))
       "warnings"          (mapv finding (:warnings r))
-      "acceptance-errors" (mapv finding (:acceptance-errors r))
+      "compatibility-errors" (mapv finding (:compatibility-errors r))
       "archive"           (archive->json (:archive r))})))
 
 (defn read [entries]
@@ -119,7 +123,7 @@
      ([path options]
       (let [{:keys [entries errors]} (psosf.archive/read-zip path)]
         (if (seq errors)
-          {"level" "invalid" "errors" (mapv finding errors) "warnings" [] "acceptance-errors" []}
+          {"level" "invalid" "errors" (mapv finding errors) "warnings" [] "compatibility-errors" []}
           (classify entries options))))))
 
 #?(:clj
@@ -199,6 +203,66 @@
        (let [{:strs [path entries]} (json/read-str text)]
          (psosf.archive/write-zip path entries)
          "{}"))))
+
+(defn diff
+  "The diff between two archives, as JSON-shaped data: a complete, versioned
+   description of every change. Pass it to summarize for people, or to patch
+   to apply it. See psosf.diff."
+  [entries-a entries-b]
+  (diff/diff entries-a entries-b))
+
+(defn summarize
+  "A diff for people:
+     \"summary\"  one paragraph
+     \"details\"  Markdown: which formulas, data, directives and columns changed,
+                 to what, and where, by cell address (input worksheets give the
+                 affected row numbers)
+     \"report\"   compact lines, one per change
+   \"max-rows\" caps each section (default 50 for details, 20 for the report)."
+  ([d] (summarize d {}))
+  ([d {:strs [max-rows]}]
+   {"summary" (diff/summary d)
+    "details" (string/join "\n" (diff/details d (or max-rows 50)))
+    "report" (diff/report d (or max-rows 20))}))
+
+(defn patch
+  "Applies a diff to the archive it was made from: the patched entries. Throws
+   when the archive isn't the one the diff expects."
+  [entries d]
+  (diff/patch entries d))
+
+(defn diff-json
+  "{\"from\": entries, \"to\": entries} -> the diff, as JSON text."
+  [text]
+  (let [{:strs [from to]} (json/read-str text)]
+    (json/write-compact (diff from to))))
+
+(defn summarize-json
+  "{\"diff\": diff, \"options\"?: {\"max-rows\"}} -> {\"summary\", \"report\"}, as JSON text."
+  [text]
+  (let [{:strs [options] :as req} (json/read-str text)]
+    (json/write-compact (summarize (get req "diff") (or options {})))))
+
+(defn patch-json
+  "{\"entries\": entries, \"diff\": diff} -> {\"entries\"}, as JSON text."
+  [text]
+  (let [{:strs [entries] :as req} (json/read-str text)]
+    (json/write-compact {"entries" (patch entries (get req "diff"))})))
+
+#?(:clj
+   (defn diff-files-json
+     "{\"from\": path, \"to\": path} -> the diff, as JSON text. Each .psosf file
+      is read as untrusted input."
+     [text]
+     (let [{:strs [from to]} (json/read-str text)
+           a (psosf.archive/read-zip from)
+           b (psosf.archive/read-zip to)
+           errs (fn [es] (mapv #(cond-> {"code" (name (:code %)) "message" (:message %)} (:file %) (assoc "file" (:file %))) es))]
+       (json/write-compact
+        (if (or (seq (:errors a)) (seq (:errors b)))
+          {"psosf-diff" diff/format-version "identical" false "comparable" false
+           "errors" {"from" (errs (:errors a)) "to" (errs (:errors b))} "files" {}}
+          (diff (:entries a) (:entries b)))))))
 
 (defn read-json
   "{\"entries\": {...}} -> {\"archive\" ..., \"errors\" ..., \"warnings\" ...}, as JSON text."

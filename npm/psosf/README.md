@@ -11,14 +11,14 @@ import { readFileSync } from "node:fs";
 import { classifyZip, unzip, read, write, zip } from "@pebblestream/psosf";
 
 const result = classifyZip(readFileSync("account-balances.psosf"), { "allowed-functions": ["SUM", "IF"] });
-// { level: "acceptable", errors: [], warnings: [], "acceptance-errors": [], archive: {...} }
+// { level: "compatible", errors: [], warnings: [], "compatibility-errors": [], archive: {...} }
 
 const { archive } = read(unzip(readFileSync("account-balances.psosf")).entries);
 archive.manifest.description = "Updated.";
 const bytes = zip(write(archive));
 ```
 
-`classifyZip` reports one of three levels: `invalid` (not a well-formed archive), `valid` (well-formed and convertible to Excel) or `acceptable` (also passes the Pebble Stream checks that need no compilation). Archives are read in memory as untrusted input, with limits on size and compression ratio.
+`classifyZip` reports one of three levels: `invalid` (not a well-formed archive), `valid` (well-formed and convertible to Excel) or `compatible` (also passes the Pebble Stream checks that need no compilation). Archives are read in memory as untrusted input, with limits on size and compression ratio.
 
 To check a spreadsheet against the PebbleScript worksheet rules as well, use [`@pebblestream/psosf-directives`](https://www.npmjs.com/package/@pebblestream/psosf-directives).
 

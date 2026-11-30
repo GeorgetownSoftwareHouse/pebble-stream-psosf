@@ -1,7 +1,7 @@
 {
   "description": "A psosf: formula in an annotation.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "formula-outside-cells",

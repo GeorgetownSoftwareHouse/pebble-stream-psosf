@@ -106,7 +106,7 @@
   ([bytes options]
    (let [^js u (unzip bytes)]
      (if (pos? (.-length (.-errors u)))
-       (->js {"level" "invalid" "errors" (js->clj (.-errors u)) "warnings" [] "acceptance-errors" []})
+       (->js {"level" "invalid" "errors" (js->clj (.-errors u)) "warnings" [] "compatibility-errors" []})
        (classify (.-entries u) options)))))
 
 ;; ========================================================
@@ -169,6 +169,33 @@
    the signature is checked first and the promise rejects if it does not verify."
   [entries options signature-base64]
   (.then (sign/attach-signature (js->clj entries) (details options) signature-base64) clj->js))
+
+(defn diff
+  "diff(entriesA, entriesB) -> the diff: a complete, versioned description of
+   every change, as plain JSON data."
+  [entries-a entries-b]
+  (clj->js (api/diff (js->clj entries-a) (js->clj entries-b))))
+
+(defn diff-zip
+  "diffZip(bytesA, bytesB) -> the diff between two .psosf files' bytes."
+  [bytes-a bytes-b]
+  (let [^js a (unzip bytes-a) ^js b (unzip bytes-b)]
+    (if (or (pos? (.-length (.-errors a))) (pos? (.-length (.-errors b))))
+      (clj->js {"psosf-diff" 1 "identical" false "comparable" false
+                "errors" {"from" (js->clj (.-errors a)) "to" (js->clj (.-errors b))} "files" {}})
+      (diff (.-entries a) (.-entries b)))))
+
+(defn summarize
+  "summarize(diff, {maxRows?}) -> {summary, report}: the diff for people."
+  ([d] (summarize d #js {}))
+  ([d ^js options]
+   (clj->js (api/summarize (js->clj d) (cond-> {} (.-maxRows options) (assoc "max-rows" (.-maxRows options)))))))
+
+(defn patch
+  "patch(entries, diff) -> entries: the diff applied to the archive it was
+   made from. Throws when the archive isn't the one the diff expects."
+  [entries d]
+  (clj->js (api/patch (js->clj entries) (js->clj d))))
 
 (defn export-public-key
   "exportPublicKey(publicKey) -> Promise<string>: the Base64 of the raw 32

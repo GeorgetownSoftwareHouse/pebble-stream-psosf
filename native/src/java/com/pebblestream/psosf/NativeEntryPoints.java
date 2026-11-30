@@ -39,6 +39,10 @@ public final class NativeEntryPoints {
     private static final IFn SIGN;
     private static final IFn GENERATE_KEY;
     private static final IFn WRITE_JSON;
+    private static final IFn DIFF;
+    private static final IFn DIFF_FILES;
+    private static final IFn SUMMARIZE;
+    private static final IFn PATCH;
 
     static {
         Clojure.var("clojure.core", "require").invoke(Clojure.read("psosf.api"));
@@ -55,6 +59,10 @@ public final class NativeEntryPoints {
         SIGN             = Clojure.var("psosf.api", "sign-json");
         GENERATE_KEY     = Clojure.var("psosf.api", "generate-key-json");
         WRITE_JSON       = Clojure.var("psosf.json", "write-compact");
+        DIFF             = Clojure.var("psosf.api", "diff-json");
+        DIFF_FILES       = Clojure.var("psosf.api", "diff-files-json");
+        SUMMARIZE        = Clojure.var("psosf.api", "summarize-json");
+        PATCH            = Clojure.var("psosf.api", "patch-json");
     }
 
     private NativeEntryPoints() {}
@@ -111,6 +119,18 @@ public final class NativeEntryPoints {
 
     @CEntryPoint(name = "psosf_generate_key_json")
     public static CCharPointer generateKey(IsolateThread thread, CCharPointer request) { return call(GENERATE_KEY, request); }
+
+    @CEntryPoint(name = "psosf_diff_json")
+    public static CCharPointer diff(IsolateThread thread, CCharPointer request) { return call(DIFF, request); }
+
+    @CEntryPoint(name = "psosf_diff_files_json")
+    public static CCharPointer diffFiles(IsolateThread thread, CCharPointer request) { return call(DIFF_FILES, request); }
+
+    @CEntryPoint(name = "psosf_summarize_json")
+    public static CCharPointer summarize(IsolateThread thread, CCharPointer request) { return call(SUMMARIZE, request); }
+
+    @CEntryPoint(name = "psosf_patch_json")
+    public static CCharPointer patch(IsolateThread thread, CCharPointer request) { return call(PATCH, request); }
 
     /** Releases a response returned by any psosf_ function. */
     @CEntryPoint(name = "psosf_free")

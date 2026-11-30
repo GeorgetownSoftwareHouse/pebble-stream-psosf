@@ -55,11 +55,11 @@
   ([code file line] {"code" code "file" file "line" line})
   ([code file line column] {"code" code "file" file "line" line "column" column}))
 
-(defn expect [level & {:keys [errors warnings acceptance]}]
+(defn expect [level & {:keys [errors warnings compatibility]}]
   {"level" level
    "errors" (vec errors)
    "warnings" (vec warnings)
-   "acceptance-errors" (vec acceptance)})
+   "compatibility-errors" (vec compatibility)})
 
 (defn set-cell [sheet row col value] (assoc-in sheet [:rows row col] value))
 
@@ -68,65 +68,76 @@
 ;; ========================================================
 
 (def cases
-  [;; ---- acceptable and valid -------------------------------------------
-   {:name "acceptable-basic"
+  [;; ---- compatible and valid -------------------------------------------
+   {:name "compatible-basic"
     :description "A well-formed archive whose formulas call no functions."
     :entries base-entries :options allow
-    :expect (expect "acceptable")
+    :expect (expect "compatible")
     :round-trip base-entries}
 
-   {:name "valid-without-allow-list"
-    :description "With no function allow-list, an archive can be valid but not acceptable."
+   {:name "default-allow-list"
+    :description "With no allow-list given, formulas are checked against Pebble Stream's published supported functions."
     :entries base-entries :options {}
-    :expect (expect "valid" :acceptance [(f "allow-list-not-configured")])}
+    :expect (expect "compatible")}
 
-   {:name "acceptable-allowed-function"
+   {:name "valid-without-allow-list"
+    :description "With an empty function allow-list, an archive can be valid but not compatible."
+    :entries base-entries :options {"allowed-functions" []}
+    :expect (expect "valid" :compatibility [(f "allow-list-not-configured")])}
+
+   {:name "function-not-supported"
+    :description "A formula using a function Pebble Stream doesn't support makes the archive valid but not compatible."
+    :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 3 "psosf:=ISFORMULA(C2)")))
+    :options {}
+    :expect (expect "valid" :compatibility [(f "function-not-allowed" "Accounts.csv" 5 "negative")])}
+
+   {:name "compatible-allowed-function"
     :description "A formula calling a function on the allow-list."
     :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 3 "psosf:=SUM(C2)<0")))
     :options allow
-    :expect (expect "acceptable")}
+    :expect (expect "compatible")}
 
    {:name "function-not-allowed"
     :description "A formula calling a function missing from the allow-list."
     :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 3 "psosf:=WEBSERVICE(\"https://example.com\")<>\"\"")))
     :options allow
-    :expect (expect "valid" :acceptance [(f "function-not-allowed" "Accounts.csv" 5 "negative")])}
+    :expect (expect "valid" :compatibility [(f "function-not-allowed" "Accounts.csv" 5 "negative")])}
 
    {:name "external-reference"
     :description "A formula that refers to another workbook."
     :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 3 "psosf:=[Other.xlsx]Rates!A1<0")))
     :options allow
-    :expect (expect "valid" :acceptance [(f "external-reference" "Accounts.csv" 5 "negative")])}
+    :expect (expect "valid" :compatibility [(f "external-reference" "Accounts.csv" 5 "negative")])}
 
    {:name "dde"
     :description "A formula that uses DDE to reach another process."
     :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 3 "psosf:=app|topic!item")))
     :options allow
-    :expect (expect "valid" :acceptance [(f "dde" "Accounts.csv" 5 "negative")])}
+    :expect (expect "valid" :compatibility [(f "dde" "Accounts.csv" 5 "negative")])}
 
    {:name "unknown-directive"
     :description "A directive name that PebbleScript does not define."
     :entries (assoc base-entries "Accounts.csv" (accounts-with #(assoc-in % [:annotations 1] "pebblestream:no-such-thing")))
     :options allow
-    :expect (expect "valid" :acceptance [(f "unknown-directive" "Accounts.csv" 1 "type")])}
+    :expect (expect "valid" :compatibility [(f "unknown-directive" "Accounts.csv" 1 "type")])}
 
    {:name "proposed-directive"
     :description "A directive that is specified but not yet available."
     :entries (assoc base-entries "Accounts.csv" (accounts-with #(assoc-in % [:annotations 0] "pebblestream:http(\"FRED\", \"/x\")")))
     :options allow
-    :expect (expect "valid" :acceptance [(f "directive-not-available" "Accounts.csv" 1 "id")])}
+    :expect (expect "valid" :compatibility [(f "directive-not-available" "Accounts.csv" 1 "id")])}
 
    {:name "deprecated-directive"
-    :description "A deprecated directive is acceptable, with a warning."
+    :description "A deprecated directive is compatible, with a warning."
     :entries (assoc base-entries "Accounts.csv" (accounts-with #(assoc-in % [:annotations 0] "pebblestream:group-sum(\"id\")")))
     :options allow
-    :expect (expect "acceptable" :warnings [(f "deprecated-directive" "Accounts.csv" 1 "id")])}
+    :expect (expect "compatible" :warnings [(f "deprecated-directive" "Accounts.csv" 1 "id")])}
 
    {:name "version-1-0"
     :description "An archive without a manifest is read under version 1.0 rules, where formulas begin with =."
     :entries {"Accounts.csv" (accounts-with (fn [s] (-> s (set-cell 0 3 "=C2<0") (set-cell 1 3 "=C3<0"))))}
     :options allow
-    :expect (expect "acceptable" :warnings [(f "version-1-0")])}
+    :expect (expect "compatible" :warnings [(f "version-1-0")])}
 
    {:name "escaped-text"
     :description "Text that a spreadsheet application could evaluate is escaped with an apostrophe; plain numbers are not."
@@ -135,7 +146,7 @@
                  (assoc "Notes.csv" (sheet-csv {:annotations [""] :types ["text"] :styles [""] :headers ["note"]
                                                 :rows [["'=total"] ["'@SUM(A1)"] ["'+1 555 0100"] ["-400"] ["''quoted'"] ["'psosf:=x"]]})))
     :options allow
-    :expect (expect "acceptable")
+    :expect (expect "compatible")
     :round-trip :same}
 
    {:name "manifest-optional-fields"
@@ -147,7 +158,7 @@
                                      "license" {"name" "Apache License 2.0" "spdx" "Apache-2.0" "url" "https://www.apache.org/licenses/LICENSE-2.0"}
                                      "export" {"mode" "compact" "input-row-limit" 100})))
     :options allow
-    :expect (expect "acceptable")
+    :expect (expect "compatible")
     :round-trip :same}
 
    {:name "tests-folder"
@@ -156,21 +167,21 @@
                     "tests/zero-balance/test.json" (json/write-canonical {"expect" "fail" "message" "negative"})
                     "tests/zero-balance/inputs/Accounts.csv" "id,type,amount\n1,individual,0\n")
     :options allow
-    :expect (expect "acceptable")
+    :expect (expect "compatible")
     :round-trip :same}
 
    {:name "non-canonical-manifest"
     :description "A manifest that is valid JSON but not in canonical form is accepted, with a warning."
     :entries (assoc base-entries "manifest.json" (json/write-compact base-manifest))
     :options allow
-    :expect (expect "acceptable" :warnings [(f "not-canonical" "manifest.json")])
+    :expect (expect "compatible" :warnings [(f "not-canonical" "manifest.json")])
     :round-trip base-entries}
 
    {:name "unnecessary-csv-quotes"
     :description "Quotes around fields that do not need them are accepted, and dropped when written."
     :entries (assoc base-entries "Accounts.csv" (string/replace (sheet-csv accounts) "id,type,amount,negative" "\"id\",\"type\",amount,negative"))
     :options allow
-    :expect (expect "acceptable")
+    :expect (expect "compatible")
     :round-trip base-entries}
 
    ;; ---- invalid: worksheet files -------------------------------------------
@@ -257,7 +268,7 @@
     :description "An unknown manifest key is ignored, with a warning."
     :entries (assoc base-entries "manifest.json" (manifest (assoc base-manifest "colour" "teal")))
     :options allow
-    :expect (expect "acceptable" :warnings [(f "unknown-key" "manifest.json")])}
+    :expect (expect "compatible" :warnings [(f "unknown-key" "manifest.json")])}
 
    {:name "sheet-list-mismatch"
     :description "A listed sheet with no file, and a sheet file that is not listed."
@@ -323,14 +334,14 @@
     :description "Right-to-left text with a direction mark is allowed in a data value."
     :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 1 (str "שותפות" (char 0x200F)))))
     :options allow
-    :expect (expect "acceptable")
+    :expect (expect "compatible")
     :round-trip :same}
 
    {:name "mixed-script-header"
     :description "A header mixing Latin and Cyrillic letters is accepted, with a warning that it can impersonate another."
     :entries (assoc base-entries "Accounts.csv" (accounts-with #(assoc-in % [:headers 2] (str (char 0x0430) "mount"))))
     :options allow
-    :expect (expect "acceptable" :warnings [(f "mixed-scripts" "Accounts.csv" 4 (str (char 0x0430) "mount"))])}
+    :expect (expect "compatible" :warnings [(f "mixed-scripts" "Accounts.csv" 4 (str (char 0x0430) "mount"))])}
 
    {:name "zip-invalid-utf8"
     :description "An entry that is not valid UTF-8 is refused, never decoded with replacement characters."
@@ -340,10 +351,10 @@
     :expect (expect "invalid" :errors [(f "bad-encoding" "Accounts.csv")])}
 
    ;; ---- ZIP containers ---------------------------------------------------------
-   {:name "zip-acceptable"
+   {:name "zip-compatible"
     :description "A well-formed archive read from its ZIP container."
     :zip base-entries :options allow
-    :expect (expect "acceptable")}
+    :expect (expect "compatible")}
 
    {:name "zip-not-a-zip"
     :description "Bytes that are not a ZIP archive."

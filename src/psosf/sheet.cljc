@@ -57,7 +57,7 @@
   ([file-name text] (parse file-name text {}))
   ([file-name text {:keys [legacy?]}]
   (let [records (try (csv/read-records text)
-                     (catch #?(:clj Exception :cljs :default) e
+                     (catch #?(:clj Exception :cljr Exception :cljs :default) e
                        {:csv-error (ex-message e)}))]
     (if (map? records)
       {:errors [(err file-name nil nil :bad-csv (str "The file is not valid CSV: " (:csv-error records)))]}
@@ -105,7 +105,7 @@
                                         typ)
                 styles  (map-indexed (fn [i s]
                                        (try {:style (read-style (text-of s))}
-                                            (catch #?(:clj Exception :cljs :default) _
+                                            (catch #?(:clj Exception :cljr Exception :cljs :default) _
                                               {:error (err file-name 3 (nth headers i nil) :bad-style
                                                            "A style must be a JSON object with a \"style\" object and only id, name, palette-id and style keys.")})))
                                      sty)

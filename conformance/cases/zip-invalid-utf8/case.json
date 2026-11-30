@@ -1,7 +1,7 @@
 {
   "description": "An entry that is not valid UTF-8 is refused, never decoded with replacement characters.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "bad-encoding",

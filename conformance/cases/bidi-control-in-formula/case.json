@@ -1,7 +1,7 @@
 {
   "description": "A direction control in a formula.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "bidi-control",

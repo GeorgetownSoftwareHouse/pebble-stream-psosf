@@ -25,7 +25,7 @@ def _mismatches(expect, result):
     problems = []
     if expect["level"] != result["level"]:
         problems.append(f"level: expected {expect['level']}, got {result['level']}")
-    for key in ("errors", "warnings", "acceptance-errors"):
+    for key in ("errors", "warnings", "compatibility-errors"):
         if Counter(map(_projection, expect[key])) != Counter(map(_projection, result.get(key, []))):
             problems.append(f"{key}: expected {expect[key]}, got {[dict(_projection(f)) for f in result.get(key, [])]}")
     return problems
@@ -93,3 +93,21 @@ def test_attach_signature_refuses_a_wrong_signature(repo):
         psosf.attach_signature(entries, b"\x00" * 64, key_id="k1", role="author",
                                signer={"kind": "agent", "id": "bot"}, signed_at="2026-11-29T10:00:00Z",
                                public_key=public_key)
+
+
+def test_diff_summarize_and_patch(repo, tmp_path):
+    before = _load(repo, "conformance", "cases", "compatible-basic", "case.json")["input"]["entries"]
+    after = dict(before, **{"manifest.json": before["manifest.json"].replace('"Conformance"', '"Ledger"'),
+                            "Accounts.csv": before["Accounts.csv"].replace("435", "436")})
+    d = psosf.diff(before, after)
+    assert d["psosf-diff"] == 1 and not d["identical"]
+    text = psosf.summarize(d)
+    assert text["summary"] == '1 manifest field changed (name). In "Accounts", 1 row changed.'
+    assert '  ~ row 2: amount "435" → "436"' in text["report"]
+    patched = psosf.patch(before, d)
+    assert psosf.diff(patched, after)["identical"]
+    with pytest.raises(psosf.PsosfError, match="doesn't apply"):
+        psosf.patch(after, d)
+    psosf.write_file(tmp_path / "a.psosf", before)
+    psosf.write_file(tmp_path / "b.psosf", after)
+    assert psosf.diff_files(tmp_path / "a.psosf", tmp_path / "b.psosf") == d

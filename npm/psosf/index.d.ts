@@ -7,7 +7,7 @@
 /** Archive path to file text, e.g. { "manifest.json": "...", "Accounts.csv": "..." }. */
 export type Entries = Record<string, string>;
 
-export type Level = "invalid" | "valid" | "acceptable";
+export type Level = "invalid" | "valid" | "compatible";
 
 export interface Finding {
   code: string;
@@ -67,8 +67,8 @@ export interface ClassifyResult {
   level: Level;
   errors: Finding[];
   warnings: Finding[];
-  /** Why a valid archive is not acceptable. */
-  "acceptance-errors": Finding[];
+  /** Why a valid archive is not compatible. */
+  "compatibility-errors": Finding[];
   archive: Archive;
 }
 
@@ -152,6 +152,61 @@ export function verify(
 ): Promise<VerifyResult>;
 /** Adds a signature, without changing any other file. */
 export function sign(entries: Entries, options: SignOptions): Promise<Entries>;
+/** A cell in PSOSF field form: "psosf:=C2<0" for a formula, "'=x" for escaped text, "435" for plain text. */
+export type Field = string;
+
+/** One worksheet's changes. Rows are numbered as in Excel: the header row is row 1. */
+export interface SheetChanges {
+  sheet: string;
+  rows: { from: number; to: number };
+  columns: { from: string[]; to: string[] };
+  "columns-added"?: Array<{ column: string; header: string; type: string; annotation: string; style?: unknown; values: Record<string, Field> }>;
+  "columns-removed"?: Array<{ column: string; header: string; type: string; annotation: string; style?: unknown }>;
+  "columns-changed"?: Array<{
+    column: string;
+    type?: { from: string; to: string };
+    style?: { from: unknown; to: unknown };
+    annotation?: { from: string; to: string };
+  }>;
+  "rows-changed"?: Array<{
+    "from-row": number;
+    "to-row": number;
+    cells: Array<{ column: string; from: Field; to: Field; kind: "value" | "formula" | "formula-to-value" | "value-to-formula" }>;
+  }>;
+  "rows-added"?: Array<{ row: number; cells: Record<string, Field> }>;
+  "rows-removed"?: Array<{ row: number; cells: Record<string, Field> }>;
+}
+
+/** A complete, versioned description of the changes between two archives; patch applies it. */
+export interface Diff {
+  "psosf-diff": 1;
+  identical: boolean;
+  comparable: boolean;
+  manifest?: Array<{ field: string; from?: unknown; to?: unknown }>;
+  "sheet-order"?: { from: string[]; to: string[] };
+  "sheets-added"?: Array<{ sheet: string; columns: unknown[]; rows: Field[][] }>;
+  "sheets-removed"?: Array<{ sheet: string; columns: unknown[]; rows: Field[][] }>;
+  "sheets-changed"?: SheetChanges[];
+  tests?: { added?: Record<string, unknown>; removed?: Record<string, unknown>; changed?: Record<string, { from: unknown; to: unknown }> };
+  signatures?: { from: string | null; to: string | null };
+  /** Present when either archive can't be read; such a diff can't be applied. */
+  errors?: { from: unknown[]; to: unknown[] };
+  files?: { added?: string[]; removed?: string[]; changed?: string[] };
+}
+
+/** The changes between two archives. */
+export function diff(from: Entries, to: Entries): Diff;
+/** The changes between two .psosf files' bytes. */
+export function diffZip(from: Uint8Array, to: Uint8Array): Diff;
+/**
+ * A diff for people: a one-paragraph summary; details in Markdown, saying which formulas,
+ * data, directives and columns changed, to what, and where (input worksheets give row
+ * numbers); and a compact report, one line per change.
+ */
+export function summarize(diff: Diff, options?: { maxRows?: number }): { summary: string; details: string; report: string[] };
+/** Applies a diff to the archive it was made from. Throws when the archive isn't the one the diff expects. */
+export function patch(entries: Entries, diff: Diff): Entries;
+
 export interface SigningDetails {
   keyId: string;
   role: "author" | "approver";
@@ -170,7 +225,7 @@ export function attachSignature(entries: Entries, details: SigningDetails, signa
 /** The Base64 of a public key's raw 32 bytes, the form registered with the Zen service. */
 export function exportPublicKey(publicKey: CryptoKey): Promise<string>;
 
-/** Classifies an archive as invalid, valid or acceptable. */
+/** Classifies an archive as invalid, valid or compatible. */
 export function classify(entries: Entries, options?: Options): ClassifyResult;
 /** Reads an archive into data. */
 export function read(entries: Entries): ReadResult;

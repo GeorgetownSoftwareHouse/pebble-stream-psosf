@@ -1,7 +1,7 @@
 {
   "description": "psosf: followed by something other than =.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "bad-formula-prefix",

@@ -15,11 +15,12 @@
    classify reports one of three levels:
      :invalid     not a well-formed PSOSF archive
      :valid       well-formed: safe to open and convertible to Excel
-     :acceptable  also passes every Pebble Stream acceptance check that can be
+     :compatible  also passes every Pebble Stream compatibility check that can be
                   made without compiling (function allow-list, references that
                   reach outside the spreadsheet, directive names). The compiler
                   service has the final say."
-  (:require [clojure.string :as string]
+  (:require [psosf.text :as text]
+            [clojure.string :as string]
             [psosf.accept :as accept]
             [psosf.allow-list :as allow-list]
             [psosf.archive :as archive]
@@ -33,13 +34,13 @@
 
 (defn- parse-json [path text]
   (try {:value (json/read-str text)}
-       (catch #?(:clj Exception :cljs :default) e
+       (catch #?(:clj Exception :cljr Exception :cljs :default) e
          {:error (err :bad-json path (str path " is not valid JSON: " (ex-message e)))})))
 
 (def ^:private test-keys #{"description" "expect" "message" "ordered" "tolerance"})
 
 (defn- test-csv-errors [path text]
-  (let [records (try (csv/read-records text) (catch #?(:clj Exception :cljs :default) e {:bad (ex-message e)}))]
+  (let [records (try (csv/read-records text) (catch #?(:clj Exception :cljr Exception :cljs :default) e {:bad (ex-message e)}))]
     (if (map? records)
       [(err :bad-csv path (str "The file is not valid CSV: " (:bad records)))]
       (let [width (count (first records))]
@@ -67,7 +68,7 @@
         {merrs :errors mwarns :warnings} (if (and has-manifest (not m-err))
                                             (update (manifest/check m) :errors into (manifest/character-errors m))
                                             {:errors [] :warnings []})
-        csv-files   (sort (filter #(re-matches #"[^/]+\.csv" %) paths))
+        csv-files   (text/sort-strings (filter #(re-matches #"[^/]+\.csv" %) paths))
         file-sheets (map #(string/replace % #"\.csv$" "") csv-files)
         listed      (if (and has-manifest (vector? (get m "sheets"))) (get m "sheets") (vec file-sheets))
         sheet-list-errs
@@ -84,8 +85,15 @@
                           (for [t test-names]
                             (let [prefix (str "tests/" t "/")
                                   files  (filter #(string/starts-with? % prefix) paths)
-                                  pick   (fn [dir] (into {} (for [p files :let [m (re-find (re-pattern (str "^" prefix dir "/(.+)\\.csv$")) p)] :when m]
-                                                          [(second m) (get entries p)])))
+                                  ;; Plain string matching: a test's name comes from the
+                                  ;; archive, so it must never become part of a regular expression.
+                                  pick   (fn [dir]
+                                           (let [start (str prefix dir "/")]
+                                             (into {} (for [p files
+                                                            :when (and (string/starts-with? p start)
+                                                                       (string/ends-with? p ".csv")
+                                                                       (> (count p) (+ (count start) 4)))]
+                                                        [(subs p (count start) (- (count p) 4)) (get entries p)]))))
                                   tj     (get entries (str prefix "test.json"))]
                               [t {:json (when tj (:value (parse-json (str prefix "test.json") tj)))
                                   :inputs (pick "inputs") :expected (pick "expected")}])))
@@ -125,8 +133,8 @@
      :errors   (vec (concat struct-errs (when m-err [m-err]) merrs sheet-list-errs (mapcat :errors parsed) test-errs))
      :warnings (vec (concat mwarns canon-warns (mapcat :warnings parsed)))}))
 
-(defn acceptance
-  "Pebble Stream acceptance findings for a structurally valid archive."
+(defn compatibility
+  "Pebble Stream compatibility findings for a structurally valid archive."
   [{:keys [sheets]} {:keys [allowed-functions] :or {allowed-functions allow-list/functions}}]
   (let [per-sheet (for [s sheets :let [file (str (:name s) ".csv")]]
                     (let [d (accept/directive-findings s file)]
@@ -140,20 +148,20 @@
 
 (defn classify
   "Classifies an archive given as an entries map {path text}. Returns
-   {:level :invalid|:valid|:acceptable :archive ... :errors [...]
-    :warnings [...] :acceptance-errors [...]}. :acceptance-errors explain why a
-   valid archive is not acceptable. Options: :allowed-functions."
+   {:level :invalid|:valid|:compatible :archive ... :errors [...]
+    :warnings [...] :compatibility-errors [...]}. :compatibility-errors explain why a
+   valid archive is not compatible. Options: :allowed-functions."
   ([entries] (classify entries {}))
   ([entries opts]
    (let [{:keys [archive errors warnings]} (read-entries entries)]
      (if (seq errors)
-       {:level :invalid :archive archive :errors errors :warnings warnings :acceptance-errors []}
-       (let [acc (acceptance archive opts)]
-         {:level             (if (seq (:errors acc)) :valid :acceptable)
+       {:level :invalid :archive archive :errors errors :warnings warnings :compatibility-errors []}
+       (let [acc (compatibility archive opts)]
+         {:level             (if (seq (:errors acc)) :valid :compatible)
           :archive           archive
           :errors            []
           :warnings          (into warnings (:warnings acc))
-          :acceptance-errors (:errors acc)})))))
+          :compatibility-errors (:errors acc)})))))
 
 (defn write-entries
   "Writes an archive to an entries map {path text}, in canonical form and as
@@ -172,17 +180,19 @@
               [p text]))
       signatures (assoc "signatures.json" signatures))))
 
-#?(:clj
+#?(:cljs nil
+   :default
    (defn classify-file
      "Reads and classifies a .psosf file."
      ([path] (classify-file path {}))
      ([path opts]
       (let [{:keys [entries errors]} (archive/read-zip path)]
         (if (seq errors)
-          {:level :invalid :errors errors :warnings [] :acceptance-errors []}
+          {:level :invalid :errors errors :warnings [] :compatibility-errors []}
           (classify entries opts))))))
 
-#?(:clj
+#?(:cljs nil
+   :default
    (defn write-file
      "Writes an archive to a .psosf file."
      [path archive]

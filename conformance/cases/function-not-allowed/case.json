@@ -1,7 +1,7 @@
 {
   "description": "A formula calling a function missing from the allow-list.",
   "expect": {
-    "acceptance-errors": [
+    "compatibility-errors": [
       {
         "code": "function-not-allowed",
         "column": "negative",

@@ -1,7 +1,7 @@
 {
   "description": "A directive name that PebbleScript does not define.",
   "expect": {
-    "acceptance-errors": [
+    "compatibility-errors": [
       {
         "code": "unknown-directive",
         "column": "type",

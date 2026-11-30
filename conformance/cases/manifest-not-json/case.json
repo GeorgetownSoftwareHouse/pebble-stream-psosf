@@ -1,7 +1,7 @@
 {
   "description": "A manifest that is not valid JSON.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "bad-json",

@@ -1,7 +1,7 @@
 {
   "description": "A directive that is specified but not yet available.",
   "expect": {
-    "acceptance-errors": [
+    "compatibility-errors": [
       {
         "code": "directive-not-available",
         "column": "id",

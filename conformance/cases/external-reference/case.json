@@ -1,7 +1,7 @@
 {
   "description": "A formula that refers to another workbook.",
   "expect": {
-    "acceptance-errors": [
+    "compatibility-errors": [
       {
         "code": "external-reference",
         "column": "negative",

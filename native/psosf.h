@@ -48,6 +48,10 @@
  *   psosf_attach_signature_json  {..., "signature", "public-key"?} -> {"entries"}
  *   psosf_sign_json              {..., "private-key"}          -> {"entries"}
  *   psosf_generate_key_json      {}                            -> {"private-key", "public-key"}
+ *   psosf_diff_json              {"from": entries, "to": entries} -> diff
+ *   psosf_diff_files_json        {"from": path, "to": path}    -> diff
+ *   psosf_summarize_json         {"diff", "options"?}          -> {"summary", "report"}
+ *   psosf_patch_json             {"entries", "diff"}           -> {"entries"}
  *
  * Keys are the Base64 of their raw 32 bytes: the Ed25519 seed for a private
  * key, the public key as WebCrypto exports it. Two-step signing

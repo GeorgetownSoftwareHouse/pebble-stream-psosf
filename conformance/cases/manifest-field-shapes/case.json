@@ -1,7 +1,7 @@
 {
   "description": "A malformed namespace, license and export.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "bad-namespace",

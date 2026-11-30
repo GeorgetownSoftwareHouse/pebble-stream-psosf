@@ -33,13 +33,13 @@ export interface Finding {
 }
 
 export interface Report {
-  /** True when the archive is well-formed, breaks no rule, and has no acceptance errors other than a missing allow-list. */
+  /** True when the archive is well-formed, breaks no rule, and has no compatibility errors other than a missing allow-list. */
   passed: boolean;
-  level: "invalid" | "valid" | "acceptable";
+  level: "invalid" | "valid" | "compatible";
   errors: Finding[];
   warnings: Finding[];
-  /** Why a valid archive is not acceptable. */
-  "acceptance-errors": Finding[];
+  /** Why a valid archive is not compatible. */
+  "compatibility-errors": Finding[];
 }
 
 export type Argument =

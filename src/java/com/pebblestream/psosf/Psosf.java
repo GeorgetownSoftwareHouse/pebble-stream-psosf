@@ -18,7 +18,7 @@ import java.util.Map;
  *
  * <p>Every method returns JSON text in the shape documented in {@code psosf.api}:
  * classification results have {@code level} ({@code "invalid"}, {@code "valid"} or
- * {@code "acceptable"}), {@code errors}, {@code warnings} and {@code acceptance-errors}.
+ * {@code "compatible"}), {@code errors}, {@code warnings} and {@code compatibility-errors}.
  * Callers never handle Clojure types.
  */
 public final class Psosf {
@@ -29,6 +29,10 @@ public final class Psosf {
     private static final IFn READ_JSON;
     private static final IFn WRITE_JSON;
     private static final IFn TO_JSON;
+    private static final IFn DIFF_JSON;
+    private static final IFn DIFF_FILES_JSON;
+    private static final IFn SUMMARIZE_JSON;
+    private static final IFn PATCH_JSON;
 
     static {
         IFn require = Clojure.var("clojure.core", "require");
@@ -40,6 +44,10 @@ public final class Psosf {
         READ_JSON     = Clojure.var("psosf.api", "read-json");
         WRITE_JSON    = Clojure.var("psosf.api", "write-json");
         TO_JSON       = Clojure.var("psosf.json", "write-compact");
+        DIFF_JSON       = Clojure.var("psosf.api", "diff-json");
+        DIFF_FILES_JSON = Clojure.var("psosf.api", "diff-files-json");
+        SUMMARIZE_JSON  = Clojure.var("psosf.api", "summarize-json");
+        PATCH_JSON      = Clojure.var("psosf.api", "patch-json");
     }
 
     private Psosf() {}
@@ -82,5 +90,26 @@ public final class Psosf {
     /** {@code {"archive": {...}}} to {@code {"entries": {...}}}. */
     public static String writeJson(String requestJson) {
         return (String) WRITE_JSON.invoke(requestJson);
+    }
+
+    /** {@code {"from": entries, "to": entries}} to the diff between them. */
+    public static String diffJson(String requestJson) {
+        return (String) DIFF_JSON.invoke(requestJson);
+    }
+
+    /** The diff between two .psosf files, each read as untrusted input. */
+    public static String diffFiles(String fromPath, String toPath) {
+        return (String) DIFF_FILES_JSON.invoke(TO_JSON.invoke(
+            clojure.lang.PersistentHashMap.create("from", fromPath, "to", toPath)));
+    }
+
+    /** {@code {"diff": diff}} to {@code {"summary": "...", "report": ["..."]}}. */
+    public static String summarizeJson(String requestJson) {
+        return (String) SUMMARIZE_JSON.invoke(requestJson);
+    }
+
+    /** {@code {"entries": entries, "diff": diff}} to {@code {"entries": patched}}; throws when the diff doesn't apply. */
+    public static String patchJson(String requestJson) {
+        return (String) PATCH_JSON.invoke(requestJson);
     }
 }

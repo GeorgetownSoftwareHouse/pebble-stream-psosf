@@ -1,7 +1,7 @@
 {
   "description": "An entry that expands more than 100 times its compressed size.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "compression-ratio",

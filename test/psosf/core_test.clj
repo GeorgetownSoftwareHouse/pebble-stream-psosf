@@ -57,27 +57,29 @@
     (is (= {:kind :formula :text "=A1"} (field/read-field "=A1" {:cell? true :legacy? true})))))
 
 (deftest classify-levels
+  (testing "the published supported functions are the default allow-list"
+    (is (= :compatible (:level (core/classify entries)))))
   (testing "valid but no allow-list configured"
-    (let [r (core/classify entries)]
+    (let [r (core/classify entries {:allowed-functions #{}})]
       (is (= :valid (:level r)))
-      (is (= [:allow-list-not-configured] (map :code (:acceptance-errors r))))))
-  (testing "acceptable with an allow-list"
-    (is (= :acceptable (:level (core/classify entries {:allowed-functions allow})))))
+      (is (= [:allow-list-not-configured] (map :code (:compatibility-errors r))))))
+  (testing "compatible with an allow-list"
+    (is (= :compatible (:level (core/classify entries {:allowed-functions allow})))))
   (testing "a function outside the allow-list"
     (let [r (core/classify (assoc entries "Accounts.csv" (string/replace accounts-csv "psosf:=C2<=0" "psosf:=WEBSERVICE(\"\"https://x\"\")"))
                            {:allowed-functions allow})]
       (is (= :valid (:level r)))
-      (is (= [:function-not-allowed] (map :code (:acceptance-errors r))))))
+      (is (= [:function-not-allowed] (map :code (:compatibility-errors r))))))
   (testing "external references and DDE"
     (is (= #{:external-reference}
-           (set (map :code (:acceptance-errors (core/classify (assoc entries "Accounts.csv" (string/replace accounts-csv "psosf:=C2<=0" "psosf:=[Other.xlsx]Sheet1!A1")) {:allowed-functions allow}))))))
+           (set (map :code (:compatibility-errors (core/classify (assoc entries "Accounts.csv" (string/replace accounts-csv "psosf:=C2<=0" "psosf:=[Other.xlsx]Sheet1!A1")) {:allowed-functions allow}))))))
     (is (:dde? (accept/scan-formula "=app|topic!item")))
     (is (not (:external? (accept/scan-formula "=IF(A1=\"[x]\",1,0)")))))
   (testing "unknown and deprecated directives"
     (let [r (core/classify (assoc entries "Accounts.csv" (string/replace accounts-csv "pebblestream:not-blank" "pebblestream:no-such-thing")) {:allowed-functions allow})]
-      (is (= [:unknown-directive] (map :code (:acceptance-errors r)))))
+      (is (= [:unknown-directive] (map :code (:compatibility-errors r)))))
     (let [r (core/classify (assoc entries "Accounts.csv" (string/replace accounts-csv "pebblestream:not-blank" "pebblestream:group-sum(\"\"id\"\")")) {:allowed-functions allow})]
-      (is (= :acceptable (:level r)))
+      (is (= :compatible (:level r)))
       (is (some #{:deprecated-directive} (map :code (:warnings r))))))
   (testing "invalid archives"
     (let [codes (fn [e] (map :code (:errors (core/classify e))))]
@@ -92,15 +94,26 @@
     (is (= entries (core/write-entries archive)))
     (let [tmp (java.io.File/createTempFile "psosf" ".psosf")]
       (core/write-file tmp archive)
-      (is (= :acceptable (:level (core/classify-file tmp {:allowed-functions allow})))))))
+      (is (= :compatible (:level (core/classify-file tmp {:allowed-functions allow})))))))
 
 (deftest legacy-1-0
   (let [r (core/classify {"Accounts.csv" (string/replace accounts-csv "psosf:=" "=")} {:allowed-functions allow})]
-    (is (= :acceptable (:level r)))
+    (is (= :compatible (:level r)))
     (is (some #{:version-1-0} (map :code (:warnings r))))
     (is (= {:kind :formula :text "=C2<=0"} (get-in r [:archive :sheets 0 :rows 0 3])))))
 
 (deftest api-contract
-  (is (= "acceptable" (get (api/classify entries {"allowed-functions" ["sum"]}) "level")))
+  (is (= "compatible" (get (api/classify entries {"allowed-functions" ["sum"]}) "level")))
   (is (= entries (api/write (get (api/read entries) "archive"))))
-  (is (= "valid" (get (json/read-str (api/classify-json (json/write-compact {"entries" entries}))) "level"))))
+  (is (= "valid" (get (json/read-str (api/classify-json (json/write-compact {"entries" entries "options" {"allowed-functions" []}}))) "level"))))
+
+(deftest test-names-never-become-patterns
+  ;; Found by coverage-guided fuzzing: a test named "pebb[le" made the reader
+  ;; build an invalid regular expression and throw.
+  (doseq [name ["pebb[le" "a(b" "x*+?" "back\\slash" "(a+)+$"]]
+    (let [entries (assoc entries
+                         (str "tests/" name "/test.json") "{\n  \"expect\": \"pass\"\n}\n"
+                         (str "tests/" name "/inputs/Accounts.csv") "id\n1\n")
+          r (core/read-entries entries)]
+      (is (= {"Accounts" "id\n1\n"} (get-in r [:archive :tests name :inputs])) name))))
+

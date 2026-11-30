@@ -6,8 +6,8 @@
 
   test:jvm
   {:doc  "Run the psosf tests on the JVM (babashka)"
-   :task (do (require 'clojure.test 'psosf.core-test 'psosf.model-test 'psosf.conformance-test 'psosf.sign-test 'psosf.signature-conformance-test 'psosf.fuzz-test)
-             (let [{:keys [fail error]} (clojure.test/run-tests 'psosf.core-test 'psosf.model-test 'psosf.conformance-test 'psosf.sign-test 'psosf.signature-conformance-test 'psosf.fuzz-test)]
+   :task (do (require 'clojure.test 'psosf.core-test 'psosf.model-test 'psosf.conformance-test 'psosf.sign-test 'psosf.signature-conformance-test 'psosf.diff-test 'psosf.fuzz-test)
+             (let [{:keys [fail error]} (clojure.test/run-tests 'psosf.core-test 'psosf.model-test 'psosf.conformance-test 'psosf.sign-test 'psosf.signature-conformance-test 'psosf.diff-test 'psosf.fuzz-test)]
                (when (pos? (+ fail error)) (System/exit 1))))}
 
   test:directives
@@ -51,6 +51,21 @@
   test
   {:doc     "Run every test suite"
    :depends [test:jvm test:directives test:cljs test:cljs-directives]}
+
+  diff
+  {:doc  "Compare two PSOSF archives: bb diff BEFORE.psosf AFTER.psosf [--summary | --json]"
+   :task (do (require 'psosf.diff-cli)
+             (System/exit ((resolve 'psosf.diff-cli/run) *command-line-args*)))}
+
+  summarize
+  {:doc  "Summarize a saved diff for people: bb summarize CHANGES.json"
+   :task (do (require 'psosf.diff-cli)
+             (System/exit ((resolve 'psosf.diff-cli/summarize) *command-line-args*)))}
+
+  patch
+  {:doc  "Apply a saved diff: bb patch BEFORE.psosf CHANGES.json OUT.psosf"
+   :task (do (require 'psosf.diff-cli)
+             (System/exit ((resolve 'psosf.diff-cli/patch) *command-line-args*)))}
 
   verify
   {:doc  "Verify a signed PSOSF archive: bb verify FILE.psosf --keys KEYS.json [--received-at ISO-TIME]"

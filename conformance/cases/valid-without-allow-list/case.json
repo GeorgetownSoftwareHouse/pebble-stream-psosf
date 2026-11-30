@@ -1,7 +1,7 @@
 {
-  "description": "With no function allow-list, an archive can be valid but not acceptable.",
+  "description": "With an empty function allow-list, an archive can be valid but not compatible.",
   "expect": {
-    "acceptance-errors": [
+    "compatibility-errors": [
       {
         "code": "allow-list-not-configured"
       }
@@ -17,5 +17,7 @@
     }
   },
   "name": "valid-without-allow-list",
-  "options": {}
+  "options": {
+    "allowed-functions": []
+  }
 }

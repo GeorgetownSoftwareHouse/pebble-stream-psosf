@@ -1,9 +1,9 @@
 {
   "description": "A header mixing Latin and Cyrillic letters is accepted, with a warning that it can impersonate another.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [],
-    "level": "acceptable",
+    "level": "compatible",
     "warnings": [
       {
         "code": "mixed-scripts",

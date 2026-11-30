@@ -28,7 +28,7 @@
 (deftest check-entries-and-zip
   (let [^js ok (djs/check (clj->js (psosf/write-entries archive)) #js {"allowed-functions" #js ["SUM"]})]
     (is (true? (.-passed ok)))
-    (is (= "acceptable" (.-level ok))))
+    (is (= "compatible" (.-level ok))))
   (let [^js r (djs/check-zip (psjs/zip (clj->js (psosf/write-entries broken))))
         ^js e (first (filter (fn [^js f] (= "unknown-header" (.-code f))) (.-errors r)))]
     (is (false? (.-passed r)))

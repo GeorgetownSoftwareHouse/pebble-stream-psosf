@@ -1,7 +1,7 @@
 {
   "description": "A type other than text, number, boolean or date.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "bad-type",

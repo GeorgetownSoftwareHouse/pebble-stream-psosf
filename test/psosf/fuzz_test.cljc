@@ -21,6 +21,7 @@
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
             [psosf.core :as core]
+            [psosf.diff :as diff]
             #?(:clj [psosf.archive :as archive] :cljs [psosf.js :as psjs])
             [psosf.csv :as csv]
             [psosf.field :as field]
@@ -151,7 +152,7 @@
 (deftest mutated-archives-are-classified-consistently
   (is (check (prop/for-all [entries gen-mutated-entries]
                (let [r (core/classify entries {:allowed-functions #{"SUM"}})]
-                 (and (contains? #{:invalid :valid :acceptable} (:level r))
+                 (and (contains? #{:invalid :valid :compatible} (:level r))
                       (or (= :invalid (:level r))
                           ;; what passes writes back to an archive that classifies the same way
                           (= (:level r) (:level (core/classify (core/write-entries (:archive r)) {:allowed-functions #{"SUM"}}))))))))))
@@ -193,6 +194,81 @@
                  (or (seq errors)
                      ;; a corruption the ZIP format cannot detect: what was read
                      ;; is classified like any other archive
-                     (contains? #{:invalid :valid :acceptable}
+                     (contains? #{:invalid :valid :compatible}
                                 (:level (core/classify (into {} (map (fn [[k v]] [(name k) v])) entries))))))))))
+
+;; ========================================================
+;; Diffs are patches: patch(a, diff(a, b)) reproduces b
+;; ========================================================
+
+(def ^:private diff-base
+  {"manifest.json" "{\n  \"format\": \"psosf\",\n  \"format-version\": \"1.1\",\n  \"name\": \"Ledger\",\n  \"sheets\": [\n    \"Accounts\",\n    \"Totals\"\n  ]\n}\n"
+   "Accounts.csv" (str "pebblestream:not-blank,,,\ntext,text,number,boolean\n,,,\nid,type,amount,negative\n"
+                       (apply str (for [i (range 1 7)] (str i ",individual," (* 100 i) ",psosf:=C" (inc i) "<0\n"))))
+   "Totals.csv" ",\ntext,number\n,\nlabel,total\nAll,psosf:=SUM(Accounts!C2:C7)\nFirst,psosf:=Accounts!$C$2\n"})
+
+(defn- renumber
+  "Rewrites each row's own-row formula (=C<n><0) for its current row, as
+   Excel does when rows move."
+  [rows]
+  (vec (map-indexed (fn [i row]
+                      (mapv #(if (and (= :formula (:kind %)) (re-find #"^=C\d+<0$" (:text %)))
+                               (assoc % :text (str "=C" (+ i 2) "<0"))
+                               %)
+                            row))
+                    rows)))
+
+(def gen-edit
+  (gen/one-of
+   [(gen/tuple (gen/return :insert-row) gen/nat gen-safe-text)
+    (gen/tuple (gen/return :delete-row) gen/nat (gen/return nil))
+    (gen/tuple (gen/return :edit-cell) gen/nat gen-safe-text)
+    (gen/tuple (gen/return :edit-formula) gen/nat (gen/elements ["=C2*2" "=SUM(C2:C3)" "=Totals!B2" "=$C$2" "=\"C5\"&C5"]))
+    (gen/tuple (gen/return :add-column) gen/nat (gen/elements ["region" "note" "flag"]))
+    (gen/tuple (gen/return :drop-column) gen/nat (gen/return nil))
+    (gen/tuple (gen/return :swap-columns) gen/nat (gen/return nil))
+    (gen/tuple (gen/return :retype) gen/nat (gen/elements ["text" "number" "boolean"]))
+    (gen/tuple (gen/return :rename) gen/nat gen-safe-text)]))
+
+(defn- apply-edit [archive [op n x]]
+  (let [s (first (:sheets archive))
+        rows (vec (:rows s)) cols (vec (:columns s))
+        nr (count rows) nc (count cols)
+        cell (fn [t] (if (string/starts-with? t "=") {:kind :formula :text t} {:kind :text :text t}))
+        s' (case op
+             :insert-row (let [i (mod n (inc nr))]
+                           (assoc s :rows (vec (concat (subvec rows 0 i) [(vec (repeat nc {:kind :text :text x}))] (subvec rows i)))))
+             :delete-row (if (pos? nr) (let [i (mod n nr)] (assoc s :rows (vec (concat (subvec rows 0 i) (subvec rows (inc i)))))) s)
+             :edit-cell (if (pos? nr) (assoc-in s [:rows (mod n nr) (mod (quot n 7) nc)] {:kind :text :text x}) s)
+             :edit-formula (if (pos? nr) (assoc-in s [:rows (mod n nr) (mod (quot n 7) nc)] (cell x)) s)
+             :add-column (if (some #(= x (:header %)) cols)
+                           s
+                           (let [at (mod n (inc nc))]
+                             (assoc s :columns (vec (concat (subvec cols 0 at) [{:header x :type "text" :annotation [] :style nil}] (subvec cols at)))
+                                      :rows (mapv #(vec (concat (subvec % 0 at) [{:kind :text :text (str x (count %))}] (subvec % at))) rows))))
+             :drop-column (if (> nc 1)
+                            (let [at (mod n nc)]
+                              (assoc s :columns (vec (concat (subvec cols 0 at) (subvec cols (inc at))))
+                                       :rows (mapv #(vec (concat (subvec % 0 at) (subvec % (inc at)))) rows)))
+                            s)
+             :swap-columns (if (> nc 1)
+                             (let [a (mod n nc) b (mod (inc n) nc)
+                                   swap (fn [v] (assoc v a (v b) b (v a)))]
+                               (assoc s :columns (swap cols) :rows (mapv swap rows)))
+                             s)
+             :retype (assoc-in s [:columns (mod n nc) :type] x)
+             :rename s)]
+    (cond-> (assoc archive :sheets (assoc (:sheets archive) 0 s'))
+      (= op :rename) (assoc-in [:manifest "name"] (str "Ledger " x)))))
+
+(deftest diffs-are-patches
+  (let [a (:archive (core/read-entries diff-base))]
+    (is (check (prop/for-all [edits (gen/vector gen-edit 0 8) shift? gen/boolean]
+                 (let [b (reduce apply-edit a edits)
+                       b (cond-> b shift? (update-in [:sheets 0 :rows] renumber))
+                       ea (core/write-entries a)
+                       eb (core/write-entries b)]
+                   (and (or (seq (:errors (core/read-entries eb))) ; an edit can make b invalid
+                            (= eb (diff/patch ea (diff/diff ea eb))))
+                        (string? (diff/summary (diff/diff ea eb))))))))))
 

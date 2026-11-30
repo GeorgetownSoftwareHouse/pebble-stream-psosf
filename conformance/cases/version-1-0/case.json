@@ -1,9 +1,9 @@
 {
   "description": "An archive without a manifest is read under version 1.0 rules, where formulas begin with =.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [],
-    "level": "acceptable",
+    "level": "compatible",
     "warnings": [
       {
         "code": "version-1-0"

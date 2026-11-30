@@ -1,9 +1,9 @@
 {
-  "description": "A deprecated directive is acceptable, with a warning.",
+  "description": "A deprecated directive is compatible, with a warning.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [],
-    "level": "acceptable",
+    "level": "compatible",
     "warnings": [
       {
         "code": "deprecated-directive",

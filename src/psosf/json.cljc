@@ -15,7 +15,8 @@
                           requires for line 3 styles
 
    Non-ASCII characters are written as UTF-8, never escaped."
-  (:require [clojure.string :as string]))
+  (:require [clojure.string :as string]
+            [psosf.text :as text]))
 
 ;; ========================================================
 ;; Reading
@@ -25,7 +26,7 @@
   "A character's code point. (int c) gives 0 for every character in
    ClojureScript, where characters are strings."
   [c]
-  #?(:clj (int c) :cljs (.charCodeAt c 0)))
+  #?(:cljs (.charCodeAt c 0) :default (int c)))
 
 (defn- fail [msg i] (throw (ex-info (str msg " at character " i) {:psosf/json-error msg :index i})))
 
@@ -45,7 +46,7 @@
   (when (> (+ i 4) (count s)) (fail "Truncated \\u escape" i))
   (let [h (subs s i (+ i 4))]
     (when-not (re-matches #"[0-9a-fA-F]{4}" h) (fail "Bad \\u escape" i))
-    #?(:clj (Integer/parseInt h 16) :cljs (js/parseInt h 16))))
+    #?(:clj (Integer/parseInt h 16) :cljr (Convert/ToInt32 h 16) :cljs (js/parseInt h 16))))
 
 (defn- read-string* [s i]
   ;; i is just after the opening quote
@@ -74,8 +75,8 @@
     (when-not m (fail "Bad number" i))
     (let [text (first m)
           n    (if (or (nth m 2) (nth m 3))
-                 #?(:clj (Double/parseDouble text) :cljs (js/parseFloat text))
-                 #?(:clj (Long/parseLong text) :cljs (js/parseInt text 10)))]
+                 #?(:clj (Double/parseDouble text) :cljr (Double/Parse text System.Globalization.CultureInfo/InvariantCulture) :cljs (js/parseFloat text))
+                 #?(:clj (Long/parseLong text) :cljr (Int64/Parse text System.Globalization.CultureInfo/InvariantCulture) :cljs (js/parseInt text 10)))]
       [n (+ i (count text))])))
 
 (defn- read-literal [s i word value]
@@ -142,7 +143,7 @@
 ;; ========================================================
 
 (defn- hex4 [n]
-  (let [h (string/upper-case #?(:clj (Integer/toHexString n) :cljs (.toString n 16)))]
+  (let [h (text/hex n)]
     (str (apply str (repeat (- 4 (count h)) "0")) h)))
 
 (defn- escape-str [s]
@@ -168,11 +169,11 @@
     (false? x)   "false"
     (string? x)  (escape-str x)
     (keyword? x) (escape-str (name x))
-    (number? x)  (str x)
+    (number? x)  (text/number->string x)
     :else (throw (ex-info (str "Cannot write " (pr-str x) " as JSON") {:value x}))))
 
 (defn- sorted-entries [m]
-  (sort-by first (map (fn [[k v]] [(if (keyword? k) (name k) (str k)) v]) m)))
+  (sort-by first text/compare-strings (map (fn [[k v]] [(if (keyword? k) (name k) (str k)) v]) m)))
 
 (defn write-compact
   "Compact JSON with keys sorted at every level."

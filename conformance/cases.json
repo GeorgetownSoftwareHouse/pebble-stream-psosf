@@ -1,8 +1,10 @@
 {
   "cases": [
-    "acceptable-basic",
+    "compatible-basic",
+    "default-allow-list",
     "valid-without-allow-list",
-    "acceptable-allowed-function",
+    "function-not-supported",
+    "compatible-allowed-function",
     "function-not-allowed",
     "external-reference",
     "dde",
@@ -38,7 +40,7 @@
     "right-to-left-data",
     "mixed-script-header",
     "zip-invalid-utf8",
-    "zip-acceptable",
+    "zip-compatible",
     "zip-not-a-zip",
     "zip-compression-ratio"
   ],

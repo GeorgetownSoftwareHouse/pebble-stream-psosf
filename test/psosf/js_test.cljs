@@ -31,8 +31,8 @@
     (is (= "\"\\u0001\"" (json/write-compact "\u0001")))))
 
 (deftest api-levels
-  (is (= "valid" (get (api/classify entries) "level")))
-  (is (= "acceptable" (get (api/classify entries {"allowed-functions" ["sum"]}) "level")))
+  (is (= "compatible" (get (api/classify entries) "level")))
+  (is (= "compatible" (get (api/classify entries {"allowed-functions" ["sum"]}) "level")))
   (let [bad (api/classify (assoc entries "Accounts.csv" (string/replace accounts-csv "psosf:=C2<=0" "@SUM(A1)")))]
     (is (= "invalid" (get bad "level")))
     (is (= "unescaped-trigger" (get-in bad ["errors" 0 "code"])))))
@@ -49,7 +49,7 @@
         bytes      (psjs/zip js-entries)
         result     (psjs/classify-zip bytes #js {"allowed-functions" #js ["SUM"]})]
     (is (instance? js/Uint8Array bytes))
-    (is (= "acceptable" (.-level result)))
+    (is (= "compatible" (.-level result)))
     (is (= entries (js->clj (.-entries (psjs/unzip bytes)))))
     (is (= "unexpected-entry" (aget (.-errors (psjs/classify (clj->js (assoc entries "notes.txt" "x")))) 0 "code")))
     (is (= "entry-too-large" (aget (.-errors (psjs/unzip bytes #js {"maxEntryBytes" 10})) 0 "code")))))

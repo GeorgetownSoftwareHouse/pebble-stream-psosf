@@ -12,6 +12,8 @@ Read, write, validate, sign and verify [Pebble Stream Open Spreadsheet Format](h
 
 PSOSF is a plain-text form of a spreadsheet: one CSV file per worksheet, plus a manifest, bundled in a ZIP archive. These libraries let people, tools and AI agents work with PSOSF archives safely, without Excel and without Pebble Stream. There is one implementation, written in Clojure and compiled for each platform, so every language applies exactly the same rules.
 
+**Specification:** the [PSOSF specification](https://docs.pebblestream.com/docs/pebble-stream-open-spreadsheet-format), also in this repository as [`docs/pebble-stream-open-spreadsheet-format.md`](docs/pebble-stream-open-spreadsheet-format.md). PSOSF is pronounced as its letters, P-S-O-S-F, or informally "soff". PSOSF archives have the IANA-registered media type [`application/vnd.pebblestream.psosf+zip`](https://www.iana.org/assignments/media-types/application/vnd.pebblestream.psosf+zip) and the extension `.psosf`.
+
 Licensed under the [Apache License 2.0](LICENSE). Source: [github.com/GeorgetownSoftwareHouse/pebble-stream-psosf](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf).
 
 ## Installation
@@ -76,7 +78,7 @@ npm install @pebblestream/psosf
 import { classifyZip, unzip, read, write, zip } from "@pebblestream/psosf";
 
 const result = classifyZip(bytes, { "allowed-functions": ["SUM", "IF"] });
-// { level: "acceptable", errors: [], warnings: [], "acceptance-errors": [], archive: {...} }
+// { level: "compatible", errors: [], warnings: [], "compatibility-errors": [], archive: {...} }
 ```
 
 ## Levels
@@ -84,10 +86,10 @@ const result = classifyZip(bytes, { "allowed-functions": ["SUM", "IF"] });
 | Level | Meaning |
 |---|---|
 | `:invalid` | Not a well-formed PSOSF archive. `:errors` says why, with file, line, column and a fix. |
-| `:valid` | Well-formed: safe to open directly and convertible to Excel. `:acceptance-errors` says why it is not acceptable. |
-| `:acceptable` | Also passes every Pebble Stream acceptance check that can be made without compiling: formulas use only supported functions, nothing refers to another workbook or process, and every directive name is known and available. |
+| `:valid` | Well-formed PSOSF: safe to open directly and convertible to Excel. `:compatibility-errors` says why it is not Pebble Stream compatible. |
+| `:compatible` | Pebble Stream compatible: also passes every Pebble Stream compatibility check that can be made without compiling: formulas use only supported functions, nothing refers to another workbook or process, and every directive name is known and available. |
 
-`:acceptable` is as far as an archive can be judged without the Pebble Stream compiler service, which has the final say.
+Valid is about the open format, which any tool can write; compatible is about Pebble Stream. `:compatible` is as far as an archive can be judged without the Pebble Stream compiler service, which has the final say.
 
 ## What it does not do
 
@@ -100,7 +102,7 @@ This library never compiles or executes a spreadsheet. Formulas are treated as t
 
 ;; From a file (JVM)
 (psosf/classify-file "account-balances.psosf" {:allowed-functions #{"SUM" "IF"}})
-;; => {:level :acceptable, :archive {...}, :errors [], :warnings [], :acceptance-errors []}
+;; => {:level :compatible, :archive {...}, :errors [], :warnings [], :compatibility-errors []}
 
 ;; From an entries map {path text} (JVM or ClojureScript)
 (psosf/classify {"manifest.json" "..." "Accounts.csv" "..."})
@@ -120,7 +122,7 @@ This library never compiles or executes a spreadsheet. Formulas are treated as t
 
 ### Function allow-list
 
-Acceptance needs the list of Excel functions Pebble Stream supports. It lives in `psosf.allow-list/functions`; until that set is populated, pass `:allowed-functions` to `classify`, or a valid archive is reported as `:valid` with `:allow-list-not-configured`.
+The compatibility check tests every formula against the spreadsheet functions Pebble Stream supports: the 135 functions on the [supported functions](https://docs.pebblestream.com/docs/supported-functions) list, built into the library as `psosf.allow-list/functions`. Each records the first Pebble Stream runtime version that supports it, so `(psosf.allow-list/functions-for "1.4.0")` gives the list for an older runtime. Pass `:allowed-functions` to `classify` to check against a different list; an empty one reports `:allow-list-not-configured`.
 
 ## Platforms
 
@@ -150,7 +152,7 @@ import com.pebblestream.psosf.Psosf;
 import java.util.List;
 
 String result = Psosf.classifyFile("account-balances.psosf", List.of("SUM", "IF"));
-// {"acceptance-errors":[],"archive":{...},"errors":[],"level":"acceptable","warnings":[]}
+// {"compatibility-errors":[],"archive":{...},"errors":[],"level":"compatible","warnings":[]}
 ```
 
 ## Signatures
@@ -202,6 +204,58 @@ For a key the library should never hold (the Zen service's key store, a hardware
 
 The [signature conformance cases](conformance/signatures) are signed on the JVM and verified on the JVM, in JavaScript (Node and browsers), and through the native library in Python; archives signed in JavaScript verify on the JVM; and every platform must produce the same signing message, byte for byte, as `conformance/signatures/signing-message.json`.
 
+## Diffs and patches
+
+`psosf.diff` compares two archives the way a spreadsheet sees them, not as lines of text. Columns are matched by header, so adding a column doesn't make every row look changed. Rows are aligned, so an inserted row is one change rather than a change to every row below it. Formulas are compared relative to their own cell, as Excel sees them: a formula that only shifted with its row or column is unchanged.
+
+A diff is plain, versioned data: store it, send it, review it. Three functions use it:
+
+| Function | Result |
+|---|---|
+| `(diff a b)` | The diff: every change, with cells in their exact PSOSF field form |
+| `(summary d)` | One paragraph for people |
+| `(details d)` | Markdown for people: which formulas, data, directives and columns changed, to what, and where, by cell address. Input worksheets (no formulas, nothing producing their rows) give the affected row numbers instead of every value |
+| `(report d)` | One compact line per change |
+| `(patch a d)` | `b`, reproduced from `a`; refuses when `a` isn't the archive the diff was made from |
+
+```
+$ bb diff before.psosf after.psosf
+# Changes
+
+1 manifest field changed (name). In "Accounts", 1 column added, 1 directive changed, 3 rows changed (2 formulas), 1 row added and 1 row removed.
+
+## Archive
+- The name changed from `Conformance` to `Account Balances`.
+
+## Worksheet "Accounts"
+8 rows before, 8 after.
+
+### Formulas
+- D6 (negative; row 5 before): `=C5<0` changed to `=C6<=0`.
+- D7 (negative; row 6 before): the formula `=C6<0` was replaced by the value `TRUE`.
+
+### Data
+- C3 (amount): `200` changed to `250`.
+- Row 4 was inserted: id `new`, type `corporate`, amount `999`, negative `=C4<0`, region `west`.
+- Row 7 of the earlier version was deleted: id `6`, type `individual`, amount `600`, negative `=C7<0`.
+
+### Directives
+- Removed the directive `pebblestream:not-blank` from column B (type).
+
+### Columns
+- Column E (region) was added, of type text, with E2 `east`.
+
+$ bb diff before.psosf after.psosf --summary
+1 manifest field changed (name). In "Accounts", 1 column added, 1 directive changed, 3 rows changed (2 formulas), 1 row added and 1 row removed.
+
+$ bb diff before.psosf after.psosf --compact     # one line per change
+$ bb diff before.psosf after.psosf --json > changes.json
+$ bb summarize changes.json
+$ bb patch before.psosf changes.json after-again.psosf
+```
+
+The same functions are in every language: `diff`, `diffZip`, `summarize` and `patch` in JavaScript; `diff`, `diff_files`, `summarize` and `patch` in Python; and the JSON functions in Java and C. Rows are numbered as in Excel, with the header as row 1.
+
 ## Fuzzing
 
 The **Nightly fuzzing** badge at the top of this page shows the result of the latest nightly run, and the **Fuzzing** badge how many generated inputs it checked; each run's page breaks the total down. The **Conformance** badge counts the conformance and signature cases the latest build on `main` passed. Both count badges are published by the workflows to the `badges` branch and rendered by [shields.io](https://shields.io).
@@ -227,7 +281,7 @@ C# (P/Invoke), Janet and Rust can call the same library. CI builds it for Linux 
 
 `pebblestream.directives.check` checks an archive against everything Pebble Stream can verify without compiling it, and reports every problem in one list, with the worksheet, the column, the directive and, where one is known, a fix:
 
-1. **Structure and acceptance:** escaping, the manifest, the function allow-list, references outside the spreadsheet.
+1. **Structure and compatibility:** escaping, the manifest, the function allow-list, references outside the spreadsheet.
 2. **Directive lines:** each one parses, names a known directive, and matches that directive's signature.
 3. **Worksheet rules,** as stated in the [PebbleScript Reference](docs/pebblescript-reference.md#rules-every-worksheet-must-follow): repeated directives, `join` with `outer-join`, header arguments against actual headers (units included), formulas in transformed columns, cycles between worksheets, `ignore` on a connected worksheet, `blank` in `allowed-values`, and replacements for deprecated directives.
 
@@ -241,7 +295,7 @@ The report is JSON on standard output. The exit code is 0 when the archive passe
 
 ```json
 {
-  "acceptance-errors": [],
+  "compatibility-errors": [],
   "errors": [
     {
       "argument": "NII",
@@ -266,13 +320,13 @@ The report is JSON on standard output. The exit code is 0 when the archive passe
       "sheet": "ClassNII"
     }
   ],
-  "level": "acceptable",
+  "level": "compatible",
   "passed": false,
   "warnings": []
 }
 ```
 
-`passed` is true when the archive is well-formed, breaks no rule, and has no acceptance errors other than a missing allow-list. Warnings, such as a deprecated directive or the deprecated colon form, do not fail the check.
+`passed` is true when the archive is well-formed, breaks no rule, and has no compatibility errors other than a missing allow-list. Warnings, such as a deprecated directive or the deprecated colon form, do not fail the check.
 
 ### From code
 
@@ -358,6 +412,9 @@ Requires a JDK (11 or later), the [Clojure CLI](https://clojure.org/guides/insta
 | `bb test:browser` | The conformance and signature tests in Chromium, Firefox and WebKit |
 | `bb native` | Build `libpsosf` with GraalVM native-image into `target/native/` |
 | `bb test:python` | The Python tests, against `libpsosf` (`PSOSF_LIBRARY=...`) |
+| `bb diff A.psosf B.psosf` | Compare two archives: the details, or `--summary`, `--compact` or `--json` for the diff itself |
+| `bb summarize CHANGES.json` | Summarize a saved diff |
+| `bb patch A.psosf CHANGES.json OUT.psosf` | Apply a saved diff |
 | `bb fuzz [n]` | Fuzz the readers with `n` generated inputs per property (default 20,000) |
 | `bb clean` | Remove build output |
 | `bb conformance:generate` | Regenerate the conformance cases |

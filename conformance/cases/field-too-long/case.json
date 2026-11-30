@@ -1,7 +1,7 @@
 {
   "description": "A cell longer than Excel's limit of 32,767 characters.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "field-too-long",

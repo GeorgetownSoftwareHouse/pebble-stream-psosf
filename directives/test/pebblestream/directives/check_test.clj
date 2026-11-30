@@ -38,7 +38,7 @@
 (deftest a-conforming-archive-passes
   (let [r (report base)]
     (is (true? (get r "passed")) (pr-str r))
-    (is (= "valid" (get r "level")) "no allow-list is configured, which does not fail the check")
+    (is (= "compatible" (get r "level")) "formulas use only Pebble Stream's supported functions")
     (is (empty? (get r "errors")))))
 
 (deftest directive-lines
@@ -106,11 +106,11 @@
     (is (false? (get r "passed")))
     (is (= "invalid" (get r "level")))))
 
-(deftest acceptance-errors-fail-the-check
+(deftest compatibility-errors-fail-the-check
   (let [r (check/check-entries (psosf/write-entries (edit "PerShare" m/set-cell 0 "Per Share" (m/formula "=WEBSERVICE(\"x\")")))
                                {"allowed-functions" ["SUM"]})]
     (is (false? (get r "passed")))
-    (is (= #{"function-not-allowed"} (codes r "acceptance-errors")))))
+    (is (= #{"function-not-allowed"} (codes r "compatibility-errors")))))
 
 (deftest command-line
   (let [tmp (java.io.File/createTempFile "check" ".psosf")]

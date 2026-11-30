@@ -7,6 +7,8 @@ excerpt: A plain-text format for Pebble Stream spreadsheets that people can read
 
 The Pebble Stream Open Spreadsheet Format (PSOSF) is a plain-text representation of a Pebble Stream computable spreadsheet. It carries everything the Pebble Stream compiler reads from an Excel workbook (PebbleScript, column types, headers, values and formulas) in a set of CSV files bundled in a ZIP archive.
 
+PSOSF is pronounced as its letters, P-S-O-S-F, or informally "soff".
+
 PSOSF is designed to be:
 
 - **Readable.** Each worksheet is a CSV file you can open in any editor.
@@ -637,7 +639,7 @@ When converting PSOSF to Excel, converters write a macro-free `.xlsx` workbook, 
 
 ### Formulas: an allow-list
 
-Formulas may use only the functions on the [supported functions](https://docs.pebblestream.com/docs/supported-functions) list. Any other function is refused, by name, wherever it appears in a formula.
+Formulas may use only the functions on the [supported functions](https://docs.pebblestream.com/docs/supported-functions) list. Any other function is refused, by name, wherever it appears in a formula. The list records the first Pebble Stream runtime version that supports each function, and the PSOSF libraries include it, so they check formulas against it by default.
 
 The list is an allow-list, not a deny-list of dangerous functions. A deny-list has to anticipate every way out, and fails open:
 

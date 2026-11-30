@@ -6,7 +6,7 @@
    compiling it, and reports the results in one place, for people, pipelines
    and AI agents:
 
-     1. structure and acceptance, from psosf.core (escaping, manifest,
+     1. structure and compatibility, from psosf.core (escaping, manifest,
         function allow-list, references outside the spreadsheet);
      2. every directive line: that it parses, names a known directive, and
         matches that directive's signature;
@@ -140,7 +140,7 @@
 
 (defn check-archive
   "Every finding for a psosf.core archive that has already been classified as
-   valid or acceptable: {:errors [...] :warnings [...]}."
+   valid or compatible: {:errors [...] :warnings [...]}."
   [archive]
   (let [{:keys [model parsed]} (worksheet-model archive)
         d (directive-findings parsed)
@@ -152,7 +152,7 @@
   (mapv (fn [f] (into {} (for [[k v] f] [(name k) (if (keyword? v) (name v) v)]))) findings))
 
 (def ^:private superseded
-  "Directive findings from psosf.core's acceptance check. The full check
+  "Directive findings from psosf.core's compatibility check. The full check
    reports the same problems itself, with arguments, signatures and
    replacements, so these are dropped to avoid duplicates."
   #{:unknown-directive :directive-not-available :deprecated-directive :unverified-directive})
@@ -162,28 +162,28 @@
 (defn check-entries
   "Checks an archive given as {path text}. Returns a JSON-shaped report:
      {\"passed\"    true when the archive is well-formed, breaks no rule, and
-                   has no acceptance errors other than a missing allow-list,
-      \"level\"     the psosf.core level: invalid, valid or acceptable,
+                   has no compatibility errors other than a missing allow-list,
+      \"level\"     the psosf.core level: invalid, valid or compatible,
       \"errors\"    structural errors, then directive and worksheet-rule errors,
       \"warnings\"  [...],
-      \"acceptance-errors\" why a valid archive is not acceptable}
+      \"compatibility-errors\" why a valid archive is not compatible}
    Options: \"allowed-functions\"."
   ([entries] (check-entries entries {}))
   ([entries options]
    (let [allowed (get options "allowed-functions")
          c (-> (psosf/classify entries (cond-> {} allowed (assoc :allowed-functions (set (map string/upper-case allowed)))))
                (update :warnings drop-superseded)
-               (update :acceptance-errors drop-superseded))
+               (update :compatibility-errors drop-superseded))
          rules (when-not (= :invalid (:level c)) (check-archive (:archive c)))
          errors (concat (:errors c) (:errors rules))]
      {"passed"            (and (not= :invalid (:level c))
                                (empty? errors)
                                ;; a missing allow-list is a configuration gap, not a fault in the archive
-                               (every? #(= :allow-list-not-configured (:code %)) (:acceptance-errors c)))
+                               (every? #(= :allow-list-not-configured (:code %)) (:compatibility-errors c)))
       "level"             (name (:level c))
       "errors"            (->json errors)
       "warnings"          (->json (concat (:warnings c) (:warnings rules)))
-      "acceptance-errors" (->json (:acceptance-errors c))})))
+      "compatibility-errors" (->json (:compatibility-errors c))})))
 
 (defn check-json
   "{\"entries\": {...}, \"options\": {...}} -> report, as JSON text."

@@ -1,7 +1,7 @@
 {
   "description": "A worksheet file that is not valid CSV.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "bad-csv",

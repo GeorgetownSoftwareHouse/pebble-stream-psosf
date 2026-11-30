@@ -2,14 +2,14 @@
 ;; SPDX-License-Identifier: Apache-2.0
 
 (ns psosf.accept
-  "Pebble Stream acceptance checks that need no compilation.
+  "Pebble Stream compatibility checks that need no compilation.
 
    They read formulas and directives as text: a formula is scanned for the
    names of the functions it calls and for references that reach outside the
    spreadsheet; a directive is checked by name. Nothing is parsed into an
    expression tree, translated or evaluated.
 
-   Passing these checks makes an archive acceptable as far as can be judged
+   Passing these checks makes an archive compatible as far as can be judged
    without compiling it. The compiler service has the final say."
   (:require [clojure.string :as string]
             [psosf.directive-names :as names]))

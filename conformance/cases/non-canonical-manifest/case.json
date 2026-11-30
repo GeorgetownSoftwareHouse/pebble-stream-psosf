@@ -1,9 +1,9 @@
 {
   "description": "A manifest that is valid JSON but not in canonical form is accepted, with a warning.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [],
-    "level": "acceptable",
+    "level": "compatible",
     "warnings": [
       {
         "code": "not-canonical",

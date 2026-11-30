@@ -21,7 +21,7 @@
    (let [^js u (psjs/unzip bytes)]
      (if (pos? (.-length (.-errors u)))
        (clj->js {"passed" false "level" "invalid" "errors" (js->clj (.-errors u))
-                 "warnings" [] "acceptance-errors" []})
+                 "warnings" [] "compatibility-errors" []})
        (check (.-entries u) options)))))
 
 (defn- arg->json

@@ -1,7 +1,7 @@
 {
   "description": "A cell that begins with a trigger character without escaping.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "unescaped-trigger",

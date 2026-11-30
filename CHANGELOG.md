@@ -7,10 +7,17 @@ The first release of the official libraries for the Pebble Stream Open Spreadshe
 ### Reading, writing and classifying
 
 - Read and write PSOSF archives, treating every archive as untrusted input: entries are read in memory only, with limits on entry count, size, total size and compression ratio, and path traversal, reserved names and duplicate entries are refused.
-- Classify an archive at one of three levels: **invalid**; **valid**, well-formed and convertible to Excel; or **acceptable**, also passing every Pebble Stream check that needs no compilation (the function allow-list, references outside the spreadsheet, directive names).
+- Classify an archive at one of three levels: **invalid**; **valid**, well-formed and convertible to Excel; or **compatible**, also passing every Pebble Stream check that needs no compilation (the function allow-list, references outside the spreadsheet, directive names).
+- The function allow-list is Pebble Stream's published list of 135 supported spreadsheet functions, each with the first runtime version that supports it, checked by default.
 - Field escaping (`psosf:` formulas, apostrophe-escaped text), canonical writing, and reading of version 1.0 archives.
 - Character and length rules: no control characters, no field over Excel's 32,767-character limit, no Unicode direction controls outside data values, strict UTF-8, and warnings for names that mix Latin, Cyrillic or Greek letters.
 - `psosf.model`: build, traverse and edit archives as plain Clojure data.
+
+### Diffs and patches
+
+- `diff` compares two archives as spreadsheets: columns matched by header, rows aligned so an insertion is one change, formulas compared relative to their own cell.
+- A diff is complete, versioned data: `patch` applies it to reproduce the second archive, refusing when the first isn't the archive it was made from, and `summary` and `report` turn it into text for people.
+- `bb diff`, `bb summarize` and `bb patch`; `diff`, `summarize` and `patch` in every language.
 
 ### PebbleScript checks
 
@@ -34,6 +41,6 @@ The first release of the official libraries for the Pebble Stream Open Spreadshe
 
 ### Assurance
 
-- A language-neutral conformance suite of 41 cases and 9 signature cases, which every language passes, and a JSON Schema of the API contract.
+- A language-neutral conformance suite of 43 cases and 9 signature cases, which every language passes, and a JSON Schema of the API contract.
 - Fuzzing on every build and nightly, on the JVM and in JavaScript, plus coverage-guided fuzzing of the JVM readers. Fuzzing found one bug before release, a stack overflow on deeply nested JSON, now refused beyond 256 levels.
 - Browser tests in Chromium, Firefox and WebKit, and native tests on all five platforms.

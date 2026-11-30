@@ -1,7 +1,7 @@
 {
   "description": "A bad test.json, a test input for an unknown sheet, and a formula in a test file.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "bad-test",

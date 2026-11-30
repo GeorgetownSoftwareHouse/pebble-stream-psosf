@@ -1,7 +1,7 @@
 {
   "description": "A listed sheet with no file, and a sheet file that is not listed.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "missing-sheet-file",

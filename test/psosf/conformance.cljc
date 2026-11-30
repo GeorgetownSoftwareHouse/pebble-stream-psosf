@@ -22,7 +22,7 @@
   (concat
    (when (not= (get expected "level") (get result "level"))
      [(str "level: expected " (get expected "level") ", got " (get result "level"))])
-   (for [k ["errors" "warnings" "acceptance-errors"]
+   (for [k ["errors" "warnings" "compatibility-errors"]
          :let [want (frequencies (map projection (get expected k)))
                got  (frequencies (map projection (get result k)))]
          :when (not= want got)]

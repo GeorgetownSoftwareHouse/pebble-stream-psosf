@@ -33,7 +33,7 @@
             report (if (seq errors)
                      {"passed" false "level" "invalid"
                       "errors" (mapv #(into {} (for [[k v] % :when v] [(name k) (if (keyword? v) (name v) v)])) errors)
-                      "warnings" [] "acceptance-errors" []}
+                      "warnings" [] "compatibility-errors" []}
                      (check/check-entries entries (cond-> {} allow (assoc "allowed-functions" allow))))]
         (print (json/write-canonical report))
         (flush)

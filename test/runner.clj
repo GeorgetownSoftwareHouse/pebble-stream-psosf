@@ -7,7 +7,7 @@
   (:require [clojure.test :as t]))
 
 (defn -main [& namespaces]
-  (let [nss (map symbol (or (seq namespaces) ["psosf.core-test" "psosf.model-test" "psosf.conformance-test" "psosf.sign-test" "psosf.signature-conformance-test" "psosf.fuzz-test"]))]
+  (let [nss (map symbol (or (seq namespaces) ["psosf.core-test" "psosf.model-test" "psosf.conformance-test" "psosf.sign-test" "psosf.signature-conformance-test" "psosf.diff-test" "psosf.fuzz-test"]))]
     (apply require nss)
     (let [{:keys [fail error]} (apply t/run-tests nss)]
       (System/exit (if (zero? (+ fail error)) 0 1)))))

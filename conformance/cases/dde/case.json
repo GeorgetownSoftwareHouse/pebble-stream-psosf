@@ -1,7 +1,7 @@
 {
   "description": "A formula that uses DDE to reach another process.",
   "expect": {
-    "acceptance-errors": [
+    "compatibility-errors": [
       {
         "code": "dde",
         "column": "negative",

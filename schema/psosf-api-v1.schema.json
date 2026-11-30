@@ -21,7 +21,7 @@
       "additionalProperties": false
     },
     "level": {
-      "enum": ["invalid", "valid", "acceptable"]
+      "enum": ["invalid", "valid", "compatible"]
     },
     "finding": {
       "type": "object",
@@ -127,8 +127,8 @@
         "level": { "$ref": "#/$defs/level" },
         "errors": { "$ref": "#/$defs/findings" },
         "warnings": { "$ref": "#/$defs/findings" },
-        "acceptance-errors": {
-          "description": "Why a valid archive is not acceptable. Empty unless level is valid.",
+        "compatibility-errors": {
+          "description": "Why a valid archive is not compatible. Empty unless level is valid.",
           "$ref": "#/$defs/findings"
         },
         "archive": {
@@ -136,7 +136,7 @@
           "$ref": "#/$defs/archive"
         }
       },
-      "required": ["level", "errors", "warnings", "acceptance-errors"],
+      "required": ["level", "errors", "warnings", "compatibility-errors"],
       "additionalProperties": false
     },
     "read-request": {

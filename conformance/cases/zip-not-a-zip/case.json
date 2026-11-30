@@ -1,7 +1,7 @@
 {
   "description": "Bytes that are not a ZIP archive.",
   "expect": {
-    "acceptance-errors": [],
+    "compatibility-errors": [],
     "errors": [
       {
         "code": "bad-zip"
