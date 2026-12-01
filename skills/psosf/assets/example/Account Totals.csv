@@ -1,0 +1,8 @@
+"Totals of all balances, by account type.
+pebblestream:from(""Accounts"")
+pebblestream:group(""type"")
+pebblestream:sum(""amount"", ""total"")",,pebblestream:fail
+text,number,boolean
+,,
+type,total,total is negative
+,,psosf:=B2<0

@@ -84,6 +84,8 @@ jobs:
             platform="${d#dist/libpsosf-}"
             (cd "$d" && zip -q -r "../../release/libpsosf-$v-$platform.zip" .)
           done
+          # The agent skill, installable in Claude (its test cases stay in the repository)
+          (cd skills && zip -q -r ../release/psosf.skill psosf -x 'psosf/evals/*')
           (cd release && sha256sum * > SHA256SUMS)
           # The release notes: this version's CHANGELOG entry, without its heading.
           awk -v v="$v" '$0 ~ "^## " v " " {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md

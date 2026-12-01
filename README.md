@@ -483,6 +483,10 @@ To make a release, run `./create-release.sh <version>`; see [RELEASING.md](RELEA
 
 The version lives in `VERSION`; `bb jar` and `bb npm` refuse to build if any `package.json` disagrees.
 
+## For AI agents: the PSOSF skill
+
+`skills/psosf/` is an [Agent Skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview) that teaches agents to create, check, fix, review and diff PSOSF archives. It holds the essentials of the format and PebbleScript, a worked example that passes every check, the specification and PebbleScript reference, and a small Node.js tool (`check`, `pack`, `unpack`, `diff`) built on these libraries, so an agent checks its own work and fixes every finding before handing an archive over. Each release attaches it as `psosf.skill`, ready to install in Claude.
+
 ## Contributing and security
 
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, please follow [SECURITY.md](SECURITY.md) rather than opening a public issue.

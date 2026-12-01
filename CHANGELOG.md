@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **The PSOSF agent skill** (`skills/psosf/`): teaches AI agents to create, check, fix, review and diff PSOSF archives, with a Node.js tool built on these libraries and a worked example.
+- `bb check` prints a report for people by default, with `--json` for scripts and agents; `formatReport` in JavaScript.
+- A header argument that differs from a header only in letter case or spacing now gets a "Did you mean" fix, and suggestions are the same on every platform.
+- Diff details say "1 row" rather than "1 rows".
+
 ## 0.1.1 (2026-12-01)
 
 The first release of the official libraries for the Pebble Stream Open Spreadsheet Format (PSOSF). Version 0.1.0 was never completed: its publishing stopped part-way, and registries never accept a version twice, so the first complete release is 0.1.1. Use 0.1.1 or later.

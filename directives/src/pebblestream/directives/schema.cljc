@@ -57,7 +57,8 @@
    [malli.core :as m]
    [malli.error :as me]
    [malli.registry :as mr]
-   [malli.util :as mu]))
+   [malli.util :as mu]
+   [psosf.text :as text]))
 
 ;; ========================================================
 ;; Markers
@@ -1320,10 +1321,16 @@
   (some #(= :transformative (get-in all-directives [(:directive %) :directive-type])) (:directives sheet)))
 
 (defn- near-miss
-  "A header that matches s once units in parentheses are ignored, for a fix hint."
+  "The header s was probably meant to be, for a fix hint: one that matches s
+   once units in parentheses are ignored, or failing that, once letter case
+   and repeated spaces are ignored too. Candidates are sorted, so every
+   platform suggests the same header."
   [s headers]
-  (let [strip #(string/trim (string/replace % #"\s*\([^)]*\)\s*$" ""))]
-    (first (filter #(and (not= % s) (= (strip %) (strip s))) headers))))
+  (let [strip #(string/trim (string/replace % #"\s*\([^)]*\)\s*$" ""))
+        loose #(text/lower-case (string/replace (strip %) #"\s+" " "))
+        candidates (text/sort-strings (remove #{s} headers))]
+    (or (first (filter #(= (strip %) (strip s)) candidates))
+        (first (filter #(= (loose %) (loose s)) candidates)))))
 
 (defn- err [code sheet column message & [fix]]
   (cond-> {:code code :sheet sheet :message message}

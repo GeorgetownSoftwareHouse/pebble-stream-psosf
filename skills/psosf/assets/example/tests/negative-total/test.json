@@ -1,0 +1,5 @@
+{
+  "description": "A negative total stops the run.",
+  "expect": "fail",
+  "message": "total is negative"
+}

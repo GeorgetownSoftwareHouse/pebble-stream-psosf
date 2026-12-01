@@ -140,3 +140,11 @@
         (is (not (string/includes? out "\"passed\""))))
       (finally (.delete tmp)))))
 
+(deftest a-header-argument-in-the-wrong-case-gets-a-fix
+  (let [e (into {} (for [f ["manifest.json" "Accounts.csv" "Account Totals.csv"]]
+                     [f (slurp (str "skills/psosf/assets/example/" f))]))
+        r (check/check-entries (update e "Account Totals.csv" string/replace "group(\"\"type\"\")" "group(\"\"Type\"\")") {})
+        f (first (get r "errors"))]
+    (is (= "unknown-header" (get f "code")))
+    (is (= "Did you mean \"type\"?" (get f "fix")))))
+

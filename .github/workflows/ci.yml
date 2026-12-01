@@ -26,6 +26,13 @@ jobs:
           bb: latest
       - run: npm ci || npm install
       - run: bb build
+      - name: The agent skill matches the documentation, and its tools work
+        run: |
+          cmp docs/pebble-stream-open-spreadsheet-format.md skills/psosf/references/specification.md \
+            || { echo "::error::skills/psosf/references/specification.md differs from docs/. Copy it again."; exit 1; }
+          cmp docs/pebblescript-reference.md skills/psosf/references/pebblescript.md \
+            || { echo "::error::skills/psosf/references/pebblescript.md differs from docs/. Copy it again."; exit 1; }
+          node skills/psosf/scripts/psosf.mjs check skills/psosf/assets/example
       - name: The Java class, called from Java
         run: |
           CP="target/psosf-$(tr -d '[:space:]' < VERSION).jar:$(clojure -Spath)"

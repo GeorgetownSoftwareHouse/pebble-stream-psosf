@@ -42,3 +42,12 @@
   [s i]
   #?(:cljs (.charCodeAt s i)
      :default (int (nth s i))))
+
+(defn lower-case
+  "s in lower case, the same on every platform and in every locale (never
+   Turkish dotless i, say)."
+  [^String s]
+  #?(:clj  (.toLowerCase s java.util.Locale/ROOT)
+     :cljr (.ToLowerInvariant s)
+     :cljs (.toLowerCase s)))
+

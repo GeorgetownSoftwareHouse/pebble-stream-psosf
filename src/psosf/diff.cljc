@@ -800,7 +800,8 @@
                  (when-let [[from to] (common-order (get s "columns"))]
                    [(str "The columns were reordered, from " (string/join ", " from) " to " (string/join ", " to) ".")]))]
     (concat ["" (str "## Worksheet \"" (get s "sheet") "\"" (when input? " (input)"))
-             (str (get-in s ["rows" "from"]) " rows before, " (get-in s ["rows" "to"]) " after.")]
+             (let [n (get-in s ["rows" "from"])]
+               (str n (if (= 1 n) " row" " rows") " before, " (get-in s ["rows" "to"]) " after."))]
             (section "Formulas" formulas max-items)
             (section "Data" data max-items)
             (section "Directives" directives max-items)

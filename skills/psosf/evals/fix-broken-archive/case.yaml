@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: fix-broken-archive
+expected_outcome: |
+  The skill's check identifies every problem in broken.psosf; each is fixed without
+  losing data or changing what the model means; the fixed archive passes the check;
+  and the response explains each fix in plain words.
+context:
+  scaffold_script: place-files.sh

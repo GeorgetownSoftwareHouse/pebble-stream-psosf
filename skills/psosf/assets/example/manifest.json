@@ -1,0 +1,10 @@
+{
+  "description": "Totals ledger balances by account type, and stops the run when a total is negative.",
+  "format": "psosf",
+  "format-version": "1.1",
+  "name": "Account Balances",
+  "sheets": [
+    "Accounts",
+    "Account Totals"
+  ]
+}

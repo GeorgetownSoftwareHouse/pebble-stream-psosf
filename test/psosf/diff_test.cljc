@@ -132,6 +132,7 @@
           b (rates (concat (for [i (range 10) :when (not= i 5)] ["SOFR" (if (#{2 3 8} i) (+ 600 i) (+ 500 i))]) [["SOFR" 599]]))
           text (string/join "\n" (diff/details (diff/diff a b)))]
       (is (string/includes? text "## Worksheet \"Rates\" (input)"))
+      (is (string/includes? text "10 rows before, 10 after."))
       (is (string/includes? text "- Values changed in rows 4–5, 9, numbered as in the new version."))
       (is (string/includes? text "- Row 11 was inserted."))
       (is (string/includes? text "- Row 7 of the earlier version was deleted."))
@@ -141,3 +142,10 @@
   (is (= d (api/diff before after)))
   (is (= {"summary" (diff/summary d) "details" (string/join "\n" (diff/details d)) "report" (diff/report d)} (api/summarize d)))
   (is (= (diff/patch before d) (api/patch before d))))
+
+(deftest one-row-is-singular
+  (let [one (fn [v] {"manifest.json" (string/replace manifest "\"Accounts\"" "\"Rates\"")
+                     "Rates.csv" (str ",\ntext,number\n,\ncurve,rate\nSOFR," v "\n")})
+        text (string/join "\n" (diff/details (diff/diff (one 500) (one 501))))]
+    (is (string/includes? text "1 row before, 1 after."))))
+

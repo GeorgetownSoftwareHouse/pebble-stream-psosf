@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: review-changes
+expected_outcome: |
+  A clear account of every change between the versions, with cell addresses: the
+  changed formula in Account Totals (=B2<0 to =B2<=0) and the changed value in
+  Accounts row 4, with what the formula change means for the model's behavior.
+context:
+  scaffold_script: place-files.sh

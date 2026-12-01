@@ -1,0 +1,8 @@
+Account identifier from the general ledger.,"pebblestream:not-blank
+Customer classification: individual or corporate.",Balance in US dollars.
+text,text,number
+,,
+id,type,amount
+1,individual,435
+2,corporate,-400
+3,individual,120
