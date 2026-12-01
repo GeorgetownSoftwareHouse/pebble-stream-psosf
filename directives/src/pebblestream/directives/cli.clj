@@ -4,12 +4,13 @@
 (ns pebblestream.directives.cli
   "Command-line check for PSOSF archives, for people, scripts and AI agents.
 
-     bb check account-balances.psosf
+     bb check account-balances.psosf                   a report for people
+     bb check account-balances.psosf --json            the report as JSON, for scripts and agents
      bb check account-balances.psosf --allow SUM,IF,ROUND
      clojure -M -m pebblestream.directives.cli account-balances.psosf
 
-   Prints the report from pebblestream.directives.check as JSON, and exits 0
-   when the archive passed, 1 when it did not, 2 on a usage error."
+   Prints the report from pebblestream.directives.check, as text or as JSON,
+   and exits 0 when the archive passed, 1 when it did not, 2 on a usage error."
   (:require [clojure.string :as string]
             [pebblestream.directives.check :as check]
             [psosf.archive :as archive]
@@ -17,7 +18,7 @@
 
 (defn- usage []
   (binding [*out* *err*]
-    (println "Usage: check FILE.psosf [--allow FUNCTION,FUNCTION,...]"))
+    (println "Usage: check FILE.psosf [--json] [--allow FUNCTION,FUNCTION,...]"))
   2)
 
 (defn run
@@ -35,7 +36,9 @@
                       "errors" (mapv #(into {} (for [[k v] % :when v] [(name k) (if (keyword? v) (name v) v)])) errors)
                       "warnings" [] "compatibility-errors" []}
                      (check/check-entries entries (cond-> {} allow (assoc "allowed-functions" allow))))]
-        (print (json/write-canonical report))
+        (if (some #{"--json"} opts)
+          (print (json/write-canonical report))
+          (println (check/report-text report path)))
         (flush)
         (if (get report "passed") 0 1)))))
 

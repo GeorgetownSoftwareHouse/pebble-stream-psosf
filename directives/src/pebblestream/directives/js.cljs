@@ -43,3 +43,11 @@
         "syntax"    (name syntax)
         "args"      (mapv arg->json args)
         "warnings"  (mapv #(into {} (for [[k v] %] [(name k) (arg->json v)])) warnings)}))))
+
+(defn format-report
+  "formatReport(report, name?) -> string: a check report as text for people,
+   with the verdict, then every finding with where it is and how to fix it."
+  ([report] (format-report report nil))
+  ([report name]
+   (check/report-text (js->clj report) name)))
+

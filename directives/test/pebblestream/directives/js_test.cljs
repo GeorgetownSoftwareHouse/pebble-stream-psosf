@@ -44,3 +44,9 @@
     (is (= ["Last" {"column" "Date" "order" "desc"} {"ref" "Inputs!B2"}] (js->clj (.-args p)))))
   (is (= "colon" (.-syntax ^js (djs/parse-line "pebblestream:hint:key:value"))))
   (is (string? (.-error ^js (djs/parse-line "pebblestream:join(\"Rates\"")))))
+
+(deftest format-report
+  (let [r (djs/check (clj->js (psosf/write-entries archive)) #js {"allowed-functions" #js ["SUM"]})]
+    (is (re-find #"PASSED \(Pebble Stream compatible\)" (djs/format-report r)))
+    (is (re-find #"^ledger\.psosf: PASSED" (djs/format-report r "ledger.psosf")))))
+

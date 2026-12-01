@@ -23,7 +23,7 @@ The first release of the official libraries for the Pebble Stream Open Spreadshe
 
 - The directive registry, with every directive's signature, exclusions, requirements, execution order and status.
 - A PebbleScript directive parser, with both escape styles and warnings for ambiguous backslashes.
-- `bb check`: one JSON report of structural, directive and worksheet-rule errors, with a suggested fix for each, including header arguments that don't match a header, formulas in transformed columns, repeated directives, `join` with `outer-join`, cycles between worksheets, and replacements for deprecated directives.
+- `bb check`: one report of structural, directive and worksheet-rule errors, with a suggested fix for each, as text for people or JSON (`--json`) for scripts and AI agents (`formatReport` in JavaScript), including header arguments that don't match a header, formulas in transformed columns, repeated directives, `join` with `outer-join`, cycles between worksheets, and replacements for deprecated directives.
 
 ### Signatures
 

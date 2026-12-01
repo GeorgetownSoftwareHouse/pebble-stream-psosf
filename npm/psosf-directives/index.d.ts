@@ -65,3 +65,5 @@ export function check(entries: Entries, options?: Options): Report;
 export function checkZip(bytes: Uint8Array, options?: Options): Report;
 /** Parses one line of textual PebbleScript. */
 export function parseLine(text: string): ParsedLine;
+/** A check report as text for people: the verdict, then every finding with where it is and how to fix it. */
+export function formatReport(report: Report, name?: string): string;

@@ -8,6 +8,7 @@
             [pebblestream.directives.check :as check]
             [pebblestream.directives.cli :as cli]
             [psosf.core :as psosf]
+            [psosf.json :as json]
             [psosf.model :as m]))
 
 (defn- input [name headers rows]
@@ -115,8 +116,27 @@
 (deftest command-line
   (let [tmp (java.io.File/createTempFile "check" ".psosf")]
     (psosf/write-file tmp base)
-    (let [out (with-out-str (is (= 0 (cli/run [(str tmp)]))))]
+    (let [out (with-out-str (is (= 0 (cli/run [(str tmp) "--json"]))))]
       (is (string/includes? out "\"passed\": true")))
     (psosf/write-file tmp (edit "ClassNII" with-directives "Share Class" "pebblestream:allowed-values(\"blank\")"))
-    (let [out (with-out-str (is (= 1 (cli/run [(str tmp) "--allow" "SUM"]))))]
+    (let [out (with-out-str (is (= 1 (cli/run [(str tmp) "--json" "--allow" "SUM"]))))]
       (is (string/includes? out "blank-in-allowed-values")))))
+
+(deftest the-report-for-people
+  (let [e (get-in (json/read-str (slurp "conformance/cases/compatible-basic/case.json")) ["input" "entries"])
+        good (check/report-text (check/check-entries e {}) "ledger.psosf")
+        bad (check/report-text (check/check-entries (update e "Accounts.csv" #(.replace ^String % "psosf:=C2<0" "psosf:=ISFORMULA(C2)")) {}) "broken.psosf")]
+    (is (= "ledger.psosf: PASSED (Pebble Stream compatible)\nNo problems found." good))
+    (is (.startsWith ^String bad "broken.psosf: FAILED (valid PSOSF, not Pebble Stream compatible)"))
+    (is (.contains ^String bad "Accounts.csv, line 5, column \"negative\": ISFORMULA is not a supported function."))))
+
+(deftest the-command-line-prints-text-by-default
+  (let [e (get-in (json/read-str (slurp "conformance/cases/compatible-basic/case.json")) ["input" "entries"])
+        tmp (java.io.File/createTempFile "check" ".psosf")]
+    (try
+      (psosf.archive/write-zip (str tmp) e)
+      (let [out (with-out-str (cli/run [(str tmp)]))]
+        (is (string/includes? out "PASSED (Pebble Stream compatible)"))
+        (is (not (string/includes? out "\"passed\""))))
+      (finally (.delete tmp)))))
+

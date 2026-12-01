@@ -34,7 +34,8 @@
                :compiler-options {:warnings-as-errors #{:infer-warning}}
                :modules    {:psosf-directives {:exports {check     pebblestream.directives.js/check
                                                          checkZip  pebblestream.directives.js/check-zip
-                                                         parseLine pebblestream.directives.js/parse-line}}}}
+                                                         parseLine pebblestream.directives.js/parse-line
+                                                         formatReport pebblestream.directives.js/format-report}}}}
 
   ;; npm dependencies are bundled here, since a browser cannot resolve "fflate"
   :browser-test {:target     :esm

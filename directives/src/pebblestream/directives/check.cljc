@@ -190,3 +190,47 @@
   [text]
   (let [{:strs [entries options]} (json/read-str text)]
     (json/write-compact (check-entries entries (or options {})))))
+
+;; ========================================================
+;; The report for people
+;; ========================================================
+
+(defn- level-text [level]
+  (case level
+    "invalid"    "not a valid PSOSF archive"
+    "valid"      "valid PSOSF, not Pebble Stream compatible"
+    "compatible" "Pebble Stream compatible"
+    level))
+
+(defn- where
+  "Where a finding is, as people say it: file or worksheet, line, column."
+  [f]
+  (let [parts (remove nil? [(or (get f "file") (when-let [s (get f "sheet")] (str "worksheet \"" s "\"")))
+                            (when-let [l (get f "line")] (str "line " l))
+                            (when-let [c (get f "column")] (str "column \"" c "\""))])]
+    (when (seq parts) (string/join ", " parts))))
+
+(defn report-text
+  "A check report as text for people: the verdict, then every error,
+   compatibility error and warning, each with where it is, what is wrong and,
+   where there is one, how to fix it. name, when given, labels the verdict
+   (a file name, say)."
+  ([report] (report-text report nil))
+  ([report name]
+   (let [{:strs [passed level errors warnings]} report
+         compat (remove #(= "allow-list-not-configured" (get % "code")) (get report "compatibility-errors"))
+         item (fn [mark f]
+                (str "  " mark " " (when-let [w (where f)] (str w ": ")) (get f "message")
+                     (when-let [fix (get f "fix")] (str "\n      Fix: " fix))))
+         section (fn [title mark fs]
+                   (when (seq fs) (concat ["" (str title " (" (count fs) ")")] (map #(item mark %) fs))))]
+     (string/join "\n"
+                  (concat [(str (when name (str name ": ")) (if passed "PASSED" "FAILED") " ("
+                                (if (and (not passed) (= "compatible" level) (seq errors))
+                                  "the format is Pebble Stream compatible, but its PebbleScript or worksheets break the rules below"
+                                  (level-text level))
+                                ")")]
+                          (section "Errors" "✗" errors)
+                          (section "Compatibility errors" "✗" compat)
+                          (section "Warnings" "!" warnings)
+                          (when (and passed (empty? warnings)) ["No problems found."]))))))
