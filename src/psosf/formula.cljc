@@ -388,11 +388,29 @@
   [ast]
   (set (keep #(when (contains? #{:ref :name} (:type %)) (:sheet %)) (nodes ast))))
 
-(defn array-constructs
-  "Array constants ({1,2;3,4}) and spill references (A1#): valid Excel, but
-   Pebble Stream doesn't support arrays."
+(def unsupported-constructs
+  "Formula syntax that is valid Excel but that Pebble Stream doesn't run, by
+   node type: {type {:code ... :what ... :fix ...}}. An archive using one is
+   valid, not compatible. Intersections (a space between references) are
+   supported, so they aren't listed."
+  {:array    {:code :array-not-supported
+              :what "The array constant %s is valid Excel, but Pebble Stream doesn't support arrays."
+              :fix  "Put the values in cells, one per row, and refer to them."}
+   :spill    {:code :array-not-supported
+              :what "The spill reference %s is valid Excel, but Pebble Stream doesn't support arrays."
+              :fix  "Refer to the cells or columns the array occupies instead."}
+   :implicit {:code :implicit-intersection-not-supported
+              :what "The implicit intersection operator in %s is valid Excel, but Pebble Stream doesn't support it."
+              :fix  "Remove the @ and refer to the single cell you mean, such as B2 rather than @B:B."}
+   :union    {:code :union-not-supported
+              :what "The union %s is valid Excel, but Pebble Stream doesn't support unions of references."
+              :fix  "Pass each reference as its own argument, such as SUM(A1,B1) rather than SUM((A1,B1))."}})
+
+(defn unsupported-nodes
+  "The nodes of a parsed formula that use syntax Pebble Stream doesn't run
+   (see unsupported-constructs)."
   [ast]
-  (filter #(contains? #{:array :spill} (:type %)) (nodes ast)))
+  (filter #(contains? unsupported-constructs (:type %)) (nodes ast)))
 
 (defn bounded-vertical-ranges
   "Ranges between two cells on different rows, such as B2:B100. A Pebble

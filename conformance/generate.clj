@@ -109,6 +109,24 @@
     :options {}
     :expect (expect "valid" :compatibility [(f "array-not-supported" "Accounts.csv" 5 "negative")])}
 
+   {:name "implicit-intersection-not-supported"
+    :description "The implicit intersection operator (@) is valid Excel, so the archive is valid, but Pebble Stream doesn't support it."
+    :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 3 "psosf:=@C:C<0")))
+    :options {}
+    :expect (expect "valid" :compatibility [(f "implicit-intersection-not-supported" "Accounts.csv" 5 "negative")])}
+
+   {:name "union-not-supported"
+    :description "A union of references, (A1,B1), is valid Excel, so the archive is valid, but Pebble Stream doesn't support unions."
+    :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 3 "psosf:=SUM((C2,C3))<0")))
+    :options {}
+    :expect (expect "valid" :compatibility [(f "union-not-supported" "Accounts.csv" 5 "negative")])}
+
+   {:name "compatible-intersection"
+    :description "An intersection of references, written as a space between them, is supported."
+    :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 3 "psosf:=SUM(A:C C:C)<0")))
+    :options {}
+    :expect (expect "compatible")}
+
    {:name "bounded-range-warning"
     :description "A bounded vertical range is accepted with a warning: a worksheet's row count is decided when it runs, so B2:B100 can miss rows."
     :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 3 "psosf:=SUM(C2:C3)<0")))

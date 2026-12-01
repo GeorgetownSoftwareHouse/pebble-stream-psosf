@@ -697,7 +697,16 @@ Pebble Stream's compiler expects valid formulas, because a formula typed into Ex
 
 - **Syntax.** A formula must parse as Excel formula syntax: balanced parentheses, closed strings, an operand on each side of every operator, known error values. A formula that doesn't is a compatibility error (`formula-syntax`), reported with the character where it goes wrong.
 - **Argument counts.** A supported function called with an argument count Excel refuses, such as `ROUND(B2)`, is a compatibility error (`wrong-argument-count`). Omitted arguments count, as in Excel: `IF(A1,,1)` has three.
-- **Arrays.** Array constants (`{1,2;3,4}`) and spill references (`A1#`) are valid Excel, so they don't make an archive invalid, but Pebble Stream doesn't support arrays: each is a compatibility error (`array-not-supported`). Dynamic array functions such as `FILTER` and `SEQUENCE` are refused by the allow-list, as any unsupported function is.
+- **Syntax Pebble Stream doesn't run.** Some valid Excel syntax isn't supported, so it doesn't make an archive invalid, but each use is a compatibility error:
+
+  | Construct | Example | Code |
+  |---|---|---|
+  | Array constant | `{1,2;3,4}` | `array-not-supported` |
+  | Spill reference | `A1#` | `array-not-supported` |
+  | Implicit intersection | `@A:A` | `implicit-intersection-not-supported` |
+  | Union of references | `SUM((A1,B1))` | `union-not-supported` |
+
+  Intersections, written as a space between references (`A:C C:C`), are supported. Dynamic array functions such as `FILTER` and `SEQUENCE` are refused by the allow-list, as any unsupported function is.
 - **Bounded vertical ranges.** A range between cells on different rows, such as `B2:B100`, is accepted with a warning (`bounded-range`), since it can miss rows a worksheet gains when it runs (see [Ranges](#ranges)).
 
 The parser accepts the formula syntax Excel writes, including whole-column and whole-row ranges, quoted sheet names, array constants, unions, intersections and the `@` and `#` operators, so a formula Excel accepted is never refused.

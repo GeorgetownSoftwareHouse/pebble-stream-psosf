@@ -80,7 +80,11 @@
     (let [r #(core/classify (assoc entries "Accounts.csv" (string/replace accounts-csv "psosf:=C2<=0" %)))]
       (doseq [f ["\"psosf:=SUM({1,2;3,4})<=0\"" "psosf:=SUM(C2#)<=0"]]
         (is (= :valid (:level (r f))) f)
-        (is (= [:array-not-supported] (map :code (:compatibility-errors (r f)))) f))))
+        (is (= [:array-not-supported] (map :code (:compatibility-errors (r f)))) f))
+      (testing "and so are implicit intersection and unions, while intersections are supported"
+        (is (= [:implicit-intersection-not-supported] (map :code (:compatibility-errors (r "psosf:=@C:C<=0")))))
+        (is (= [:union-not-supported] (map :code (:compatibility-errors (r "\"psosf:=SUM((C2,C3))<=0\"")))))
+        (is (= :compatible (:level (r "psosf:=SUM(A:C C:C)<=0")))))))
   (testing "a bounded vertical range is a warning"
     (let [r (core/classify (assoc entries "Accounts.csv" (string/replace accounts-csv "psosf:=C2<=0" "psosf:=SUM(C2:C10)<=0")) {:allowed-functions allow})]
       (is (= :compatible (:level r)))

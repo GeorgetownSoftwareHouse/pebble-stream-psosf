@@ -96,14 +96,10 @@
                           :when problem]
                       (err :wrong-argument-count file line column problem))
                     ;; Valid Excel that Pebble Stream can't run: the archive stays valid, not compatible.
-                    (for [n (formula/array-constructs ast)
-                          :let [text (subs (:text cell) (:start n) (:end n))]]
-                      (err :array-not-supported file line column
-                           (str (if (= :array (:type n)) "The array constant " "The spill reference ") text
-                                " is valid Excel, but Pebble Stream doesn't support arrays.")
-                           (if (= :array (:type n))
-                             "Put the values in cells, one per row, and refer to them."
-                             "Refer to the cells or columns the array occupies instead."))))))))]
+                    (for [n (formula/unsupported-nodes ast)
+                          :let [{:keys [code what fix]} (get formula/unsupported-constructs (:type n))
+                                text (subs (:text cell) (:start n) (:end n))]]
+                      (err code file line column (string/replace what "%s" text) fix)))))))]
       e)))
 
 (defn formula-warnings
