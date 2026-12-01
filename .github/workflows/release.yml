@@ -126,6 +126,8 @@ jobs:
         with:
           cli: latest
       - name: Publish to Maven Central
+        id: central
+        continue-on-error: true   # one registry failing must not stop the others
         if: env.HAS_CENTRAL == 'true'
         env:
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
@@ -139,6 +141,8 @@ jobs:
           clojure -T:build central-bundle
           bash .github/scripts/publish-maven-central.sh
       - name: Publish to Clojars
+        id: clojars
+        continue-on-error: true   # one registry failing must not stop the others
         if: env.HAS_CLOJARS == 'true'
         env:
           CLOJARS_USERNAME: ${{ secrets.CLOJARS_USERNAME }}
@@ -150,6 +154,8 @@ jobs:
           name: release-jvm-npm
           path: dist
       - name: Publish to npm
+        id: npm
+        continue-on-error: true   # one registry failing must not stop the others
         if: env.HAS_NPM == 'true'
         env:
           # Empty under trusted publishing; npm then uses GitHub's OIDC credential instead.
@@ -172,21 +178,33 @@ jobs:
       - name: Get a short-lived NuGet API key (trusted publishing)
         if: env.HAS_NUGET == 'true'
         id: nuget-login
+        continue-on-error: true
         uses: NuGet/login@v1
         with:
           user: ${{ secrets.NUGET_USER }}
       - name: Publish to NuGet
+        id: nuget
+        continue-on-error: true   # one registry failing must not stop the others
         if: env.HAS_NUGET == 'true'
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: dotnet nuget push "dist/nuget/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
       - name: Summary
+        if: always()
         run: |
+          outcome() { case "$1" in success) echo "published" ;; failure) echo "**FAILED** (see the step's log)" ;; *) echo "skipped" ;; esac; }
           {
             echo "### Registries"
-            [ "$HAS_CENTRAL" = "true" ] && echo "- Maven Central: uploaded" || echo "- Maven Central: skipped (no CENTRAL_PASSWORD or GPG_PRIVATE_KEY secret)"
-            [ "$HAS_CLOJARS" = "true" ] && echo "- Clojars: published" || echo "- Clojars: skipped (no CLOJARS_PASSWORD secret)"
-            [ "$HAS_NPM" = "true" ] && echo "- npm: published" || echo "- npm: skipped (no NPM_TOKEN secret)"
-            [ "$HAS_NUGET" = "true" ] && echo "- NuGet: published" || echo "- NuGet: skipped (no NUGET_USER secret)"
+            echo "- Maven Central: $(outcome '${{ steps.central.outcome }}')"
+            echo "- Clojars: $(outcome '${{ steps.clojars.outcome }}')"
+            echo "- npm: $(outcome '${{ steps.npm.outcome }}')"
+            echo "- NuGet: $(outcome '${{ steps.nuget.outcome }}')"
             echo "- PyPI: not yet (Linux wheels must first be built in a manylinux container)"
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Fail if any registry failed
+        if: always()
+        run: |
+          for o in "${{ steps.central.outcome }}" "${{ steps.clojars.outcome }}" "${{ steps.npm.outcome }}" "${{ steps.nuget.outcome }}"; do
+            [ "$o" = "failure" ] && { echo "::error::A registry failed to publish; see the summary."; exit 1; }
+          done
+          echo "Every configured registry published."
