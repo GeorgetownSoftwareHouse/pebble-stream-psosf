@@ -103,6 +103,12 @@
     :options {}
     :expect (expect "valid" :compatibility [(f "wrong-argument-count" "Accounts.csv" 5 "negative")])}
 
+   {:name "array-not-supported"
+    :description "An array constant is valid Excel, so the archive is valid, but Pebble Stream doesn't support arrays, so it isn't compatible."
+    :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 3 "psosf:=SUM({1,2;3,4})<0")))
+    :options {}
+    :expect (expect "valid" :compatibility [(f "array-not-supported" "Accounts.csv" 5 "negative")])}
+
    {:name "bounded-range-warning"
     :description "A bounded vertical range is accepted with a warning: a worksheet's row count is decided when it runs, so B2:B100 can miss rows."
     :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 3 "psosf:=SUM(C2:C3)<0")))

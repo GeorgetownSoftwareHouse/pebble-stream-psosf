@@ -90,10 +90,20 @@
                    [(err :formula-syntax file line column
                          (str "The formula " (:text cell) " can't be read: " (:message error))
                          "Write it as you would type it into Excel; Excel rejects a formula with this mistake.")]
-                   (for [call (formula/function-calls ast)
-                         :let [problem (formula/argument-count-problem call)]
-                         :when problem]
-                     (err :wrong-argument-count file line column problem))))))]
+                   (concat
+                    (for [call (formula/function-calls ast)
+                          :let [problem (formula/argument-count-problem call)]
+                          :when problem]
+                      (err :wrong-argument-count file line column problem))
+                    ;; Valid Excel that Pebble Stream can't run: the archive stays valid, not compatible.
+                    (for [n (formula/array-constructs ast)
+                          :let [text (subs (:text cell) (:start n) (:end n))]]
+                      (err :array-not-supported file line column
+                           (str (if (= :array (:type n)) "The array constant " "The spill reference ") text
+                                " is valid Excel, but Pebble Stream doesn't support arrays.")
+                           (if (= :array (:type n))
+                             "Put the values in cells, one per row, and refer to them."
+                             "Refer to the cells or columns the array occupies instead."))))))))]
       e)))
 
 (defn formula-warnings

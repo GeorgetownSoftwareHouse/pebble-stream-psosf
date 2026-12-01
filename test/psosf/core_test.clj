@@ -76,6 +76,11 @@
       (is (= [:formula-syntax] (map :code (:compatibility-errors (bad "psosf:=ROUND(C2")))))
       (is (= [:wrong-argument-count] (map :code (:compatibility-errors (bad "psosf:=ROUND(C2)")))))
       (is (= :compatible (:level (bad "\"psosf:=ROUND(C2,2)<=0\""))))))
+  (testing "arrays are valid Excel but not supported: valid, not compatible"
+    (let [r #(core/classify (assoc entries "Accounts.csv" (string/replace accounts-csv "psosf:=C2<=0" %)))]
+      (doseq [f ["\"psosf:=SUM({1,2;3,4})<=0\"" "psosf:=SUM(C2#)<=0"]]
+        (is (= :valid (:level (r f))) f)
+        (is (= [:array-not-supported] (map :code (:compatibility-errors (r f)))) f))))
   (testing "a bounded vertical range is a warning"
     (let [r (core/classify (assoc entries "Accounts.csv" (string/replace accounts-csv "psosf:=C2<=0" "psosf:=SUM(C2:C10)<=0")) {:allowed-functions allow})]
       (is (= :compatible (:level r)))

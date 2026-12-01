@@ -388,6 +388,12 @@
   [ast]
   (set (keep #(when (contains? #{:ref :name} (:type %)) (:sheet %)) (nodes ast))))
 
+(defn array-constructs
+  "Array constants ({1,2;3,4}) and spill references (A1#): valid Excel, but
+   Pebble Stream doesn't support arrays."
+  [ast]
+  (filter #(contains? #{:array :spill} (:type %)) (nodes ast)))
+
 (defn bounded-vertical-ranges
   "Ranges between two cells on different rows, such as B2:B100. A Pebble
    Stream worksheet's row count is decided when it runs, so such a range

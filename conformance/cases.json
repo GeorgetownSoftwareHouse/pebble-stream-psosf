@@ -6,6 +6,7 @@
     "function-not-supported",
     "formula-syntax-error",
     "wrong-argument-count",
+    "array-not-supported",
     "bounded-range-warning",
     "compatible-allowed-function",
     "function-not-allowed",
