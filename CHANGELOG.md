@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **The PSOSF agent skill** (`skills/psosf/`): teaches AI agents to create, check, fix, review and diff PSOSF archives, with a Node.js tool built on these libraries and a worked example.
+- The skill's `pack` writes archives in canonical form, so the same spreadsheet always produces the same bytes, as signatures and round trips through Excel require.
 - `bb check` prints a report for people by default, with `--json` for scripts and agents; `formatReport` in JavaScript.
 - A header argument that differs from a header only in letter case or spacing now gets a "Did you mean" fix, and suggestions are the same on every platform.
 - Diff details say "1 row" rather than "1 rows".

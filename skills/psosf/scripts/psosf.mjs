@@ -128,10 +128,18 @@ async function check(args) {
 async function pack([folder, out]) {
   if (!folder || !out) usage("pack needs a folder and an output file");
   const core = await load("@pebblestream/psosf");
-  const entries = readFolder(folder);
+  let entries = readFolder(folder);
   const result = core.classify(entries);
+  // A readable archive is rewritten in canonical form (quoting only where CSV requires it,
+  // sorted manifest keys), so the same spreadsheet always produces the same bytes, which
+  // signatures and round trips through Excel depend on. An unreadable one is zipped as is.
+  let canonical = false;
+  if (result.level !== "invalid") {
+    entries = core.write(core.read(entries).archive);
+    canonical = true;
+  }
   fs.writeFileSync(out, core.zip(entries));
-  console.log(`Wrote ${out}: ${Object.keys(entries).length} files, ${levelText(result.level)}.`);
+  console.log(`Wrote ${out}: ${Object.keys(entries).length} files, ${levelText(result.level)}${canonical ? ", in canonical form" : ""}.`);
   if (result.level === "invalid") console.log(`Run: node psosf.mjs check ${out}`);
 }
 
