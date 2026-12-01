@@ -21,14 +21,14 @@ Licensed under the [Apache License 2.0](LICENSE). Source: [github.com/Georgetown
 
 | Language | Package |
 |---|---|
-| Clojure | `com.pebblestream/psosf {:mvn/version "0.1.0"}` in `deps.edn` (Maven Central and Clojars) |
-| Java | `com.pebblestream:psosf:0.1.0` from Maven Central, with Maven or Gradle and no extra repository |
+| Clojure | `com.pebblestream/psosf {:mvn/version "0.1.1"}` in `deps.edn` (Maven Central and Clojars) |
+| Java | `com.pebblestream:psosf:0.1.1` from Maven Central, with Maven or Gradle and no extra repository |
 | C# and .NET | `dotnet add package PebbleStream.Psosf` from NuGet |
 | JavaScript and TypeScript | `npm install @pebblestream/psosf` |
 | Python | `pip install pebblestream-psosf`, or a wheel from the [latest release](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/releases) |
 | C | `libpsosf` for your platform from the [latest release](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/releases) |
 
-Every release also attaches all of these files to its GitHub Release, with a `SHA256SUMS` file to verify them. Clojure users can depend on the repository directly too, with `{:git/tag "v0.1.0" :git/sha "..."}`.
+Every release also attaches all of these files to its GitHub Release, with a `SHA256SUMS` file to verify them. Clojure users can depend on the repository directly too, with `{:git/tag "v0.1.1" :git/sha "..."}`.
 
 ## What it does
 
@@ -156,12 +156,12 @@ The library is on Maven Central, so Maven and Gradle find it with no extra repos
 <dependency>
   <groupId>com.pebblestream</groupId>
   <artifactId>psosf</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
 </dependency>
 ```
 
 ```groovy
-implementation "com.pebblestream:psosf:0.1.0"
+implementation "com.pebblestream:psosf:0.1.1"
 ```
 
 The jar includes a Java class, `com.pebblestream.psosf.Psosf`, covering everything: classifying, reading and writing, signing (in one step or two), verifying, generating keys, diffing, summarizing and patching. Entries go in as a `Map<String, String>`, results come back as ordinary `Map<String, Object>` and `List<Object>` values, failures throw `Psosf.PsosfException`, and Java code never handles Clojure types:

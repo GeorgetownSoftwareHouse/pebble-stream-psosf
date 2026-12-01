@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0 (2026-11-29)
+## 0.1.1 (2026-12-01)
 
-The first release of the official libraries for the Pebble Stream Open Spreadsheet Format (PSOSF).
+The first release of the official libraries for the Pebble Stream Open Spreadsheet Format (PSOSF). Version 0.1.0 was never completed: its publishing stopped part-way, and registries never accept a version twice, so the first complete release is 0.1.1. Use 0.1.1 or later.
 
 ### Reading, writing and classifying
 

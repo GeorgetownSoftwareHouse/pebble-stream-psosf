@@ -88,15 +88,41 @@ jobs:
           # The release notes: this version's CHANGELOG entry, without its heading.
           awk -v v="$v" '$0 ~ "^## " v " " {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
           ls -l release
+      - name: "Preflight: every file is complete and valid"
+        run: python3 .github/scripts/preflight.py "$(tr -d '[:space:]' < VERSION)" release
+      - name: "Preflight: the version is new on every registry"
+        # A re-run of this release (attempt 2 or later) builds the same commit, so the
+        # registries that succeeded before are allowed to have it; the publish steps skip them.
+        if: github.run_attempt == 1
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+        run: |
+          v="$(tr -d '[:space:]' < VERSION)"
+          status=0
+          for check in "clojars psosf" "clojars psosf-directives" "central psosf" "central psosf-directives" \
+                       "npm psosf" "npm psosf-directives" "nuget PebbleStream.Psosf"; do
+            bash .github/scripts/published.sh $check "$v"
+            case $? in
+              0) echo "::error::$check $v is already published. Versions can't be reused: release a new version."; status=1 ;;
+              1) echo "$check $v: not yet published" ;;
+              *) echo "::error::Couldn't check $check $v; re-run when the registry responds."; status=1 ;;
+            esac
+          done
+          exit $status
       - name: Publish the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="$(tr -d '[:space:]' < VERSION)"
-          gh release create "$GITHUB_REF_NAME" release/* \
-            --title "PSOSF $v" \
-            --notes-file notes.md \
-            --verify-tag
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "The GitHub Release $GITHUB_REF_NAME exists from an earlier attempt; keeping it."
+          else
+            gh release create "$GITHUB_REF_NAME" release/* \
+              --title "PSOSF $v" \
+              --notes-file notes.md \
+              --verify-tag
+          fi
 
   publish:
     needs: release
@@ -138,8 +164,19 @@ jobs:
           # on central.sonatype.com before it goes public; unset, releases publish automatically.
           CENTRAL_PUBLISHING: ${{ vars.CENTRAL_PUBLISHING || 'AUTOMATIC' }}
         run: |
+          v="$(tr -d '[:space:]' < VERSION)"
+          if bash .github/scripts/published.sh central psosf "$v" && bash .github/scripts/published.sh central psosf-directives "$v"; then
+            echo "$v is already on Maven Central; skipping."
+            echo "result=already" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           clojure -T:build central-bundle
           bash .github/scripts/publish-maven-central.sh
+          if [ "$CENTRAL_PUBLISHING" = "USER_MANAGED" ]; then
+            echo "result=review" >> "$GITHUB_OUTPUT"
+          else
+            echo "result=published" >> "$GITHUB_OUTPUT"
+          fi
       - name: Publish to Clojars
         id: clojars
         continue-on-error: true   # one registry failing must not stop the others
@@ -147,7 +184,16 @@ jobs:
         env:
           CLOJARS_USERNAME: ${{ secrets.CLOJARS_USERNAME }}
           CLOJARS_PASSWORD: ${{ secrets.CLOJARS_PASSWORD }}
-        run: clojure -T:build deploy
+        run: |
+          v="$(tr -d '[:space:]' < VERSION)"
+          if bash .github/scripts/published.sh clojars psosf "$v" && bash .github/scripts/published.sh clojars psosf-directives "$v"; then
+            echo "$v is already on Clojars; skipping."
+            echo "result=already" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # deploy skips, one by one, any library Clojars already has
+          clojure -T:build deploy
+          echo "result=published" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v5
         if: env.HAS_NPM == 'true'
         with:
@@ -163,9 +209,18 @@ jobs:
         run: |
           # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
           npm install -g npm@11
+          v="$(tr -d '[:space:]' < VERSION)"
+          result=already
           for package in dist/npm/*.tgz; do
-            npm publish "$package" --access public --provenance
+            name="$(tar -xOzf "$package" package/package.json | python3 -c 'import json, sys; print(json.load(sys.stdin)["name"].split("/")[1])')"
+            if bash .github/scripts/published.sh npm "$name" "$v"; then
+              echo "@pebblestream/$name $v is already on npm; skipping."
+            else
+              npm publish "$package" --access public --provenance
+              result=published
+            fi
           done
+          echo "result=$result" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v5
         if: env.HAS_NUGET == 'true'
         with:
@@ -188,17 +243,34 @@ jobs:
         if: env.HAS_NUGET == 'true'
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
-        run: dotnet nuget push "dist/nuget/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+        run: |
+          v="$(tr -d '[:space:]' < VERSION)"
+          if bash .github/scripts/published.sh nuget PebbleStream.Psosf "$v"; then
+            echo "PebbleStream.Psosf $v is already on NuGet; skipping."
+            echo "result=already" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # --skip-duplicate: NuGet takes a few minutes to show a new version, so a quick re-run may not see it
+          dotnet nuget push "dist/nuget/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          echo "result=published" >> "$GITHUB_OUTPUT"
       - name: Summary
         if: always()
         run: |
-          outcome() { case "$1" in success) echo "published" ;; failure) echo "**FAILED** (see the step's log)" ;; *) echo "skipped" ;; esac; }
+          outcome() {
+            case "$1/$2" in
+              success/already) echo "already published; skipped" ;;
+              success/review)  echo "uploaded; **awaiting your review** at central.sonatype.com → Publishing → Deployments" ;;
+              success/*)       echo "published" ;;
+              failure/*)       echo "**FAILED**: fix the cause and re-run this release; registries that succeeded are skipped" ;;
+              *)               echo "not configured" ;;
+            esac
+          }
           {
             echo "### Registries"
-            echo "- Maven Central: $(outcome '${{ steps.central.outcome }}')"
-            echo "- Clojars: $(outcome '${{ steps.clojars.outcome }}')"
-            echo "- npm: $(outcome '${{ steps.npm.outcome }}')"
-            echo "- NuGet: $(outcome '${{ steps.nuget.outcome }}')"
+            echo "- Maven Central: $(outcome '${{ steps.central.outcome }}' '${{ steps.central.outputs.result }}')"
+            echo "- Clojars: $(outcome '${{ steps.clojars.outcome }}' '${{ steps.clojars.outputs.result }}')"
+            echo "- npm: $(outcome '${{ steps.npm.outcome }}' '${{ steps.npm.outputs.result }}')"
+            echo "- NuGet: $(outcome '${{ steps.nuget.outcome }}' '${{ steps.nuget.outputs.result }}')"
             echo "- PyPI: not yet (Linux wheels must first be built in a manylinux container)"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Fail if any registry failed

@@ -17,7 +17,13 @@ A release is made by pushing a version tag. The [release workflow](.github/workf
 
 5. Watch **Actions → Release**. When it finishes, the release appears under **Releases**.
 
-If the release workflow fails, fix the cause, delete the tag (`git push --delete origin v0.1.0` and `git tag -d v0.1.0`), and tag again.
+## When a release fails
+
+Registries never accept a version twice, so what to do depends on where the release stopped.
+
+- **Before publishing.** The release workflow checks every file and confirms that the version is new on every registry ("preflight") before it publishes anything. If preflight fails, nothing has been published: fix the cause, delete the GitHub Release and tag (`gh release delete vX.Y.Z --yes --cleanup-tag` and `git tag -d vX.Y.Z`), and tag the same version again.
+- **While publishing, for a passing reason** (an expired token, a network error, a registry outage). Each registry publishes independently, and the run's summary shows which failed. Fix the cause and **re-run the release workflow** (**Re-run failed jobs**). A re-run builds the same commit, skips every registry that already has the version, and completes the rest, so every registry ends up with the same code.
+- **While publishing, because of a bug in the release itself.** Fix it and release the next version everywhere, with a changelog entry saying why. Never publish different code under a version that is already public anywhere.
 
 ## What a release contains
 

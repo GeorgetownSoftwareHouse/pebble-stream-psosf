@@ -1,6 +1,6 @@
 {
   "name": "@pebblestream/psosf-directives",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Check PSOSF spreadsheets against the PebbleScript worksheet rules, and parse PebbleScript directives.",
   "license": "Apache-2.0",
   "repository": {

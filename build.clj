@@ -116,18 +116,31 @@
     (let [{:keys [lib class-dir basis jar-file]} (build-jar a)]
       (b/install {:lib lib :version version :basis basis :class-dir class-dir :jar-file jar-file}))))
 
+(defn- on-clojars?
+  "True when Clojars already has this release of lib."
+  [lib]
+  (let [n (name lib)
+        url (format "https://repo.clojars.org/%s/%s/%s/%s-%s.pom"
+                    (string/replace (namespace lib) "." "/") n version n version)
+        conn (doto ^java.net.HttpURLConnection (.openConnection (java.net.URL. url))
+               (.setRequestMethod "HEAD"))]
+    (= 200 (.getResponseCode conn))))
+
 (defn deploy
   "Builds both jars and deploys them to Clojars, the core library first since
-   the directive library depends on it. Needs CLOJARS_USERNAME and
-   CLOJARS_PASSWORD (a Clojars deploy token) in the environment."
+   the directive library depends on it. A library Clojars already has at this
+   version is skipped, so a release that failed part-way can be re-run. Needs
+   CLOJARS_USERNAME and CLOJARS_PASSWORD (a Clojars deploy token)."
   [_]
   (clean nil)
   (doseq [a [(:core artifacts) (:directives artifacts)]]
-    (let [{:keys [lib class-dir jar-file]} (build-jar a)]
-      ((requiring-resolve 'deps-deploy.deps-deploy/deploy)
-       {:installer :remote
-        :artifact  jar-file
-        :pom-file  (format "%s/META-INF/maven/%s/%s/pom.xml" class-dir (namespace lib) (name lib))}))))
+    (if (on-clojars? (:lib a))
+      (println (str (:lib a) " " version " is already on Clojars; skipping."))
+      (let [{:keys [lib class-dir jar-file]} (build-jar a)]
+        ((requiring-resolve 'deps-deploy.deps-deploy/deploy)
+         {:installer :remote
+          :artifact  jar-file
+          :pom-file  (format "%s/META-INF/maven/%s/%s/pom.xml" class-dir (namespace lib) (name lib))})))))
 
 (defn central-bundle
   "Lays out both libraries for Maven Central in target/central/, in Maven's
