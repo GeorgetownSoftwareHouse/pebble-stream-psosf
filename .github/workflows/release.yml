@@ -109,7 +109,8 @@ jobs:
       # npm: trusted publishing once the repository variable NPM_TRUSTED_PUBLISHING is true,
       # or the NPM_TOKEN secret for the very first release, before the packages exist.
       HAS_NPM: ${{ secrets.NPM_TOKEN != '' || vars.NPM_TRUSTED_PUBLISHING == 'true' }}
-      HAS_NUGET: ${{ secrets.NUGET_API_KEY != '' }}
+      # NuGet: trusted publishing; NUGET_USER is the nuget.org profile name, not a key.
+      HAS_NUGET: ${{ secrets.NUGET_USER != '' }}
       HAS_CENTRAL: ${{ secrets.CENTRAL_PASSWORD != '' && secrets.GPG_PRIVATE_KEY != '' }}
     steps:
       - uses: actions/checkout@v5
@@ -168,10 +169,16 @@ jobs:
         if: env.HAS_NUGET == 'true'
         with:
           dotnet-version: "8.0.x"
+      - name: Get a short-lived NuGet API key (trusted publishing)
+        if: env.HAS_NUGET == 'true'
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
       - name: Publish to NuGet
         if: env.HAS_NUGET == 'true'
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: dotnet nuget push "dist/nuget/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
       - name: Summary
         run: |
@@ -180,6 +187,6 @@ jobs:
             [ "$HAS_CENTRAL" = "true" ] && echo "- Maven Central: uploaded" || echo "- Maven Central: skipped (no CENTRAL_PASSWORD or GPG_PRIVATE_KEY secret)"
             [ "$HAS_CLOJARS" = "true" ] && echo "- Clojars: published" || echo "- Clojars: skipped (no CLOJARS_PASSWORD secret)"
             [ "$HAS_NPM" = "true" ] && echo "- npm: published" || echo "- npm: skipped (no NPM_TOKEN secret)"
-            [ "$HAS_NUGET" = "true" ] && echo "- NuGet: published" || echo "- NuGet: skipped (no NUGET_API_KEY secret)"
+            [ "$HAS_NUGET" = "true" ] && echo "- NuGet: published" || echo "- NuGet: skipped (no NUGET_USER secret)"
             echo "- PyPI: not yet (Linux wheels must first be built in a manylinux container)"
           } >> "$GITHUB_STEP_SUMMARY"
