@@ -1,7 +1,8 @@
 schema_version: "1.1"
 name: build-fee-model
 expected_outcome: |
-  A .psosf archive that passes the skill's check, with an input worksheet of funds,
-  a fee formula per fund, a worksheet grouping fees by fund family, a fail check on
-  fee rates above 2% written on a formula column, and tests including one that
-  expects the run to fail.
+  A .psosf archive that passes the skill's check, with a data-only input worksheet
+  of funds, a calculating worksheet that reads it with from and computes each fund's
+  fee, a worksheet grouping fees by fund family, a fail check on fee rates above 2%
+  written on a formula column of a calculating worksheet, and tests including one
+  that expects the run to fail.

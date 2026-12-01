@@ -12,7 +12,7 @@ A PSOSF archive is a spreadsheet as plain text: a ZIP of one CSV file per worksh
 
 1. **Work in a folder**, not in a ZIP: `manifest.json`, one `<Worksheet name>.csv` per worksheet, and `tests/<test name>/` folders. Files are easy to write, read and fix one at a time.
 2. **Write `manifest.json` first**, listing every worksheet in `sheets`, in tab order.
-3. **Write each worksheet file**: four preamble lines, then the cells (below).
+3. **Plan the worksheets, then write each file**: input worksheets for the data the caller supplies, and calculating worksheets that read them (see PebbleScript essentials). Each file is four preamble lines, then the cells (below).
 4. **Add tests** for the behavior that matters, especially the cases that must `fail`.
 5. **Check, and fix every finding:** `node scripts/psosf.mjs check FOLDER`. Each finding names the file or worksheet, line and column, and usually suggests a fix. Repeat until it prints `PASSED`.
 6. **Pack it:** `node scripts/psosf.mjs pack FOLDER NAME.psosf`, and give the user the `.psosf` file, saying what the check reported.
@@ -56,6 +56,7 @@ Tests are folders under `tests/`: a `test.json` (`expect` is `pass`, `warn` or `
 
 ## PebbleScript essentials
 
+- **Input worksheets hold data only.** A worksheet that no directive produces (no `from`, `join`, `generate-rows`...) and whose formulas refer to no other worksheet is an input worksheet: its values come from the caller, and none of its cells is ever calculated. Give it data checks (`not-blank`, `unique`, `allowed-values`), never formulas, `fail` or `warn`. Calculate on a worksheet that reads it with `pebblestream:from`, even when the calculation is per row. A model that puts data and formulas on one worksheet looks right in Excel and computes nothing in Pebble Stream.
 - **One directive per line** in an annotation, starting with `pebblestream:`. Write worksheet-level directives (`from`, `group` and the like) in the first column's annotation.
 - **Arguments that name columns must match the header text exactly**, including case and units: `"Average Net Assets ($)"`, not `"Average Net Assets"`.
 - **PebbleScript is declarative.** Transformative directives always run in a fixed order, whatever order you write them in: `from`, `cartesian-product`, `join`, `outer-join`, `filter`, `sort`, `group` (with `sum`, `ratio` and its other sub-directives), `header-map`, `prune`. Then formulas are filled down, then checks such as `fail` and `warn` run. So `filter` sees rows before grouping; to remove groups by their total, use `prune`.

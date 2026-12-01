@@ -122,16 +122,23 @@
     (let [out (with-out-str (is (= 1 (cli/run [(str tmp) "--json" "--allow" "SUM"]))))]
       (is (string/includes? out "blank-in-allowed-values")))))
 
+(defn- example-entries
+  "The skill's worked example: an input worksheet and a worksheet calculating
+   from it, which passes every check."
+  []
+  (into {} (for [f ["manifest.json" "Accounts.csv" "Account Totals.csv"]]
+             [f (slurp (str "skills/psosf/assets/example/" f))])))
+
 (deftest the-report-for-people
-  (let [e (get-in (json/read-str (slurp "conformance/cases/compatible-basic/case.json")) ["input" "entries"])
+  (let [e (example-entries)
         good (check/report-text (check/check-entries e {}) "ledger.psosf")
-        bad (check/report-text (check/check-entries (update e "Accounts.csv" #(.replace ^String % "psosf:=C2<0" "psosf:=ISFORMULA(C2)")) {}) "broken.psosf")]
+        bad (check/report-text (check/check-entries (update e "Account Totals.csv" #(.replace ^String % "psosf:=B2<0" "psosf:=ISFORMULA(B2)")) {}) "broken.psosf")]
     (is (= "ledger.psosf: PASSED (Pebble Stream compatible)\nNo problems found." good))
     (is (.startsWith ^String bad "broken.psosf: FAILED (valid PSOSF, not Pebble Stream compatible)"))
-    (is (.contains ^String bad "Accounts.csv, line 5, column \"negative\": ISFORMULA is not a supported function."))))
+    (is (.contains ^String bad "Account Totals.csv, line 5, column \"total is negative\": ISFORMULA is not a supported function."))))
 
 (deftest the-command-line-prints-text-by-default
-  (let [e (get-in (json/read-str (slurp "conformance/cases/compatible-basic/case.json")) ["input" "entries"])
+  (let [e (example-entries)
         tmp (java.io.File/createTempFile "check" ".psosf")]
     (try
       (psosf.archive/write-zip (str tmp) e)
@@ -147,4 +154,21 @@
         f (first (get r "errors"))]
     (is (= "unknown-header" (get f "code")))
     (is (= "Did you mean \"type\"?" (get f "fix")))))
+
+(deftest an-input-worksheet-holds-data-only
+  (testing "data and calculation on one worksheet: the formulas and the fail check never run"
+    (let [e {"manifest.json" (str "{\"format\":\"psosf\",\"format-version\":\"1.1\",\"name\":\"Fees\",\"sheets\":[\"Funds\"]}")
+             "Funds.csv" (str ",,\"pebblestream:fail\"\ntext,number,boolean\n,,\nFund ID,Rate,Rate above 2%\n"
+                              "F1,0.01,psosf:=B2>0.02\n")}
+          errs (get (check/check-entries e {}) "errors")]
+      (is (= #{"input-worksheet-formula" "input-worksheet-check"} (set (map #(get % "code") errs))))
+      (is (every? #(= "Funds" (get % "sheet")) errs))))
+  (testing "an input worksheet with data checks only, read by a calculating worksheet, passes"
+    (is (true? (get (check/check-entries (example-entries) {}) "passed"))))
+  (testing "a worksheet whose formulas refer to another worksheet is calculated, so it may have formulas"
+    (let [e (assoc (example-entries)
+                   "Summary.csv" ",\nnumber,number\n,\nTotal,Count\npsosf:=SUM(Accounts!C:C),psosf:=COUNT(Accounts!C:C)\n"
+                   "manifest.json" (string/replace (get (example-entries) "manifest.json") "\"Account Totals\"" "\"Account Totals\",\n    \"Summary\""))]
+      (is (not-any? #(#{"input-worksheet-formula" "input-worksheet-check"} (get % "code"))
+                    (get (check/check-entries e {"allowed-functions" ["SUM" "COUNT"]}) "errors"))))))
 

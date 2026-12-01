@@ -1520,6 +1520,40 @@
          (str "pebblestream:" (clojure.core/name (:directive d)) " is deprecated.")
          (when-let [r (deprecated-replacement d)] (str "Replace it with " r ".")))))
 
+(defn input-worksheet?
+  "True when nothing on a worksheet is ever calculated: no directive produces
+   its rows (no transformative, generative or data directive) and no formula
+   refers to another worksheet. Its values come from the caller, or it is a
+   reference table. Ignored and do-not-compile worksheets aren't compiled at
+   all, so they are not input worksheets."
+  [sheet]
+  (let [types (set (map #(get-in all-directives [(:directive %) :directive-type]) (:directives sheet)))
+        kinds (set (map :directive (:directives sheet)))]
+    (and (not (some types [:transformative :generative :data]))
+         (not (some kinds [:ignore :do-not-compile]))
+         (empty? (dependencies sheet)))))
+
+(defn- input-worksheet-errors
+  "An input worksheet holds data only. None of its cells is calculated, so a
+   formula on it never runs, and fail or warn, which test formula cells,
+   never check anything. Data checks (not-blank, unique, allowed-values)
+   belong there."
+  [sheets]
+  (for [sheet sheets
+        :when (input-worksheet? sheet)
+        :let [n (:name sheet)
+              fix (str "Keep \"" n "\" for data, and do the calculation on a worksheet that reads it with pebblestream:from(\"" n "\").")]
+        e (concat
+           (for [h (:headers sheet) :when (contains? (:formulas sheet) h)]
+             (err :input-worksheet-formula n h
+                  (str "\"" n "\" is an input worksheet, so its cells are never calculated: the formulas in column \"" h "\" would never run.")
+                  fix))
+           (for [d (:directives sheet) :when (#{:fail :warn} (:directive d))]
+             (err :input-worksheet-check n (:column d)
+                  (str "pebblestream:" (name (:directive d)) " on the input worksheet \"" n "\" can never run, since none of its cells is calculated.")
+                  (str "Put the check on a formula column of a worksheet that reads \"" n "\" with pebblestream:from(\"" n "\")."))))]
+    e))
+
 (defn spreadsheet-errors
   "Every worksheet-rule error and warning in a spreadsheet:
    {:errors [...] :warnings [...]}."
@@ -1535,5 +1569,6 @@
                      (cycle-errors sheets)
                      (reference-errors sheets)
                      (ignore-errors sheets)
+                     (input-worksheet-errors sheets)
                      (mapcat allowed-values-errors sheets)))
      :warnings (vec (mapcat deprecation-warnings sheets))}))
