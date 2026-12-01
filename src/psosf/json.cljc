@@ -85,7 +85,9 @@
   (let [m (re-find #"^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?" (subs s i))]
     (when-not m (fail "Bad number" i))
     (let [text (first m)
-          n    (if (or (nth m 2) (nth m 3))
+          ;; An optional group that didn't match is nil on the JVM and in
+          ;; JavaScript but "" on .NET, so test for a non-empty match.
+          n    (if (or (seq (nth m 2)) (seq (nth m 3)))
                  (let [d #?(:clj (Double/parseDouble text) :cljr (Double/Parse text System.Globalization.CultureInfo/InvariantCulture) :cljs (js/parseFloat text))]
                    (if (finite? d) d (fail "Number out of range" i)))
                  ;; More than 16 digits can't be within range; checking the

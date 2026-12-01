@@ -100,8 +100,10 @@
                       part
                       (string/replace part reference-re
                                       (fn [[_ prefix col-abs col row-abs row]]
-                                        (f {:prefix  prefix
-                                            :target  (if prefix (unquote-sheet prefix) sheet-name)
+                                        ;; An optional group that didn't match is nil on the JVM and
+                                        ;; in JavaScript but "" on .NET: treat both as absent.
+                                        (f {:prefix  (when (seq prefix) prefix)
+                                            :target  (if (seq prefix) (unquote-sheet prefix) sheet-name)
                                             :col-abs (boolean (seq col-abs))
                                             :col     col
                                             :row-abs (boolean (seq row-abs))
