@@ -6,7 +6,7 @@
 | [![Native library and Python](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/native.yml/badge.svg?branch=main)](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/native.yml) | The native library (`libpsosf`) built for Linux, macOS and Windows on x64 and ARM, a C smoke test, and the Python package's tests against each build. |
 | [![.NET](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/dotnet.yml/badge.svg?branch=main)](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/dotnet.yml) | The .NET library on ClojureCLR, on Linux, macOS and Windows: the conformance and signature cases, signing, diffs and patches, and the NuGet package. |
 | [![Conformance](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/GeorgetownSoftwareHouse/pebble-stream-psosf/badges/conformance.json&label=conformance)](conformance/README.md) | How many language-neutral conformance and signature cases the latest build on `main` passed. Every language binding must pass the same cases. |
-| [![Nightly fuzzing](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/fuzz.yml/badge.svg?event=schedule)](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/fuzz.yml) | The latest nightly fuzzing run: generated and corrupted input against every reader, on the JVM and in JavaScript, plus 30 minutes of coverage-guided fuzzing. |
+| [![Nightly fuzzing](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/fuzz.yml/badge.svg?event=schedule)](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/fuzz.yml) | The latest nightly fuzzing run: generated and corrupted input against every reader, on the JVM and in JavaScript; 30 minutes of coverage-guided fuzzing; and differential fuzzing, where .NET and the native library must agree with the JVM on 5,000 inputs. |
 | [![Fuzzing](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/GeorgetownSoftwareHouse/pebble-stream-psosf/badges/fuzz.json&label=fuzzing)](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/actions/workflows/fuzz.yml) | How many generated inputs the latest nightly fuzzing run checked without a failure. |
 
 Read, write, validate, sign and verify [Pebble Stream Open Spreadsheet Format](https://docs.pebblestream.com/docs/pebble-stream-open-spreadsheet-format) (PSOSF) archives from Clojure, Java, JavaScript, Python and C, and check the PebbleScript directives inside them.
@@ -164,15 +164,25 @@ The library is on Maven Central, so Maven and Gradle find it with no extra repos
 implementation "com.pebblestream:psosf:0.1.0"
 ```
 
-The jar includes a small Java class, `com.pebblestream.psosf.Psosf`, so Java code never handles Clojure types. Every method returns JSON text:
+The jar includes a Java class, `com.pebblestream.psosf.Psosf`, covering everything: classifying, reading and writing, signing (in one step or two), verifying, generating keys, diffing, summarizing and patching. Entries go in as a `Map<String, String>`, results come back as ordinary `Map<String, Object>` and `List<Object>` values, failures throw `Psosf.PsosfException`, and Java code never handles Clojure types:
 
 ```java
 import com.pebblestream.psosf.Psosf;
-import java.util.List;
+import java.util.Map;
 
-String result = Psosf.classifyFile("account-balances.psosf", List.of("SUM", "IF"));
-// {"compatibility-errors":[],"archive":{...},"errors":[],"level":"compatible","warnings":[]}
+Map<String, Object> result = Psosf.classifyFile("ledger.psosf");
+String level = (String) result.get("level");                 // invalid, valid or compatible
+
+Map<String, String> entries = Psosf.readFile("ledger.psosf").entries();
+Map<String, String> keys = Psosf.generateKey();
+Psosf.SigningDetails who = new Psosf.SigningDetails("acme/agents/ledger-bot/2026-11", "author", "agent", "ledger-bot");
+Map<String, String> signed = Psosf.sign(entries, keys.get("private-key"), who);
+
+Map<String, Object> changes = Psosf.diffFiles("before.psosf", "after.psosf");
+System.out.println(Psosf.summarize(changes).get("details"));  // what changed, to what, and where
 ```
+
+The `...Json` methods (`classifyJson`, `diffJson` and the rest) take and return JSON text instead, for callers already working in JSON. The Javadoc is published with the jar on Maven Central.
 
 ## Signatures
 
@@ -279,7 +289,7 @@ The same functions are in every language: `diff`, `diffZip`, `summarize` and `pa
 
 The **Nightly fuzzing** badge at the top of this page shows the result of the latest nightly run, and the **Fuzzing** badge how many generated inputs it checked; each run's page breaks the total down. The **Conformance** badge counts the conformance and signature cases the latest build on `main` passed. Both count badges are published by the workflows to the `badges` branch and rendered by [shields.io](https://shields.io).
 
-The readers are fuzzed with property tests (`test/psosf/fuzz_test.cljc`) that run on the JVM and in JavaScript: writing then reading returns the original for CSV, fields and JSON; no field the writer emits begins with a trigger character; malformed and mutated input, including corrupted ZIP bytes, is rejected with an error and never crashes, hangs or exhausts the stack; and a mutated archive that passes classification writes back to one that classifies the same way. Every test run includes a brief pass. A nightly job runs 200,000 cases per property on the JVM, 50,000 in JavaScript, and 30 minutes of coverage-guided fuzzing with [Jazzer](https://github.com/CodeIntelligenceTesting/jazzer). Any failing input becomes a conformance case once fixed. The first run found a stack overflow on deeply nested JSON, now refused beyond 256 levels.
+The readers are fuzzed with property tests (`test/psosf/fuzz_test.cljc`) that run on the JVM and in JavaScript: writing then reading returns the original for CSV, fields and JSON; no field the writer emits begins with a trigger character; malformed and mutated input, including corrupted ZIP bytes, is rejected with an error and never crashes, hangs or exhausts the stack; and a mutated archive that passes classification writes back to one that classifies the same way. Every test run includes a brief pass. A nightly job runs 200,000 cases per property on the JVM, 50,000 in JavaScript, and 30 minutes of coverage-guided fuzzing with [Jazzer](https://github.com/CodeIntelligenceTesting/jazzer), replaying every past failure in `fuzz/corpus/` first. It also fuzzes differentially: the JVM classifies 5,000 generated and mutated archives, corrupted ZIP files and the corpus, and .NET and the native library (behind Python and C) must agree on every one, level and finding alike. .NET has its own ZIP reader, number parsing and regular-expression engine, so this is where platforms would diverge. Any failing input becomes a conformance case once fixed. The first run found a stack overflow on deeply nested JSON, now refused beyond 256 levels.
 
 ## C# and .NET
 

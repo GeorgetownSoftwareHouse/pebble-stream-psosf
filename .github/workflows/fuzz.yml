@@ -68,8 +68,51 @@ jobs:
           name: fuzz-findings
           path: target/fuzz-findings/
 
+  differential:
+    # The JVM classifies generated inputs; .NET and the native library (behind
+    # Python and C) must agree exactly. Any difference is a bug on that platform.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: "21"
+          distribution: graalvm-community
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: DeLaGuardo/setup-clojure@13.0
+        with:
+          cli: latest
+          bb: latest
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "8.0.x"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Generate inputs and the JVM's results
+        run: clojure -M:differential target/differential.json 5000
+      - name: .NET agrees with the JVM
+        run: |
+          PSOSF_DIFFERENTIAL="$PWD/target/differential.json" \
+            dotnet test dotnet/tests/PebbleStream.Psosf.Tests -c Release --filter DotNetAgreesWithTheJvm \
+            --logger "console;verbosity=normal"
+      - name: Build libpsosf
+        run: bash native/build.sh
+      - name: The native library agrees with the JVM
+        run: |
+          pip install pytest
+          cd python
+          PSOSF_LIBRARY="$PWD/../target/native/libpsosf.so" PSOSF_DIFFERENTIAL="$PWD/../target/differential.json" \
+            PYTHONPATH=src pytest -q -s tests/test_differential.py
+          echo "- Differential: .NET and the native library agree with the JVM on $(python3 -c "import json; print(len(json.load(open('../target/differential.json'))['cases']))") inputs" >> "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: differential-cases
+          path: target/differential.json
+
   badge:
-    needs: [properties, jazzer]
+    needs: [properties, jazzer, differential]
     if: always()
     runs-on: ubuntu-latest
     permissions:
@@ -82,7 +125,8 @@ jobs:
         run: |
           properties=$(grep -c "(prop/for-all" test/psosf/fuzz_test.cljc)
           total=$(python3 -c "print(f'{$properties * (200000 + 50000):,}')")
-          if [ "${{ needs.properties.result }}" = "success" ] && [ "${{ needs.jazzer.result }}" = "success" ]; then
+          if [ "${{ needs.properties.result }}" = "success" ] && [ "${{ needs.jazzer.result }}" = "success" ] \
+             && [ "${{ needs.differential.result }}" = "success" ]; then
             bash .github/scripts/publish-badge.sh fuzz fuzzing "$total inputs passed" brightgreen
           else
             bash .github/scripts/publish-badge.sh fuzz fuzzing failing red

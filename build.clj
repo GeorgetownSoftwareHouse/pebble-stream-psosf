@@ -135,7 +135,7 @@
   [_]
   (clean nil)
   (doseq [{:keys [src-dirs java-dirs] :as a} [(:core artifacts) (:directives artifacts)]]
-    (let [{:keys [lib class-dir jar-file]} (build-jar a)
+    (let [{:keys [lib class-dir jar-file basis]} (build-jar a)
           n (name lib)
           dir (format "target/central/%s/%s/%s" (string/replace (namespace lib) "." "/") n version)
           base (str dir "/" n "-" version)
@@ -147,13 +147,19 @@
       ;; Sources: the Clojure and Java sources the jar was built from.
       (b/copy-dir {:src-dirs (concat src-dirs java-dirs) :target-dir sources-dir})
       (b/jar {:class-dir sources-dir :jar-file (str base "-sources.jar")})
-      ;; Javadoc: Central requires a javadoc jar. The library's API is Clojure
-      ;; and the JSON contract, so it holds a pointer to the documentation.
-      (b/write-file {:path (str javadoc-dir "/README.md")
-                     :string (str "# " n " " version "\n\n"
-                                  "Documentation: " scm-url "#readme\n\n"
-                                  "Java callers use com.pebblestream.psosf.Psosf, whose methods take and return JSON; "
-                                  "its source is in the sources jar.\n")})
+      ;; Javadoc: Central requires a javadoc jar. The core library's is the
+      ;; Java class's API documentation; the directive library, which has no
+      ;; Java API, gets a pointer to the documentation.
+      (let [documented? (when (seq java-dirs)
+                          (zero? (:exit (b/process {:command-args ["javadoc" "-quiet" "-notimestamp" "-Xdoclint:none"
+                                                                   "-d" javadoc-dir
+                                                                   "-cp" (string/join java.io.File/pathSeparator (:classpath-roots basis))
+                                                                   "-sourcepath" (first java-dirs)
+                                                                   "com.pebblestream.psosf"]}))))]
+        (when-not documented?
+          (b/write-file {:path (str javadoc-dir "/README.md")
+                         :string (str "# " n " " version "\n\n"
+                                      "Documentation: " scm-url "#readme\n")})))
       (b/jar {:class-dir javadoc-dir :jar-file (str base "-javadoc.jar")})
       (println "Laid out" dir))))
 

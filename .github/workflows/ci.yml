@@ -26,6 +26,12 @@ jobs:
           bb: latest
       - run: npm ci || npm install
       - run: bb build
+      - name: The Java class, called from Java
+        run: |
+          CP="target/psosf-$(tr -d '[:space:]' < VERSION).jar:$(clojure -Spath)"
+          mkdir -p target/java-test
+          javac -Xlint:unchecked -cp "$CP" -d target/java-test test/java/PsosfJavaTest.java
+          java -cp "target/java-test:$CP" PsosfJavaTest
       - name: Fuzz the readers in ClojureScript (brief; the nightly job runs long)
         run: npm run test:fuzz
       - uses: actions/upload-artifact@v5

@@ -33,7 +33,7 @@ The first release of the official libraries for the Pebble Stream Open Spreadshe
 
 ### Languages and platforms
 
-- **Clojure and Java:** `com.pebblestream/psosf` and `com.pebblestream/psosf-directives`, with a Java entry point that returns JSON.
+- **Clojure and Java:** `com.pebblestream/psosf` and `com.pebblestream/psosf-directives`. The Java class `com.pebblestream.psosf.Psosf` covers every operation with ordinary Java collections in and out, and is tested from Java in CI.
 - **JavaScript and TypeScript:** `@pebblestream/psosf` and `@pebblestream/psosf-directives`, for Node and browsers, with TypeScript types.
 - **C:** `libpsosf`, a native shared library with a JSON interface, for Linux (x64, ARM64), macOS (x64, ARM64) and Windows (x64).
 - **Python:** `pebblestream-psosf`, on `libpsosf`.
@@ -44,5 +44,5 @@ The first release of the official libraries for the Pebble Stream Open Spreadshe
 ### Assurance
 
 - A language-neutral conformance suite of 45 cases and 9 signature cases, which every language passes, and a JSON Schema of the API contract.
-- Fuzzing on every build and nightly, on the JVM and in JavaScript, plus coverage-guided fuzzing of the JVM readers. Fuzzing found five bugs before release, all fixed: a stack overflow on deeply nested JSON, a regular expression built from a test's name, a directory entry that slipped past the checks, version 1.0 archives accepting tests and writing back without a name, and JSON integers too large to be read the same on every platform (now limited to ±(2⁵³ − 1)).
+- Fuzzing on every build and nightly, on the JVM and in JavaScript, plus coverage-guided fuzzing of the JVM readers and differential fuzzing, in which .NET and the native library must agree with the JVM on thousands of generated inputs. Fuzzing found five bugs before release, all fixed: a stack overflow on deeply nested JSON, a regular expression built from a test's name, a directory entry that slipped past the checks, version 1.0 archives accepting tests and writing back without a name, and JSON integers too large to be read the same on every platform (now limited to ±(2⁵³ − 1)).
 - Browser tests in Chromium, Firefox and WebKit, and native tests on all five platforms.

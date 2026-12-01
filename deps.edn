@@ -6,6 +6,10 @@
   :test  {:extra-paths ["test"]
           :extra-deps  {org.clojure/test.check {:mvn/version "1.1.1"}}
           :main-opts   ["-m" "runner"]}
+  ;; differential fuzzing: clojure -M:differential OUT.json [COUNT]
+  :differential {:extra-paths ["test"]
+                 :extra-deps  {org.clojure/test.check {:mvn/version "1.1.1"}}
+                 :main-opts   ["-m" "psosf.differential"]}
   ;; the Jazzer harness's classpath (see .github/workflows/fuzz.yml)
   :fuzz  {:extra-deps {com.code-intelligence/jazzer-api {:mvn/version "0.22.1"}}}
   ;; the GraalVM native-image API and build-time initialization of Clojure,

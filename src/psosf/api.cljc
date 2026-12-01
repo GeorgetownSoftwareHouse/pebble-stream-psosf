@@ -271,3 +271,38 @@
   "{\"archive\": {...}} -> {\"entries\": {...}}, as JSON text."
   [text]
   (json/write-compact {"entries" (write (get (json/read-str text) "archive"))}))
+
+;; ========================================================
+;; The bridge for the Java class, com.pebblestream.psosf.Psosf
+;; ========================================================
+
+#?(:clj
+   (do
+     (defn- from-java
+       "Java collections as JSON-shaped Clojure data: maps with string keys,
+        vectors, strings, numbers, booleans and nil."
+       [x]
+       (cond (instance? java.util.Map x) (into {} (for [[k v] x] [(str k) (from-java v)]))
+             (instance? java.util.Collection x) (mapv from-java x)
+             (and (some? x) (.isArray (class x))) (mapv from-java (seq x))
+             (instance? Integer x) (long x)
+             :else x))
+
+     (defn call-java
+       "For the Java class: calls the JSON function named f + \"-json\" with a
+        request built from Java collections. The result is Clojure maps and
+        vectors, which Java sees as java.util.Map and java.util.List."
+       [f request]
+       (if-let [v (ns-resolve 'psosf.api (symbol (str f "-json")))]
+         (json/read-str (v (json/write-compact (from-java request))))
+         (throw (ex-info (str "There is no PSOSF function \"" f "\".") {}))))
+
+     (defn parse-json-java
+       "JSON text as Java-compatible data, for the Java class's fromJson."
+       [text]
+       (json/read-str text))
+
+     (defn write-json-java
+       "Java collections as canonical JSON text, for the Java class's toJson."
+       [x]
+       (json/write-canonical (from-java x)))))
