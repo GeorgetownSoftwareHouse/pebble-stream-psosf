@@ -135,6 +135,10 @@
 ;; Hashing and Ed25519 (.NET): BouncyCastle, as .NET has no Ed25519
 ;; ========================================================
 
+;; ClojureCLR finds classes only in assemblies already loaded, so load
+;; BouncyCastle before the forms below name its classes.
+#?(:cljr (assembly-load "BouncyCastle.Cryptography"))
+
 #?(:cljr
    (do
      (defn- utf8 [^String s] (.GetBytes (System.Text.UTF8Encoding. false) s))

@@ -45,14 +45,18 @@ public sealed record Summary(string Text, string Details, IReadOnlyList<string> 
 /// </summary>
 public static class Psosf
 {
+    // Held so the assembly is demonstrably used; see the static constructor.
+    private static readonly System.Reflection.Assembly BouncyCastle;
+
     private static readonly IFn ClassifyFn, ClassifyFileFn, ReadFn, WriteFn, ReadFileFn, WriteFileFn,
         VerifyFn, SigningMessageFn, AttachSignatureFn, SignFn, GenerateKeyFn,
         DiffFn, DiffFilesFn, SummarizeFn, PatchFn;
 
     static Psosf()
     {
-        // ClojureCLR finds classes in loaded assemblies; load BouncyCastle before the sources need it.
-        _ = typeof(Org.BouncyCastle.Crypto.Signers.Ed25519Signer);
+        // ClojureCLR finds classes only in loaded assemblies, so load BouncyCastle by name before the
+        // sources need it. (A bare typeof would not do: in Release builds the JIT may drop it.)
+        BouncyCastle = System.Reflection.Assembly.Load("BouncyCastle.Cryptography");
 
         // The shared sources are copied to clojure/ beside this assembly.
         var dir = Path.Combine(AppContext.BaseDirectory, "clojure");
