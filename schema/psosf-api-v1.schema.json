@@ -7,7 +7,9 @@
     "entries": {
       "description": "Archive path to file text.",
       "type": "object",
-      "additionalProperties": { "type": "string" }
+      "additionalProperties": {
+        "type": "string"
+      }
     },
     "options": {
       "type": "object",
@@ -15,118 +17,256 @@
         "allowed-functions": {
           "description": "Excel functions Pebble Stream accepts; compared without regard to case.",
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false
     },
     "level": {
-      "enum": ["invalid", "valid", "compatible"]
+      "enum": [
+        "invalid",
+        "valid",
+        "compatible"
+      ]
     },
     "finding": {
       "type": "object",
       "properties": {
-        "code": { "type": "string", "pattern": "^[a-z0-9-]+$" },
-        "message": { "type": "string" },
-        "file": { "type": "string" },
-        "line": { "type": "integer", "minimum": 1 },
-        "column": { "type": "string", "description": "The header of the column the finding refers to." },
-        "fix": { "type": "string" }
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "message": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "string",
+          "description": "The header of the column the finding refers to."
+        },
+        "fix": {
+          "type": "string"
+        }
       },
-      "required": ["code", "message"],
+      "required": [
+        "code",
+        "message"
+      ],
       "additionalProperties": false
     },
     "findings": {
       "type": "array",
-      "items": { "$ref": "#/$defs/finding" }
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
     },
     "content": {
       "type": "object",
       "properties": {
-        "kind": { "enum": ["text", "formula"] },
-        "text": { "type": "string" }
+        "kind": {
+          "enum": [
+            "text",
+            "formula"
+          ]
+        },
+        "text": {
+          "type": "string"
+        }
       },
-      "required": ["kind", "text"],
+      "required": [
+        "kind",
+        "text"
+      ],
       "additionalProperties": false
     },
     "annotation-line": {
       "type": "object",
       "properties": {
-        "kind": { "enum": ["directive", "comment"] },
-        "text": { "type": "string" }
+        "kind": {
+          "enum": [
+            "directive",
+            "comment"
+          ]
+        },
+        "text": {
+          "type": "string"
+        }
       },
-      "required": ["kind", "text"],
+      "required": [
+        "kind",
+        "text"
+      ],
       "additionalProperties": false
     },
     "column": {
       "type": "object",
       "properties": {
-        "header": { "type": "string" },
-        "type": { "type": "string", "description": "text, number, boolean or date in a valid archive." },
-        "annotation": { "type": "array", "items": { "$ref": "#/$defs/annotation-line" } },
-        "style": { "type": ["object", "null"] }
+        "header": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "description": "text, number, boolean or date in a valid archive."
+        },
+        "annotation": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/annotation-line"
+          }
+        },
+        "style": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
       },
-      "required": ["header", "type", "annotation", "style"],
+      "required": [
+        "header",
+        "type",
+        "annotation",
+        "style"
+      ],
       "additionalProperties": false
     },
     "sheet": {
       "type": "object",
       "properties": {
-        "name": { "type": "string" },
-        "columns": { "type": "array", "items": { "$ref": "#/$defs/column" } },
+        "name": {
+          "type": "string"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/column"
+          }
+        },
         "rows": {
           "type": "array",
-          "items": { "type": "array", "items": { "$ref": "#/$defs/content" } }
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/content"
+            }
+          }
         }
       },
-      "required": ["name", "columns", "rows"],
+      "required": [
+        "name",
+        "columns",
+        "rows"
+      ],
       "additionalProperties": false
     },
     "test": {
       "type": "object",
       "properties": {
-        "json": { "type": ["object", "null"] },
-        "inputs": { "$ref": "#/$defs/csv-files" },
-        "expected": { "$ref": "#/$defs/csv-files" }
+        "json": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "inputs": {
+          "$ref": "#/$defs/csv-files"
+        },
+        "expected": {
+          "$ref": "#/$defs/csv-files"
+        }
       },
-      "required": ["json", "inputs", "expected"],
+      "required": [
+        "json",
+        "inputs",
+        "expected"
+      ],
       "additionalProperties": false
     },
     "csv-files": {
       "description": "Worksheet name to CSV text.",
       "type": "object",
-      "additionalProperties": { "type": "string" }
+      "additionalProperties": {
+        "type": "string"
+      }
     },
     "archive": {
       "type": "object",
       "properties": {
-        "version": { "enum": ["1.0", "1.1"] },
+        "version": {
+          "enum": [
+            "1.0",
+            "1.1"
+          ]
+        },
         "manifest": {
           "description": "manifest.json as a JSON object, or null when absent or unreadable.",
-          "type": ["object", "null"]
+          "type": [
+            "object",
+            "null"
+          ]
         },
-        "sheets": { "type": "array", "items": { "$ref": "#/$defs/sheet" } },
-        "tests": { "type": "object", "additionalProperties": { "$ref": "#/$defs/test" } },
-        "signatures": { "type": ["string", "null"] }
+        "sheets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sheet"
+          }
+        },
+        "tests": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/test"
+          }
+        },
+        "signatures": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       },
-      "required": ["version", "manifest", "sheets", "tests", "signatures"],
+      "required": [
+        "version",
+        "manifest",
+        "sheets",
+        "tests",
+        "signatures"
+      ],
       "additionalProperties": false
     },
     "classify-request": {
       "type": "object",
       "properties": {
-        "entries": { "$ref": "#/$defs/entries" },
-        "options": { "$ref": "#/$defs/options" }
+        "entries": {
+          "$ref": "#/$defs/entries"
+        },
+        "options": {
+          "$ref": "#/$defs/options"
+        }
       },
-      "required": ["entries"],
+      "required": [
+        "entries"
+      ],
       "additionalProperties": false
     },
     "classify-result": {
       "type": "object",
       "properties": {
-        "level": { "$ref": "#/$defs/level" },
-        "errors": { "$ref": "#/$defs/findings" },
-        "warnings": { "$ref": "#/$defs/findings" },
+        "level": {
+          "$ref": "#/$defs/level"
+        },
+        "errors": {
+          "$ref": "#/$defs/findings"
+        },
+        "warnings": {
+          "$ref": "#/$defs/findings"
+        },
         "compatibility-errors": {
           "description": "Why a valid archive is not compatible. Empty unless level is valid.",
           "$ref": "#/$defs/findings"
@@ -136,36 +276,290 @@
           "$ref": "#/$defs/archive"
         }
       },
-      "required": ["level", "errors", "warnings", "compatibility-errors"],
+      "required": [
+        "level",
+        "errors",
+        "warnings",
+        "compatibility-errors"
+      ],
       "additionalProperties": false
     },
     "read-request": {
       "type": "object",
-      "properties": { "entries": { "$ref": "#/$defs/entries" } },
-      "required": ["entries"],
+      "properties": {
+        "entries": {
+          "$ref": "#/$defs/entries"
+        }
+      },
+      "required": [
+        "entries"
+      ],
       "additionalProperties": false
     },
     "read-result": {
       "type": "object",
       "properties": {
-        "archive": { "$ref": "#/$defs/archive" },
-        "errors": { "$ref": "#/$defs/findings" },
-        "warnings": { "$ref": "#/$defs/findings" }
+        "archive": {
+          "$ref": "#/$defs/archive"
+        },
+        "errors": {
+          "$ref": "#/$defs/findings"
+        },
+        "warnings": {
+          "$ref": "#/$defs/findings"
+        }
       },
-      "required": ["archive", "errors", "warnings"],
+      "required": [
+        "archive",
+        "errors",
+        "warnings"
+      ],
       "additionalProperties": false
     },
     "write-request": {
       "type": "object",
-      "properties": { "archive": { "$ref": "#/$defs/archive" } },
-      "required": ["archive"],
+      "properties": {
+        "archive": {
+          "$ref": "#/$defs/archive"
+        }
+      },
+      "required": [
+        "archive"
+      ],
       "additionalProperties": false
     },
     "write-result": {
       "type": "object",
-      "properties": { "entries": { "$ref": "#/$defs/entries" } },
-      "required": ["entries"],
+      "properties": {
+        "entries": {
+          "$ref": "#/$defs/entries"
+        }
+      },
+      "required": [
+        "entries"
+      ],
       "additionalProperties": false
+    },
+    "formula-node": {
+      "description": "A node of a parsed formula. Every node has a type, and start and end: character offsets into the formula (0 is the =), with end just past the node. Positions inside a named node's expr count from the start of its formula. Numbers keep their exact text.",
+      "type": "object",
+      "required": [
+        "type",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "number",
+            "string",
+            "boolean",
+            "error",
+            "ref",
+            "range",
+            "name",
+            "named",
+            "function",
+            "missing",
+            "unary",
+            "percent",
+            "binary",
+            "intersect",
+            "union",
+            "array",
+            "implicit",
+            "spill"
+          ]
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "op": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "value": {
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "cell",
+            "columns",
+            "rows"
+          ]
+        },
+        "sheet": {
+          "type": "string"
+        },
+        "col": {
+          "type": "string"
+        },
+        "to-col": {
+          "type": "string"
+        },
+        "row": {
+          "type": "integer"
+        },
+        "to-row": {
+          "type": "integer"
+        },
+        "col-abs?": {
+          "type": "boolean"
+        },
+        "row-abs?": {
+          "type": "boolean"
+        },
+        "formula": {
+          "type": "string"
+        },
+        "parens": {
+          "type": "boolean"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/formula-node"
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/formula-node"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/formula-node"
+            }
+          }
+        },
+        "arg": {
+          "$ref": "#/$defs/formula-node"
+        },
+        "left": {
+          "$ref": "#/$defs/formula-node"
+        },
+        "right": {
+          "$ref": "#/$defs/formula-node"
+        },
+        "from": {
+          "$ref": "#/$defs/formula-node"
+        },
+        "to": {
+          "$ref": "#/$defs/formula-node"
+        },
+        "expr": {
+          "$ref": "#/$defs/formula-node"
+        }
+      }
+    },
+    "parse-formula-request": {
+      "description": "The request to parse-formula-json.",
+      "type": "object",
+      "required": [
+        "formula"
+      ],
+      "properties": {
+        "formula": {
+          "type": "string"
+        },
+        "names": {
+          "description": "Named formulas to resolve: each name and its formula text.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "format": {
+          "enum": [
+            "json",
+            "edn"
+          ]
+        }
+      }
+    },
+    "parse-formula-result": {
+      "description": "The result of parse-formula: the syntax tree, or where the formula goes wrong. With format edn, edn holds the same result as EDN text instead.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "ok",
+            "ast"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "ast": {
+              "$ref": "#/$defs/formula-node"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "ok",
+            "error"
+          ],
+          "properties": {
+            "ok": {
+              "const": false
+            },
+            "error": {
+              "type": "object",
+              "required": [
+                "message",
+                "position"
+              ],
+              "properties": {
+                "message": {
+                  "type": "string"
+                },
+                "position": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "ok",
+            "edn"
+          ],
+          "properties": {
+            "ok": {
+              "type": "boolean"
+            },
+            "edn": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
     }
   }
 }

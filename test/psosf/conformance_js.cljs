@@ -44,3 +44,14 @@
             (is (nil? (validate "read-result" read-result)) (str name ": read result matches the schema"))
             (is (nil? (validate "write-result" #js {:entries written})) (str name ": write result matches the schema"))
             (is (= want (js->clj written)) (str name ": round trip"))))))))
+
+(deftest formula-cases
+  ;; The same trees as every other implementation: equal JSON data, and
+  ;; byte-identical EDN text.
+  (doseq [{:strs [name formula names json edn]} (get (read-json root "formulas.json") "cases")
+          :let [options (clj->js (if names {:names names} {}))
+                result (psjs/parse-formula formula options)]]
+    (testing name
+      (is (= json (js->clj result)) name)
+      (is (nil? (validate "parse-formula-result" result)) name)
+      (is (= edn (psjs/parse-formula formula (doto options (aset "format" "edn")))) name))))

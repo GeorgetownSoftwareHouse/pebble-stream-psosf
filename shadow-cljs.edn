@@ -26,7 +26,8 @@
                                        summarize       psosf.js/summarize
                                        patch           psosf.js/patch
                                        signingMessage  psosf.js/signing-message
-                                       attachSignature psosf.js/attach-signature}}}}
+                                       attachSignature psosf.js/attach-signature
+                                       parseFormula    psosf.js/parse-formula}}}}
 
   :directives {:target     :esm
                :output-dir "npm/psosf-directives/dist"

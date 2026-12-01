@@ -28,6 +28,9 @@
      {:type :array :rows [[...] ...]}        {:type :union :items [...]}
      {:type :intersect :left ... :right ...} {:type :implicit :arg ...} (@)
      {:type :spill :arg ...}                 (A1#)
+     {:type :named :name \"interest\" :formula \"ROUND(A23-17)\" :expr ...}
+       (a name resolved through the names map; positions inside :expr
+        count from the start of :formula, not of the formula being parsed)
 
    Nothing is evaluated, and nothing is converted: a number keeps the exact
    text it was written with (\"0.1\", \"1.50\", \"1E3\"), so the runtime decides
@@ -171,7 +174,7 @@
                             (cond b [{:type :boolean :value (= "TRUE" (string/upper-case (whole b)))} (+ j (count (whole b)))]
                                   (and e (contains? error-values (string/upper-case e))) [{:type :error :value (string/upper-case e)} (+ j (count e))]
                                   :else (fail (str "An array constant may hold only numbers, text, TRUE, FALSE and error values; found " (describe s j) ".") j))))
-            row (conj row v)
+            row (conj row (node v i j))
             j (skip-ws s j)]
         (case (char-at s j)
           \, (recur (inc j) rows row)
@@ -206,7 +209,8 @@
                        [(node {:type :union :items items} i (inc k)) (inc k)])
                 (fail (str "The ( at character " (inc i) " is never closed.") i))))
           (case (char-at s j)
-            \) [(assoc e :parens true) (inc j)]
+            ;; the node's span includes its parentheses, so a node built on it starts or ends there
+            \) [(assoc e :parens true :start i :end (inc j)) (inc j)]
             nil (fail (str "The ( at character " (inc i) " is never closed.") i)
             (fail (str "Expected ) to close the ( at character " (inc i) "; found " (describe s j) ".") j))))
 
@@ -339,28 +343,79 @@
 ;; Parsing
 ;; ========================================================
 
+(defn- parse-text
+  "Parses s as a whole expression starting at i; throws a parse error."
+  [s i]
+  (let [[ast j] (expression s i)
+        j (skip-ws s j)]
+    (when (< j (count s))
+      (fail (if (= \) (char-at s j))
+              (str "The ) at character " (inc j) " has no matching (.")
+              (str "Unexpected " (describe s j) "; an operator may be missing."))
+            j))
+    ast))
+
+(defn- name-key [s] (string/upper-case s))
+
+(defn- resolve-names
+  "Replaces each :name node found in names (keys compared without regard to
+   case, as in Excel; a sheet-scoped Sheet!Name is looked up as written first)
+   with a :named node holding its parsed formula, resolving names inside it
+   too. seen guards against a name that refers to itself. at is the position,
+   in the formula being parsed, of the name whose formula is being resolved
+   (nil at the top level), so every error points into the original formula."
+  [ast names seen at]
+  (let [walk (fn walk [n]
+               (if (= :name (:type n))
+                 (let [k (or (when (:sheet n) (some #(when (= (name-key %) (name-key (str (:sheet n) "!" (:name n)))) %) (keys names)))
+                             (some #(when (= (name-key %) (name-key (:name n))) %) (keys names)))]
+                   (if-not k
+                     n
+                     (let [text (str (get names k))
+                           body (if (string/starts-with? text "=") (subs text 1) text)]
+                       (when (contains? seen (name-key k))
+                         (fail (str "The name " (:name n) " refers to itself, through " (string/join " → " (conj (vec (::chain (meta seen))) k)) ".")
+                               (or at (:start n))))
+                       (let [expr (try (parse-text body 0)
+                                       (catch #?(:cljs :default :default Exception) e
+                                         (if-let [{:keys [message]} (::error (ex-data e))]
+                                           (fail (str "The name " (:name n) " refers to " body ", which can't be read: " message) (or at (:start n)))
+                                           (throw e))))
+                             seen' (with-meta (conj seen (name-key k)) {::chain (conj (vec (::chain (meta seen))) k)})]
+                         (node {:type :named :name (:name n) :formula body :expr (resolve-names expr names seen' (or at (:start n)))}
+                               (:start n) (:end n))))))
+                 (case (:type n)
+                   :function (update n :args #(mapv walk %))
+                   (:unary :percent :implicit :spill) (update n :arg walk)
+                   (:binary :intersect) (-> n (update :left walk) (update :right walk))
+                   :range (-> n (update :from walk) (update :to walk))
+                   :union (update n :items #(mapv walk %))
+                   n)))]
+    (walk ast)))
+
 (defn parse
   "Parses formula text, which begins with =. Returns {:ast node}, or
    {:error {:message ... :position n}} with n a 0-based character offset.
-   Never throws on bad input."
-  [formula]
-  (try
-    (cond
-      (not (string? formula)) {:error {:message "A formula must be text." :position 0}}
-      (not= \= (char-at formula 0)) {:error {:message "A formula must begin with =." :position 0}}
-      :else
-      (let [[ast j] (expression formula 1)
-            j (skip-ws formula j)]
-        (if (< j (count formula))
-          (fail (if (= \) (char-at formula j))
-                  (str "The ) at character " (inc j) " has no matching (.")
-                  (str "Unexpected " (describe formula j) "; an operator may be missing."))
-                j)
-          {:ast ast})))
-    (catch #?(:cljs :default :default Exception) e
-      (if-let [err (::error (ex-data e))]
-        {:error err}
-        {:error {:message (str "The formula can't be read: " (ex-message e)) :position 0}}))))
+   Never throws on bad input.
+
+   Options:
+     :names  {name formula-text}: named formulas to resolve, such as
+             {\"interest\" \"ROUND(A23-17)\"}. Each name used is replaced by a
+             :named node holding its parsed formula; names not in the map stay
+             :name nodes."
+  ([formula] (parse formula {}))
+  ([formula {:keys [names]}]
+   (try
+     (cond
+       (not (string? formula)) {:error {:message "A formula must be text." :position 0}}
+       (not= \= (char-at formula 0)) {:error {:message "A formula must begin with =." :position 0}}
+       :else
+       (let [ast (parse-text formula 1)]
+         {:ast (if (seq names) (resolve-names ast names #{} nil) ast)}))
+     (catch #?(:cljs :default :default Exception) e
+       (if-let [err (::error (ex-data e))]
+         {:error err}
+         {:error {:message (str "The formula can't be read: " (ex-message e)) :position 0}})))))
 
 ;; ========================================================
 ;; Walking the tree
@@ -369,6 +424,7 @@
 (defn children [n]
   (case (:type n)
     :function (:args n)
+    :named [(:expr n)]
     (:unary :percent :implicit :spill) [(:arg n)]
     (:binary :intersect) [(:left n) (:right n)]
     :range [(:from n) (:to n)]
@@ -474,3 +530,57 @@
         (> n hi) (str name " takes at most " (arguments-text hi) "; this call has " n ".")
         (and (= :odd parity) (even? n)) (str name " takes a range followed by pairs of criteria ranges and criteria; this call has " n " arguments, so a criterion is missing.")
         (and (= :even parity) (odd? n)) (str name " takes pairs of arguments; this call has " n ", so one is missing.")))))
+
+;; ========================================================
+;; Output: EDN text and JSON-shaped data
+;; ========================================================
+
+(def ^:private key-order
+  "Keys in the order they're written: what a node is first, its children next,
+   its position last. A fixed order makes the text identical on every platform."
+  [:type :op :name :text :value :kind :sheet :col :row :to-col :to-row :col-abs? :row-abs?
+   :formula :parens :args :arg :left :right :from :to :items :rows :expr :start :end
+   :ast :error :message :position])
+
+(defn- ordered-keys [m]
+  (let [rank (zipmap key-order (range))]
+    (sort-by (fn [k] [(get rank k (count key-order)) (str k)]) (keys m))))
+
+(defn- edn-string
+  "s as an EDN string literal, escaped the same way on every platform."
+  [s]
+  (str "\""
+       (apply str (map (fn [c]
+                         (case c
+                           \" "\\\""
+                           \\ "\\\\"
+                           \newline "\\n"
+                           \return "\\r"
+                           \tab "\\t"
+                           (str c)))
+                       s))
+       "\""))
+
+(defn write-edn
+  "A parse result (or any node) as EDN text, readable with clojure.edn's
+   read-string to give back the same data. Keys follow a fixed order, so the
+   text is byte-identical on the JVM, in JavaScript and on .NET."
+  [x]
+  (cond
+    (map? x) (str "{" (string/join ", " (for [k (ordered-keys x)] (str (write-edn k) " " (write-edn (get x k))))) "}")
+    (sequential? x) (str "[" (string/join " " (map write-edn x)) "]")
+    (string? x) (edn-string x)
+    (keyword? x) (str x)
+    (nil? x) "nil"
+    :else (str x)))
+
+(defn ->json-data
+  "A parse result (or any node) as JSON-shaped data: string keys, and keyword
+   values such as :binary as strings."
+  [x]
+  (cond
+    (map? x) (into (array-map) (for [k (ordered-keys x)] [(name k) (->json-data (get x k))]))
+    (sequential? x) (mapv ->json-data x)
+    (keyword? x) (name x)
+    :else x))
+

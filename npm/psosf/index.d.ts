@@ -207,6 +207,54 @@ export function summarize(diff: Diff, options?: { maxRows?: number }): { summary
 /** Applies a diff to the archive it was made from. Throws when the archive isn't the one the diff expects. */
 export function patch(entries: Entries, diff: Diff): Entries;
 
+/** A node of a parsed formula. start and end are character offsets into the formula (0 is the =),
+ * with end just past the node; positions inside a named node's expr count from the start of its
+ * formula. Numbers keep their exact text, so the runtime decides how to represent them. */
+export interface FormulaNode {
+  type: "number" | "string" | "boolean" | "error" | "ref" | "range" | "name" | "named" | "function" | "missing"
+      | "unary" | "percent" | "binary" | "intersect" | "union" | "array" | "implicit" | "spill";
+  start: number;
+  end: number;
+  op?: string;
+  name?: string;
+  text?: string;
+  value?: string | boolean;
+  kind?: "cell" | "columns" | "rows";
+  sheet?: string;
+  col?: string;
+  row?: number;
+  "to-col"?: string;
+  "to-row"?: number;
+  "col-abs?"?: boolean;
+  "row-abs?"?: boolean;
+  formula?: string;
+  parens?: boolean;
+  args?: FormulaNode[];
+  items?: FormulaNode[];
+  rows?: FormulaNode[][];
+  arg?: FormulaNode;
+  left?: FormulaNode;
+  right?: FormulaNode;
+  from?: FormulaNode;
+  to?: FormulaNode;
+  expr?: FormulaNode;
+}
+
+export type ParseFormulaResult =
+  | { ok: true; ast: FormulaNode }
+  | { ok: false; error: { message: string; position: number } };
+
+export interface ParseFormulaOptions {
+  /** Named formulas to resolve: each name and its formula text, such as { interest: "ROUND(A23-17,2)" }. */
+  names?: Record<string, string>;
+}
+
+/** Parses an Excel formula (text beginning with =) into its syntax tree. */
+export function parseFormula(formula: string, options?: ParseFormulaOptions & { format?: "json" }): ParseFormulaResult;
+/** The syntax tree as EDN text, for Clojure readers: {:ast node} or {:error {:message ... :position ...}},
+ * identical on every platform. */
+export function parseFormula(formula: string, options: ParseFormulaOptions & { format: "edn" }): string;
+
 export interface SigningDetails {
   keyId: string;
   role: "author" | "approver";

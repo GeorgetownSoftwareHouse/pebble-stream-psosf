@@ -374,6 +374,40 @@ public final class Psosf {
         return entriesOf(call("patch", request("entries", entries, "diff", diff)));
     }
 
+    // ---- Formulas ------------------------------------------------------------------------
+
+    /**
+     * Parses an Excel formula (text beginning with =) into its syntax tree:
+     * {@code {"ok": true, "ast": node}} or {@code {"ok": false, "error": {"message", "position"}}}.
+     * Node types are strings ("binary", "cell"), and numbers keep their exact text.
+     */
+    public static Map<String, Object> parseFormula(String formula) {
+        return parseFormula(formula, null);
+    }
+
+    /**
+     * As {@link #parseFormula(String)}, resolving named formulas.
+     *
+     * @param names each name and its formula text, such as {@code "interest" -> "ROUND(A23-17,2)"};
+     *              may be null
+     */
+    public static Map<String, Object> parseFormula(String formula, Map<String, String> names) {
+        return call("parse-formula", request("formula", formula, "names", names));
+    }
+
+    /**
+     * The syntax tree as EDN text, for Clojure readers: {@code {:ast node}} or
+     * {@code {:error {:message ... :position ...}}}, identical on every platform.
+     */
+    public static String parseFormulaEdn(String formula) {
+        return parseFormulaEdn(formula, null);
+    }
+
+    /** As {@link #parseFormulaEdn(String)}, resolving named formulas; {@code names} may be null. */
+    public static String parseFormulaEdn(String formula, Map<String, String> names) {
+        return (String) call("parse-formula", request("formula", formula, "names", names, "format", "edn")).get("edn");
+    }
+
     // ---- JSON ----------------------------------------------------------------------------
 
     /** JSON text as Java collections, in the form this class returns. */

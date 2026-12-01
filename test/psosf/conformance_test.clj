@@ -27,3 +27,17 @@
         (when-let [want (get-in c ["round-trip" "entries"])]
           (is (= want (api/write (get (api/read (get-in c ["input" "entries"])) "archive")))
               (str name ": round trip")))))))
+
+(deftest formula-cases
+  ;; Every implementation must return the same tree: equal JSON-shaped data,
+  ;; and byte-identical EDN text.
+  (doseq [{:strs [name formula names json edn]} (get (json/read-str (slurp (io/file root "formulas.json"))) "cases")
+          :let [options (if names {"names" names} {})]]
+    (testing name
+      (is (= json (api/parse-formula formula options)) name)
+      (is (= edn (api/parse-formula-edn formula options)) name)
+      (testing "through the JSON-text function adapters call"
+        (is (= json (json/read-str (api/parse-formula-json (json/write-compact (assoc options "formula" formula))))) name)
+        (is (= {"ok" (get json "ok") "edn" edn}
+               (json/read-str (api/parse-formula-json (json/write-compact (assoc options "formula" formula "format" "edn")))))
+            name)))))

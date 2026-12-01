@@ -58,6 +58,19 @@
     (is (= {:type :unary :op "-"} (select-keys (:ast (f/parse "=-5")) [:type :op])))
     (is (= [["1" "-2.50"] ["3E2" "0.1"]] (mapv #(mapv :text %) (:rows (:ast (f/parse "={1,-2.50;3E2,0.1}"))))))))
 
+(deftest spans-cover-the-text-each-node-came-from
+  (testing "a parenthesized node's span includes its parentheses"
+    (let [ast (:ast (f/parse "=(401*31)^3"))]
+      (is (= [1 11] ((juxt :start :end) ast)))
+      (is (= [1 9] ((juxt :start :end) (:left ast))))
+      (is (true? (:parens (:left ast))))))
+  (testing "every node's span is the text it came from"
+    (doseq [s excel-accepts
+            :let [ast (:ast (f/parse s))]
+            n (f/nodes ast)
+            :when (not= :missing (:type n))]
+      (is (<= 1 (:start n) (:end n) (count s)) s))))
+
 (deftest what-the-tree-tells
   (is (= ["IF" "SUM" "ROUND" "STDEV.S"]
          (map :name (f/function-calls (:ast (f/parse "=IF(SUM(B:B)>0,ROUND(C2,2),_xlfn.STDEV.S(D:D))"))))))
@@ -97,3 +110,34 @@
     (doseq [t texts]
       (let [r (f/parse t)]
         (is (or (:ast r) (string? (get-in r [:error :message]))) t)))))
+
+(deftest named-formulas
+  (let [names {"interest" "ROUND(A23-17)"}
+        ast (:ast (f/parse "=interest/12*100" {:names names}))
+        named (first (filter #(= :named (:type %)) (f/nodes ast)))]
+    (testing "a name in the map becomes a named node holding its parsed formula"
+      (is (= {:type :named :name "interest" :formula "ROUND(A23-17)" :start 1 :end 9}
+             (dissoc named :expr)))
+      (is (= "ROUND" (get-in named [:expr :name])))
+      (testing "positions inside the expression count from the start of the name's formula"
+        (is (= [0 13] ((juxt :start :end) (:expr named)))))))
+  (testing "names match without regard to case, and may start with ="
+    (is (= :named (get-in (f/parse "=INTEREST" {:names {"interest" "=A1"}}) [:ast :type]))))
+  (testing "names inside names are resolved"
+    ;; net itself is resolved too, so it's the root
+    (is (= ["net" "gross" "tax" "rate"]
+           (map :name (filter #(= :named (:type %)) (f/nodes (:ast (f/parse "=net" {:names {"net" "gross-tax" "gross" "A2" "tax" "B2*rate" "rate" "0.3"}}))))))))
+  (testing "a name not in the map stays a name"
+    (is (= :name (get-in (f/parse "=unknown" {:names {"interest" "A1"}}) [:ast :type]))))
+  (testing "a name that refers to itself is an error, at the name in the original formula"
+    (let [{:keys [error]} (f/parse "=1+a" {:names {"a" "b*2" "b" "a+1"}})]
+      (is (re-find #"refers to itself, through a → b → a" (:message error)))
+      (is (= 3 (:position error)))))
+  (testing "a name whose formula can't be read is reported at the name"
+    (let [{:keys [error]} (f/parse "=1+rate" {:names {"rate" "ROUND(A1"}})]
+      (is (re-find #"refers to ROUND\(A1, which can't be read" (:message error)))
+      (is (= 3 (:position error)))))
+  (testing "the checks see inside named formulas"
+    (is (= ["ROUND takes 2 arguments; this call has 1."]
+           (keep f/argument-count-problem (f/function-calls (:ast (f/parse "=interest" {:names {"interest" "ROUND(A23)"}}))))))))
+

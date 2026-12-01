@@ -15,8 +15,14 @@ conformance/
 ├── cases.json                 the list of cases, and the suite version
 ├── cases/<name>/case.json     one case
 ├── cases/<name>/archive.psosf the ZIP container, for cases that test one
-└── generate.clj               regenerates the cases (bb conformance:generate)
+├── generate.clj               regenerates the cases (bb conformance:generate)
+├── formulas.json              formula parsing cases
+└── generate_formulas.clj      regenerates them (bb conformance:generate-formulas)
 ```
+
+## Formula cases
+
+`formulas.json` lists formulas, each with the names map to resolve it with (if any), the JSON result of `parse-formula`, and the EDN text of `parse-formula-edn`. A binding passes when its JSON result is equal to the expected data and its EDN text is identical, byte for byte. Unlike the classification cases, these expected results were recorded from the reference implementation, whose parser tests check them against Excel's rules; the API schema checks their shape. Their job is to prove every language returns the reference trees.
 
 ## A case
 

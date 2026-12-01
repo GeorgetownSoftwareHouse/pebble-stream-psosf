@@ -137,6 +137,18 @@ public final class PsosfJavaTest {
             check(e.getMessage().contains("does not verify"), "a wrong signature is refused: " + e.getMessage());
         }
 
+        // Formulas: the same trees as every other implementation
+        @SuppressWarnings("unchecked")
+        List<Object> formulaCases = (List<Object>) ((Map<String, Object>) Psosf.fromJson(
+                new String(Files.readAllBytes(Paths.get("conformance", "formulas.json")), StandardCharsets.UTF_8))).get("cases");
+        for (Object o : formulaCases) {
+            @SuppressWarnings("unchecked") Map<String, Object> c = (Map<String, Object>) o;
+            @SuppressWarnings("unchecked") Map<String, String> names = (Map<String, String>) c.get("names");
+            String formula = (String) c.get("formula");
+            check(c.get("json").equals(Psosf.parseFormula(formula, names)), "formula " + c.get("name") + ": JSON");
+            check(c.get("edn").equals(Psosf.parseFormulaEdn(formula, names)), "formula " + c.get("name") + ": EDN");
+        }
+
         // Diff, summarize and patch
         Map<String, String> after = new HashMap<>(entries);
         after.put("Accounts.csv", after.get("Accounts.csv").replace("435", "436"));

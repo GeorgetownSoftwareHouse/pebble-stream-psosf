@@ -43,6 +43,7 @@ public final class NativeEntryPoints {
     private static final IFn DIFF_FILES;
     private static final IFn SUMMARIZE;
     private static final IFn PATCH;
+    private static final IFn PARSE_FORMULA;
 
     static {
         Clojure.var("clojure.core", "require").invoke(Clojure.read("psosf.api"));
@@ -63,6 +64,7 @@ public final class NativeEntryPoints {
         DIFF_FILES       = Clojure.var("psosf.api", "diff-files-json");
         SUMMARIZE        = Clojure.var("psosf.api", "summarize-json");
         PATCH            = Clojure.var("psosf.api", "patch-json");
+        PARSE_FORMULA    = Clojure.var("psosf.api", "parse-formula-json");
     }
 
     private NativeEntryPoints() {}
@@ -131,6 +133,9 @@ public final class NativeEntryPoints {
 
     @CEntryPoint(name = "psosf_patch_json")
     public static CCharPointer patch(IsolateThread thread, CCharPointer request) { return call(PATCH, request); }
+
+    @CEntryPoint(name = "psosf_parse_formula_json")
+    public static CCharPointer parseFormula(IsolateThread thread, CCharPointer request) { return call(PARSE_FORMULA, request); }
 
     /** Releases a response returned by any psosf_ function. */
     @CEntryPoint(name = "psosf_free")

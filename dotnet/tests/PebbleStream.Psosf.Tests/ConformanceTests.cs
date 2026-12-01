@@ -142,4 +142,19 @@ public class ConformanceTests
         var e = Assert.Throws<PsosfException>(() => Psosf.Patch(after, diff));
         Assert.Contains("doesn't apply", e.Message);
     }
+
+    [Fact]
+    public void FormulaCases()
+    {
+        // The same trees as every other implementation: equal JSON data, and
+        // byte-identical EDN text.
+        foreach (var c in Load("conformance", "formulas.json")["cases"]!.AsArray())
+        {
+            var name = c!["name"]!.GetValue<string>();
+            var formula = c["formula"]!.GetValue<string>();
+            var names = c["names"] is JsonObject n ? Entries(n) : null;
+            Assert.True(JsonNode.DeepEquals(c["json"], Psosf.ParseFormula(formula, names)), $"{name}: JSON");
+            Assert.Equal(c["edn"]!.GetValue<string>(), Psosf.ParseFormulaEdn(formula, names));
+        }
+    }
 }

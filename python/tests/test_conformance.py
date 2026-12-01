@@ -111,3 +111,13 @@ def test_diff_summarize_and_patch(repo, tmp_path):
     psosf.write_file(tmp_path / "a.psosf", before)
     psosf.write_file(tmp_path / "b.psosf", after)
     assert psosf.diff_files(tmp_path / "a.psosf", tmp_path / "b.psosf") == d
+
+
+def test_formula_cases(repo):
+    # The same trees as every other implementation: equal JSON data, and
+    # byte-identical EDN text.
+    for case in _load(repo, "conformance", "formulas.json")["cases"]:
+        names = case.get("names")
+        assert psosf.parse_formula(case["formula"], names) == case["json"], case["name"]
+        assert psosf.parse_formula_edn(case["formula"], names) == case["edn"], case["name"]
+

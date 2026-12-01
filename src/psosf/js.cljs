@@ -197,6 +197,19 @@
   [entries d]
   (clj->js (api/patch (js->clj entries) (js->clj d))))
 
+(defn parse-formula
+  "parseFormula(formula, {names?, format?}) -> the formula's syntax tree.
+   With format \"json\" (the default): {ok: true, ast} or {ok: false, error:
+   {message, position}}, as plain JSON data. With format \"edn\": the EDN
+   text of the result, as a string, for Clojure readers."
+  ([formula-text] (parse-formula formula-text #js {}))
+  ([formula-text ^js options]
+   (let [opts (cond-> {} (.-names options) (assoc "names" (js->clj (.-names options))))]
+     (case (or (.-format options) "json")
+       "json" (clj->js (api/parse-formula formula-text opts))
+       "edn" (api/parse-formula-edn formula-text opts)
+       (throw (js/Error. (str "format must be \"json\" or \"edn\", not \"" (.-format options) "\".")))))))
+
 (defn export-public-key
   "exportPublicKey(publicKey) -> Promise<string>: the Base64 of the raw 32
    bytes, the form registered with the Zen service."

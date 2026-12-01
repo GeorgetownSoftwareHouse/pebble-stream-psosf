@@ -21,6 +21,7 @@ __all__ = [
     "PsosfError", "classify", "classify_file", "read", "write", "read_file",
     "write_file", "verify", "signing_message", "attach_signature", "sign",
     "generate_key", "diff", "diff_files", "summarize", "patch",
+    "parse_formula", "parse_formula_edn",
 ]
 
 
@@ -100,6 +101,28 @@ def patch(entries, d):
     """Applies a diff to the archive it was made from, returning the patched
     entries. Raises PsosfError when the archive isn't the one the diff expects."""
     return _call("patch_json", {"entries": entries, "diff": d})["entries"]
+
+
+# ---- Formulas -------------------------------------------------------------------
+
+def parse_formula(formula, names=None):
+    """Parses an Excel formula (text beginning with =) into its syntax tree:
+    {"ok": True, "ast": node} or {"ok": False, "error": {"message", "position"}}.
+    Node types are strings ("binary", "cell"), and numbers keep their exact
+    text. names maps a name to its formula text, to resolve named formulas."""
+    request = {"formula": formula}
+    if names:
+        request["names"] = names
+    return _call("parse_formula_json", request)
+
+
+def parse_formula_edn(formula, names=None):
+    """The syntax tree as EDN text, for Clojure readers: {:ast node} or
+    {:error {:message ... :position ...}}, identical on every platform."""
+    request = {"formula": formula, "format": "edn"}
+    if names:
+        request["names"] = names
+    return _call("parse_formula_json", request)["edn"]
 
 
 # ---- Signatures ---------------------------------------------------------------

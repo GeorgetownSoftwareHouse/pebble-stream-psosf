@@ -50,7 +50,7 @@ public static class Psosf
 
     private static readonly IFn ClassifyFn, ClassifyFileFn, ReadFn, WriteFn, ReadFileFn, WriteFileFn,
         VerifyFn, SigningMessageFn, AttachSignatureFn, SignFn, GenerateKeyFn,
-        DiffFn, DiffFilesFn, SummarizeFn, PatchFn;
+        DiffFn, DiffFilesFn, SummarizeFn, PatchFn, ParseFormulaFn;
 
     static Psosf()
     {
@@ -81,6 +81,7 @@ public static class Psosf
         DiffFilesFn = Api("diff-files-json");
         SummarizeFn = Api("summarize-json");
         PatchFn = Api("patch-json");
+        ParseFormulaFn = Api("parse-formula-json");
     }
 
     // ---- Calling the shared code -------------------------------------------------------
@@ -245,4 +246,28 @@ public static class Psosf
     /// when the archive isn't the one the diff expects.</summary>
     public static IReadOnlyDictionary<string, string> Patch(IReadOnlyDictionary<string, string> entries, JsonNode diff) =>
         ToEntries(Call(PatchFn, new JsonObject { ["entries"] = ToJson(entries), ["diff"] = diff.DeepClone() })["entries"]);
+
+    // ---- Formulas ----------------------------------------------------------------------
+
+    private static JsonObject FormulaRequest(string formula, IReadOnlyDictionary<string, string>? names, string format)
+    {
+        var request = new JsonObject { ["formula"] = formula, ["format"] = format };
+        if (names != null && names.Count > 0) request["names"] = ToJson(names);
+        return request;
+    }
+
+    /// <summary>Parses an Excel formula (text beginning with =) into its syntax tree:
+    /// <c>{"ok": true, "ast": node}</c> or <c>{"ok": false, "error": {"message", "position"}}</c>.
+    /// Node types are strings ("binary", "cell"), and numbers keep their exact text.</summary>
+    /// <param name="formula">The formula, beginning with =.</param>
+    /// <param name="names">Named formulas to resolve: each name and its formula text.</param>
+    public static JsonNode ParseFormula(string formula, IReadOnlyDictionary<string, string>? names = null) =>
+        Call(ParseFormulaFn, FormulaRequest(formula, names, "json"));
+
+    /// <summary>The syntax tree as EDN text, for Clojure readers: <c>{:ast node}</c> or
+    /// <c>{:error {:message ... :position ...}}</c>, identical on every platform.</summary>
+    /// <param name="formula">The formula, beginning with =.</param>
+    /// <param name="names">Named formulas to resolve: each name and its formula text.</param>
+    public static string ParseFormulaEdn(string formula, IReadOnlyDictionary<string, string>? names = null) =>
+        Call(ParseFormulaFn, FormulaRequest(formula, names, "edn"))["edn"]!.GetValue<string>();
 }

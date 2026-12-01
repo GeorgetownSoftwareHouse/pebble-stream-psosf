@@ -52,6 +52,9 @@
  *   psosf_diff_files_json        {"from": path, "to": path}    -> diff
  *   psosf_summarize_json         {"diff", "options"?}          -> {"summary", "report"}
  *   psosf_patch_json             {"entries", "diff"}           -> {"entries"}
+ *   psosf_parse_formula_json     {"formula", "names"?, "format"?}
+ *                                -> {"ok", "ast"} | {"ok", "error"}, or with
+ *                                   "format": "edn", {"ok", "edn": EDN text}
  *
  * Keys are the Base64 of their raw 32 bytes: the Ed25519 seed for a private
  * key, the public key as WebCrypto exports it. Two-step signing

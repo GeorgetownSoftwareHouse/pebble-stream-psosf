@@ -1,0 +1,1283 @@
+{
+  "cases": [
+    {
+      "edn": "{:ast {:type :binary, :op \"+\", :left {:type :number, :text \"31\", :start 1, :end 3}, :right {:type :binary, :op \"/\", :left {:type :number, :text \"2\", :start 4, :end 5}, :right {:type :number, :text \"17.1\", :start 6, :end 10}, :start 4, :end 10}, :start 1, :end 10}}",
+      "formula": "=31+2/17.1",
+      "json": {
+        "ast": {
+          "end": 10,
+          "left": {
+            "end": 3,
+            "start": 1,
+            "text": "31",
+            "type": "number"
+          },
+          "op": "+",
+          "right": {
+            "end": 10,
+            "left": {
+              "end": 5,
+              "start": 4,
+              "text": "2",
+              "type": "number"
+            },
+            "op": "/",
+            "right": {
+              "end": 10,
+              "start": 6,
+              "text": "17.1",
+              "type": "number"
+            },
+            "start": 4,
+            "type": "binary"
+          },
+          "start": 1,
+          "type": "binary"
+        },
+        "ok": true
+      },
+      "name": "number"
+    },
+    {
+      "edn": "{:ast {:type :binary, :op \"+\", :left {:type :binary, :op \"+\", :left {:type :binary, :op \"+\", :left {:type :binary, :op \"+\", :left {:type :number, :text \"0.1\", :start 1, :end 4}, :right {:type :number, :text \"1.50\", :start 5, :end 9}, :start 1, :end 9}, :right {:type :number, :text \"1E3\", :start 10, :end 13}, :start 1, :end 13}, :right {:type :number, :text \"12345678901234567890.123456789\", :start 14, :end 44}, :start 1, :end 44}, :right {:type :number, :text \".5\", :start 45, :end 47}, :start 1, :end 47}}",
+      "formula": "=0.1+1.50+1E3+12345678901234567890.123456789+.5",
+      "json": {
+        "ast": {
+          "end": 47,
+          "left": {
+            "end": 44,
+            "left": {
+              "end": 13,
+              "left": {
+                "end": 9,
+                "left": {
+                  "end": 4,
+                  "start": 1,
+                  "text": "0.1",
+                  "type": "number"
+                },
+                "op": "+",
+                "right": {
+                  "end": 9,
+                  "start": 5,
+                  "text": "1.50",
+                  "type": "number"
+                },
+                "start": 1,
+                "type": "binary"
+              },
+              "op": "+",
+              "right": {
+                "end": 13,
+                "start": 10,
+                "text": "1E3",
+                "type": "number"
+              },
+              "start": 1,
+              "type": "binary"
+            },
+            "op": "+",
+            "right": {
+              "end": 44,
+              "start": 14,
+              "text": "12345678901234567890.123456789",
+              "type": "number"
+            },
+            "start": 1,
+            "type": "binary"
+          },
+          "op": "+",
+          "right": {
+            "end": 47,
+            "start": 45,
+            "text": ".5",
+            "type": "number"
+          },
+          "start": 1,
+          "type": "binary"
+        },
+        "ok": true
+      },
+      "name": "number-exact-text"
+    },
+    {
+      "edn": "{:ast {:type :binary, :op \"+\", :left {:type :binary, :op \"+\", :left {:type :binary, :op \"-\", :left {:type :ref, :kind :cell, :col \"A\", :row 1, :col-abs? false, :row-abs? false, :start 1, :end 3}, :right {:type :ref, :kind :cell, :col \"B\", :row 1, :col-abs? false, :row-abs? false, :start 4, :end 6}, :start 1, :end 6}, :right {:type :ref, :kind :cell, :col \"C\", :row 1, :col-abs? false, :row-abs? false, :start 7, :end 9}, :start 1, :end 9}, :right {:type :binary, :op \"*\", :left {:type :binary, :op \"*\", :left {:type :ref, :kind :cell, :col \"D\", :row 1, :col-abs? false, :row-abs? false, :start 10, :end 12}, :right {:type :ref, :kind :cell, :col \"E\", :row 1, :col-abs? false, :row-abs? false, :start 13, :end 15}, :start 10, :end 15}, :right {:type :ref, :kind :cell, :col \"F\", :row 1, :col-abs? false, :row-abs? false, :start 16, :end 18}, :start 10, :end 18}, :start 1, :end 18}}",
+      "formula": "=A1-B1+C1+D1*E1*F1",
+      "json": {
+        "ast": {
+          "end": 18,
+          "left": {
+            "end": 9,
+            "left": {
+              "end": 6,
+              "left": {
+                "col": "A",
+                "col-abs?": false,
+                "end": 3,
+                "kind": "cell",
+                "row": 1,
+                "row-abs?": false,
+                "start": 1,
+                "type": "ref"
+              },
+              "op": "-",
+              "right": {
+                "col": "B",
+                "col-abs?": false,
+                "end": 6,
+                "kind": "cell",
+                "row": 1,
+                "row-abs?": false,
+                "start": 4,
+                "type": "ref"
+              },
+              "start": 1,
+              "type": "binary"
+            },
+            "op": "+",
+            "right": {
+              "col": "C",
+              "col-abs?": false,
+              "end": 9,
+              "kind": "cell",
+              "row": 1,
+              "row-abs?": false,
+              "start": 7,
+              "type": "ref"
+            },
+            "start": 1,
+            "type": "binary"
+          },
+          "op": "+",
+          "right": {
+            "end": 18,
+            "left": {
+              "end": 15,
+              "left": {
+                "col": "D",
+                "col-abs?": false,
+                "end": 12,
+                "kind": "cell",
+                "row": 1,
+                "row-abs?": false,
+                "start": 10,
+                "type": "ref"
+              },
+              "op": "*",
+              "right": {
+                "col": "E",
+                "col-abs?": false,
+                "end": 15,
+                "kind": "cell",
+                "row": 1,
+                "row-abs?": false,
+                "start": 13,
+                "type": "ref"
+              },
+              "start": 10,
+              "type": "binary"
+            },
+            "op": "*",
+            "right": {
+              "col": "F",
+              "col-abs?": false,
+              "end": 18,
+              "kind": "cell",
+              "row": 1,
+              "row-abs?": false,
+              "start": 16,
+              "type": "ref"
+            },
+            "start": 10,
+            "type": "binary"
+          },
+          "start": 1,
+          "type": "binary"
+        },
+        "ok": true
+      },
+      "name": "precedence"
+    },
+    {
+      "edn": "{:ast {:type :binary, :op \"*\", :left {:type :number, :text \"401\", :start 1, :end 4}, :right {:type :binary, :op \"^\", :left {:type :binary, :op \"+\", :parens true, :left {:type :number, :text \"31\", :start 6, :end 8}, :right {:type :binary, :op \"/\", :left {:type :number, :text \"2\", :start 9, :end 10}, :right {:type :number, :text \"17.1\", :start 11, :end 15}, :start 9, :end 15}, :start 5, :end 16}, :right {:type :unary, :op \"-\", :arg {:type :number, :text \"3\", :start 18, :end 19}, :start 17, :end 19}, :start 5, :end 19}, :start 1, :end 19}}",
+      "formula": "=401*(31+2/17.1)^-3",
+      "json": {
+        "ast": {
+          "end": 19,
+          "left": {
+            "end": 4,
+            "start": 1,
+            "text": "401",
+            "type": "number"
+          },
+          "op": "*",
+          "right": {
+            "end": 19,
+            "left": {
+              "end": 16,
+              "left": {
+                "end": 8,
+                "start": 6,
+                "text": "31",
+                "type": "number"
+              },
+              "op": "+",
+              "parens": true,
+              "right": {
+                "end": 15,
+                "left": {
+                  "end": 10,
+                  "start": 9,
+                  "text": "2",
+                  "type": "number"
+                },
+                "op": "/",
+                "right": {
+                  "end": 15,
+                  "start": 11,
+                  "text": "17.1",
+                  "type": "number"
+                },
+                "start": 9,
+                "type": "binary"
+              },
+              "start": 5,
+              "type": "binary"
+            },
+            "op": "^",
+            "right": {
+              "arg": {
+                "end": 19,
+                "start": 18,
+                "text": "3",
+                "type": "number"
+              },
+              "end": 19,
+              "op": "-",
+              "start": 17,
+              "type": "unary"
+            },
+            "start": 5,
+            "type": "binary"
+          },
+          "start": 1,
+          "type": "binary"
+        },
+        "ok": true
+      },
+      "name": "exponent-and-negation"
+    },
+    {
+      "edn": "{:ast {:type :binary, :op \"+\", :left {:type :number, :text \"17\", :start 1, :end 3}, :right {:type :binary, :op \"*\", :left {:type :percent, :arg {:type :number, :text \"3\", :start 4, :end 5}, :start 4, :end 6}, :right {:type :number, :text \"81\", :start 7, :end 9}, :start 4, :end 9}, :start 1, :end 9}}",
+      "formula": "=17+3%*81",
+      "json": {
+        "ast": {
+          "end": 9,
+          "left": {
+            "end": 3,
+            "start": 1,
+            "text": "17",
+            "type": "number"
+          },
+          "op": "+",
+          "right": {
+            "end": 9,
+            "left": {
+              "arg": {
+                "end": 5,
+                "start": 4,
+                "text": "3",
+                "type": "number"
+              },
+              "end": 6,
+              "start": 4,
+              "type": "percent"
+            },
+            "op": "*",
+            "right": {
+              "end": 9,
+              "start": 7,
+              "text": "81",
+              "type": "number"
+            },
+            "start": 4,
+            "type": "binary"
+          },
+          "start": 1,
+          "type": "binary"
+        },
+        "ok": true
+      },
+      "name": "percent"
+    },
+    {
+      "edn": "{:ast {:type :binary, :op \"&\", :left {:type :string, :value \"Withholding - \", :start 1, :end 17}, :right {:type :ref, :kind :columns, :col \"E\", :to-col \"E\", :start 18, :end 21}, :start 1, :end 21}}",
+      "formula": "=\"Withholding - \"&E:E",
+      "json": {
+        "ast": {
+          "end": 21,
+          "left": {
+            "end": 17,
+            "start": 1,
+            "type": "string",
+            "value": "Withholding - "
+          },
+          "op": "&",
+          "right": {
+            "col": "E",
+            "end": 21,
+            "kind": "columns",
+            "start": 18,
+            "to-col": "E",
+            "type": "ref"
+          },
+          "start": 1,
+          "type": "binary"
+        },
+        "ok": true
+      },
+      "name": "concatenation"
+    },
+    {
+      "edn": "{:ast {:type :binary, :op \"<>\", :left {:type :ref, :kind :cell, :col \"AB\", :row 2, :col-abs? false, :row-abs? false, :start 1, :end 4}, :right {:type :number, :text \"33\", :start 6, :end 8}, :start 1, :end 8}}",
+      "formula": "=AB2<>33",
+      "json": {
+        "ast": {
+          "end": 8,
+          "left": {
+            "col": "AB",
+            "col-abs?": false,
+            "end": 4,
+            "kind": "cell",
+            "row": 2,
+            "row-abs?": false,
+            "start": 1,
+            "type": "ref"
+          },
+          "op": "<>",
+          "right": {
+            "end": 8,
+            "start": 6,
+            "text": "33",
+            "type": "number"
+          },
+          "start": 1,
+          "type": "binary"
+        },
+        "ok": true
+      },
+      "name": "comparison"
+    },
+    {
+      "edn": "{:ast {:type :binary, :op \"&\", :left {:type :string, :value \"say \\\"hi\\\"\", :start 1, :end 13}, :right {:type :string, :value \"a\\\\b\", :start 14, :end 19}, :start 1, :end 19}}",
+      "formula": "=\"say \"\"hi\"\"\"&\"a\\b\"",
+      "json": {
+        "ast": {
+          "end": 19,
+          "left": {
+            "end": 13,
+            "start": 1,
+            "type": "string",
+            "value": "say \"hi\""
+          },
+          "op": "&",
+          "right": {
+            "end": 19,
+            "start": 14,
+            "type": "string",
+            "value": "a\\b"
+          },
+          "start": 1,
+          "type": "binary"
+        },
+        "ok": true
+      },
+      "name": "string-escapes"
+    },
+    {
+      "edn": "{:ast {:type :function, :name \"IF\", :args [{:type :boolean, :value true, :start 4, :end 8} {:type :error, :value \"#N/A\", :start 9, :end 13} {:type :boolean, :value false, :start 14, :end 19}], :start 1, :end 20}}",
+      "formula": "=IF(true,#N/A,FALSE)",
+      "json": {
+        "ast": {
+          "args": [
+            {
+              "end": 8,
+              "start": 4,
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "end": 13,
+              "start": 9,
+              "type": "error",
+              "value": "#N/A"
+            },
+            {
+              "end": 19,
+              "start": 14,
+              "type": "boolean",
+              "value": false
+            }
+          ],
+          "end": 20,
+          "name": "IF",
+          "start": 1,
+          "type": "function"
+        },
+        "ok": true
+      },
+      "name": "boolean-and-error"
+    },
+    {
+      "edn": "{:ast {:type :binary, :op \"+\", :left {:type :binary, :op \"+\", :left {:type :binary, :op \"+\", :left {:type :ref, :kind :cell, :col \"A\", :row 1, :col-abs? true, :row-abs? true, :start 1, :end 5}, :right {:type :ref, :kind :cell, :col \"A\", :row 2, :col-abs? false, :row-abs? true, :start 6, :end 9}, :start 1, :end 9}, :right {:type :ref, :kind :cell, :col \"B\", :row 3, :col-abs? true, :row-abs? false, :start 10, :end 13}, :start 1, :end 13}, :right {:type :ref, :kind :cell, :col \"C\", :row 4, :col-abs? false, :row-abs? false, :start 14, :end 16}, :start 1, :end 16}}",
+      "formula": "=$A$1+A$2+$B3+C4",
+      "json": {
+        "ast": {
+          "end": 16,
+          "left": {
+            "end": 13,
+            "left": {
+              "end": 9,
+              "left": {
+                "col": "A",
+                "col-abs?": true,
+                "end": 5,
+                "kind": "cell",
+                "row": 1,
+                "row-abs?": true,
+                "start": 1,
+                "type": "ref"
+              },
+              "op": "+",
+              "right": {
+                "col": "A",
+                "col-abs?": false,
+                "end": 9,
+                "kind": "cell",
+                "row": 2,
+                "row-abs?": true,
+                "start": 6,
+                "type": "ref"
+              },
+              "start": 1,
+              "type": "binary"
+            },
+            "op": "+",
+            "right": {
+              "col": "B",
+              "col-abs?": true,
+              "end": 13,
+              "kind": "cell",
+              "row": 3,
+              "row-abs?": false,
+              "start": 10,
+              "type": "ref"
+            },
+            "start": 1,
+            "type": "binary"
+          },
+          "op": "+",
+          "right": {
+            "col": "C",
+            "col-abs?": false,
+            "end": 16,
+            "kind": "cell",
+            "row": 4,
+            "row-abs?": false,
+            "start": 14,
+            "type": "ref"
+          },
+          "start": 1,
+          "type": "binary"
+        },
+        "ok": true
+      },
+      "name": "cell-references"
+    },
+    {
+      "edn": "{:ast {:type :ref, :kind :cell, :sheet \"Sheet's\", :col \"A\", :row 2, :col-abs? false, :row-abs? false, :start 1, :end 14}}",
+      "formula": "='Sheet''s'!A2",
+      "json": {
+        "ast": {
+          "col": "A",
+          "col-abs?": false,
+          "end": 14,
+          "kind": "cell",
+          "row": 2,
+          "row-abs?": false,
+          "sheet": "Sheet's",
+          "start": 1,
+          "type": "ref"
+        },
+        "ok": true
+      },
+      "name": "quoted-sheet"
+    },
+    {
+      "edn": "{:ast {:type :range, :from {:type :ref, :kind :cell, :sheet \"COG\", :col \"A\", :row 3, :col-abs? false, :row-abs? false, :start 1, :end 9}, :to {:type :ref, :kind :cell, :sheet \"COG\", :col \"B\", :row 3, :col-abs? false, :row-abs? false, :start 10, :end 18}, :start 1, :end 18}}",
+      "formula": "='COG'!A3:'COG'!B3",
+      "json": {
+        "ast": {
+          "end": 18,
+          "from": {
+            "col": "A",
+            "col-abs?": false,
+            "end": 9,
+            "kind": "cell",
+            "row": 3,
+            "row-abs?": false,
+            "sheet": "COG",
+            "start": 1,
+            "type": "ref"
+          },
+          "start": 1,
+          "to": {
+            "col": "B",
+            "col-abs?": false,
+            "end": 18,
+            "kind": "cell",
+            "row": 3,
+            "row-abs?": false,
+            "sheet": "COG",
+            "start": 10,
+            "type": "ref"
+          },
+          "type": "range"
+        },
+        "ok": true
+      },
+      "name": "sheet-range"
+    },
+    {
+      "edn": "{:ast {:type :binary, :op \"+\", :left {:type :function, :name \"SUM\", :args [{:type :ref, :kind :columns, :sheet \"Income\", :col \"A\", :to-col \"A\", :start 5, :end 15}], :start 1, :end 16}, :right {:type :function, :name \"SUM\", :args [{:type :ref, :kind :rows, :row 1, :to-row 1, :start 21, :end 24}], :start 17, :end 25}, :start 1, :end 25}}",
+      "formula": "=SUM(Income!A:A)+SUM(1:1)",
+      "json": {
+        "ast": {
+          "end": 25,
+          "left": {
+            "args": [
+              {
+                "col": "A",
+                "end": 15,
+                "kind": "columns",
+                "sheet": "Income",
+                "start": 5,
+                "to-col": "A",
+                "type": "ref"
+              }
+            ],
+            "end": 16,
+            "name": "SUM",
+            "start": 1,
+            "type": "function"
+          },
+          "op": "+",
+          "right": {
+            "args": [
+              {
+                "end": 24,
+                "kind": "rows",
+                "row": 1,
+                "start": 21,
+                "to-row": 1,
+                "type": "ref"
+              }
+            ],
+            "end": 25,
+            "name": "SUM",
+            "start": 17,
+            "type": "function"
+          },
+          "start": 1,
+          "type": "binary"
+        },
+        "ok": true
+      },
+      "name": "column-and-row-ranges"
+    },
+    {
+      "edn": "{:ast {:type :function, :name \"SUM\", :args [{:type :range, :from {:type :ref, :kind :cell, :col \"Y\", :row 18, :col-abs? false, :row-abs? false, :start 5, :end 8}, :to {:type :ref, :kind :cell, :col \"Y\", :row 20, :col-abs? false, :row-abs? false, :start 9, :end 12}, :start 5, :end 12} {:type :missing, :start 13, :end 13}], :start 1, :end 14}}",
+      "formula": "=SUM(Y18:Y20,)",
+      "json": {
+        "ast": {
+          "args": [
+            {
+              "end": 12,
+              "from": {
+                "col": "Y",
+                "col-abs?": false,
+                "end": 8,
+                "kind": "cell",
+                "row": 18,
+                "row-abs?": false,
+                "start": 5,
+                "type": "ref"
+              },
+              "start": 5,
+              "to": {
+                "col": "Y",
+                "col-abs?": false,
+                "end": 12,
+                "kind": "cell",
+                "row": 20,
+                "row-abs?": false,
+                "start": 9,
+                "type": "ref"
+              },
+              "type": "range"
+            },
+            {
+              "end": 13,
+              "start": 13,
+              "type": "missing"
+            }
+          ],
+          "end": 14,
+          "name": "SUM",
+          "start": 1,
+          "type": "function"
+        },
+        "ok": true
+      },
+      "name": "function-and-omitted-argument"
+    },
+    {
+      "edn": "{:ast {:type :function, :name \"NOW\", :args [], :start 1, :end 6}}",
+      "formula": "=NOW()",
+      "json": {
+        "ast": {
+          "args": [],
+          "end": 6,
+          "name": "NOW",
+          "start": 1,
+          "type": "function"
+        },
+        "ok": true
+      },
+      "name": "no-arguments"
+    },
+    {
+      "edn": "{:ast {:type :function, :name \"TEXTJOIN\", :args [{:type :string, :value \",\", :start 16, :end 19} {:type :boolean, :value true, :start 20, :end 24} {:type :ref, :kind :cell, :col \"B\", :row 7, :col-abs? false, :row-abs? false, :start 25, :end 27} {:type :string, :value \"a\", :start 28, :end 31}], :start 1, :end 32}}",
+      "formula": "=_xlfn.TEXTJOIN(\",\",TRUE,B7,\"a\")",
+      "json": {
+        "ast": {
+          "args": [
+            {
+              "end": 19,
+              "start": 16,
+              "type": "string",
+              "value": ","
+            },
+            {
+              "end": 24,
+              "start": 20,
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "col": "B",
+              "col-abs?": false,
+              "end": 27,
+              "kind": "cell",
+              "row": 7,
+              "row-abs?": false,
+              "start": 25,
+              "type": "ref"
+            },
+            {
+              "end": 31,
+              "start": 28,
+              "type": "string",
+              "value": "a"
+            }
+          ],
+          "end": 32,
+          "name": "TEXTJOIN",
+          "start": 1,
+          "type": "function"
+        },
+        "ok": true
+      },
+      "name": "xlfn-prefix"
+    },
+    {
+      "edn": "{:ast {:type :function, :name \"PS.MATCHES\", :args [{:type :string, :value \"1\", :start 12, :end 15} {:type :range, :from {:type :ref, :kind :cell, :col \"A\", :row 2, :col-abs? false, :row-abs? false, :start 16, :end 18}, :to {:type :ref, :kind :cell, :col \"B\", :row 3, :col-abs? false, :row-abs? false, :start 19, :end 21}, :start 16, :end 21} {:type :number, :text \"2\", :start 22, :end 23}], :start 1, :end 24}}",
+      "formula": "=PS.MATCHES(\"1\",A2:B3,2)",
+      "json": {
+        "ast": {
+          "args": [
+            {
+              "end": 15,
+              "start": 12,
+              "type": "string",
+              "value": "1"
+            },
+            {
+              "end": 21,
+              "from": {
+                "col": "A",
+                "col-abs?": false,
+                "end": 18,
+                "kind": "cell",
+                "row": 2,
+                "row-abs?": false,
+                "start": 16,
+                "type": "ref"
+              },
+              "start": 16,
+              "to": {
+                "col": "B",
+                "col-abs?": false,
+                "end": 21,
+                "kind": "cell",
+                "row": 3,
+                "row-abs?": false,
+                "start": 19,
+                "type": "ref"
+              },
+              "type": "range"
+            },
+            {
+              "end": 23,
+              "start": 22,
+              "text": "2",
+              "type": "number"
+            }
+          ],
+          "end": 24,
+          "name": "PS.MATCHES",
+          "start": 1,
+          "type": "function"
+        },
+        "ok": true
+      },
+      "name": "dotted-function-name"
+    },
+    {
+      "edn": "{:ast {:type :function, :name \"SUM\", :args [{:type :intersect, :left {:type :ref, :kind :columns, :col \"A\", :to-col \"C\", :start 5, :end 8}, :right {:type :ref, :kind :columns, :col \"C\", :to-col \"C\", :start 9, :end 12}, :start 5, :end 12}], :start 1, :end 13}}",
+      "formula": "=SUM(A:C C:C)",
+      "json": {
+        "ast": {
+          "args": [
+            {
+              "end": 12,
+              "left": {
+                "col": "A",
+                "end": 8,
+                "kind": "columns",
+                "start": 5,
+                "to-col": "C",
+                "type": "ref"
+              },
+              "right": {
+                "col": "C",
+                "end": 12,
+                "kind": "columns",
+                "start": 9,
+                "to-col": "C",
+                "type": "ref"
+              },
+              "start": 5,
+              "type": "intersect"
+            }
+          ],
+          "end": 13,
+          "name": "SUM",
+          "start": 1,
+          "type": "function"
+        },
+        "ok": true
+      },
+      "name": "intersection"
+    },
+    {
+      "edn": "{:ast {:type :function, :name \"SUM\", :args [{:type :union, :items [{:type :ref, :kind :cell, :col \"A\", :row 1, :col-abs? false, :row-abs? false, :start 6, :end 8} {:type :ref, :kind :cell, :col \"B\", :row 1, :col-abs? false, :row-abs? false, :start 9, :end 11}], :start 5, :end 12}], :start 1, :end 13}}",
+      "formula": "=SUM((A1,B1))",
+      "json": {
+        "ast": {
+          "args": [
+            {
+              "end": 12,
+              "items": [
+                {
+                  "col": "A",
+                  "col-abs?": false,
+                  "end": 8,
+                  "kind": "cell",
+                  "row": 1,
+                  "row-abs?": false,
+                  "start": 6,
+                  "type": "ref"
+                },
+                {
+                  "col": "B",
+                  "col-abs?": false,
+                  "end": 11,
+                  "kind": "cell",
+                  "row": 1,
+                  "row-abs?": false,
+                  "start": 9,
+                  "type": "ref"
+                }
+              ],
+              "start": 5,
+              "type": "union"
+            }
+          ],
+          "end": 13,
+          "name": "SUM",
+          "start": 1,
+          "type": "function"
+        },
+        "ok": true
+      },
+      "name": "union"
+    },
+    {
+      "edn": "{:ast {:type :array, :rows [[{:type :number, :text \"1\", :start 2, :end 3} {:type :number, :text \"-2.50\", :start 4, :end 9}] [{:type :string, :value \"x\", :start 10, :end 13} {:type :boolean, :value true, :start 14, :end 18}]], :start 1, :end 19}}",
+      "formula": "={1,-2.50;\"x\",TRUE}",
+      "json": {
+        "ast": {
+          "end": 19,
+          "rows": [
+            [
+              {
+                "end": 3,
+                "start": 2,
+                "text": "1",
+                "type": "number"
+              },
+              {
+                "end": 9,
+                "start": 4,
+                "text": "-2.50",
+                "type": "number"
+              }
+            ],
+            [
+              {
+                "end": 13,
+                "start": 10,
+                "type": "string",
+                "value": "x"
+              },
+              {
+                "end": 18,
+                "start": 14,
+                "type": "boolean",
+                "value": true
+              }
+            ]
+          ],
+          "start": 1,
+          "type": "array"
+        },
+        "ok": true
+      },
+      "name": "array-constant"
+    },
+    {
+      "edn": "{:ast {:type :implicit, :arg {:type :ref, :kind :columns, :col \"A\", :to-col \"A\", :start 2, :end 5}, :start 1, :end 5}}",
+      "formula": "=@A:A",
+      "json": {
+        "ast": {
+          "arg": {
+            "col": "A",
+            "end": 5,
+            "kind": "columns",
+            "start": 2,
+            "to-col": "A",
+            "type": "ref"
+          },
+          "end": 5,
+          "start": 1,
+          "type": "implicit"
+        },
+        "ok": true
+      },
+      "name": "implicit-intersection"
+    },
+    {
+      "edn": "{:ast {:type :function, :name \"SUM\", :args [{:type :spill, :arg {:type :ref, :kind :cell, :col \"A\", :row 2, :col-abs? false, :row-abs? false, :start 5, :end 7}, :start 5, :end 8}], :start 1, :end 9}}",
+      "formula": "=SUM(A2#)",
+      "json": {
+        "ast": {
+          "args": [
+            {
+              "arg": {
+                "col": "A",
+                "col-abs?": false,
+                "end": 7,
+                "kind": "cell",
+                "row": 2,
+                "row-abs?": false,
+                "start": 5,
+                "type": "ref"
+              },
+              "end": 8,
+              "start": 5,
+              "type": "spill"
+            }
+          ],
+          "end": 9,
+          "name": "SUM",
+          "start": 1,
+          "type": "function"
+        },
+        "ok": true
+      },
+      "name": "spill"
+    },
+    {
+      "edn": "{:ast {:type :binary, :op \"^\", :left {:type :binary, :op \"*\", :parens true, :left {:type :number, :text \"401\", :start 2, :end 5}, :right {:type :number, :text \"31\", :start 6, :end 8}, :start 1, :end 9}, :right {:type :number, :text \"3\", :start 10, :end 11}, :start 1, :end 11}}",
+      "formula": "=(401*31)^3",
+      "json": {
+        "ast": {
+          "end": 11,
+          "left": {
+            "end": 9,
+            "left": {
+              "end": 5,
+              "start": 2,
+              "text": "401",
+              "type": "number"
+            },
+            "op": "*",
+            "parens": true,
+            "right": {
+              "end": 8,
+              "start": 6,
+              "text": "31",
+              "type": "number"
+            },
+            "start": 1,
+            "type": "binary"
+          },
+          "op": "^",
+          "right": {
+            "end": 11,
+            "start": 10,
+            "text": "3",
+            "type": "number"
+          },
+          "start": 1,
+          "type": "binary"
+        },
+        "ok": true
+      },
+      "name": "parentheses"
+    },
+    {
+      "edn": "{:ast {:type :function, :name \"IF\", :args [{:type :name, :name \"rounding\", :start 4, :end 12} {:type :number, :text \"1\", :start 13, :end 14} {:type :number, :text \"0\", :start 15, :end 16}], :start 1, :end 17}}",
+      "formula": "=IF(rounding,1,0)",
+      "json": {
+        "ast": {
+          "args": [
+            {
+              "end": 12,
+              "name": "rounding",
+              "start": 4,
+              "type": "name"
+            },
+            {
+              "end": 14,
+              "start": 13,
+              "text": "1",
+              "type": "number"
+            },
+            {
+              "end": 16,
+              "start": 15,
+              "text": "0",
+              "type": "number"
+            }
+          ],
+          "end": 17,
+          "name": "IF",
+          "start": 1,
+          "type": "function"
+        },
+        "ok": true
+      },
+      "name": "unresolved-name"
+    },
+    {
+      "edn": "{:ast {:type :binary, :op \"*\", :left {:type :binary, :op \"/\", :left {:type :named, :name \"interest\", :formula \"ROUND(A23-17,2)\", :expr {:type :function, :name \"ROUND\", :args [{:type :binary, :op \"-\", :left {:type :ref, :kind :cell, :col \"A\", :row 23, :col-abs? false, :row-abs? false, :start 6, :end 9}, :right {:type :number, :text \"17\", :start 10, :end 12}, :start 6, :end 12} {:type :number, :text \"2\", :start 13, :end 14}], :start 0, :end 15}, :start 1, :end 9}, :right {:type :number, :text \"12\", :start 10, :end 12}, :start 1, :end 12}, :right {:type :number, :text \"100\", :start 13, :end 16}, :start 1, :end 16}}",
+      "formula": "=interest/12*100",
+      "json": {
+        "ast": {
+          "end": 16,
+          "left": {
+            "end": 12,
+            "left": {
+              "end": 9,
+              "expr": {
+                "args": [
+                  {
+                    "end": 12,
+                    "left": {
+                      "col": "A",
+                      "col-abs?": false,
+                      "end": 9,
+                      "kind": "cell",
+                      "row": 23,
+                      "row-abs?": false,
+                      "start": 6,
+                      "type": "ref"
+                    },
+                    "op": "-",
+                    "right": {
+                      "end": 12,
+                      "start": 10,
+                      "text": "17",
+                      "type": "number"
+                    },
+                    "start": 6,
+                    "type": "binary"
+                  },
+                  {
+                    "end": 14,
+                    "start": 13,
+                    "text": "2",
+                    "type": "number"
+                  }
+                ],
+                "end": 15,
+                "name": "ROUND",
+                "start": 0,
+                "type": "function"
+              },
+              "formula": "ROUND(A23-17,2)",
+              "name": "interest",
+              "start": 1,
+              "type": "named"
+            },
+            "op": "/",
+            "right": {
+              "end": 12,
+              "start": 10,
+              "text": "12",
+              "type": "number"
+            },
+            "start": 1,
+            "type": "binary"
+          },
+          "op": "*",
+          "right": {
+            "end": 16,
+            "start": 13,
+            "text": "100",
+            "type": "number"
+          },
+          "start": 1,
+          "type": "binary"
+        },
+        "ok": true
+      },
+      "name": "named-formula",
+      "names": {
+        "interest": "ROUND(A23-17,2)"
+      }
+    },
+    {
+      "edn": "{:ast {:type :named, :name \"INTEREST\", :formula \"A1\", :expr {:type :ref, :kind :cell, :col \"A\", :row 1, :col-abs? false, :row-abs? false, :start 0, :end 2}, :start 1, :end 9}}",
+      "formula": "=INTEREST",
+      "json": {
+        "ast": {
+          "end": 9,
+          "expr": {
+            "col": "A",
+            "col-abs?": false,
+            "end": 2,
+            "kind": "cell",
+            "row": 1,
+            "row-abs?": false,
+            "start": 0,
+            "type": "ref"
+          },
+          "formula": "A1",
+          "name": "INTEREST",
+          "start": 1,
+          "type": "named"
+        },
+        "ok": true
+      },
+      "name": "named-formula-case",
+      "names": {
+        "interest": "=A1"
+      }
+    },
+    {
+      "edn": "{:ast {:type :named, :name \"net\", :formula \"gross-tax\", :expr {:type :binary, :op \"-\", :left {:type :named, :name \"gross\", :formula \"A2\", :expr {:type :ref, :kind :cell, :col \"A\", :row 2, :col-abs? false, :row-abs? false, :start 0, :end 2}, :start 0, :end 5}, :right {:type :named, :name \"tax\", :formula \"B2*rate\", :expr {:type :binary, :op \"*\", :left {:type :ref, :kind :cell, :col \"B\", :row 2, :col-abs? false, :row-abs? false, :start 0, :end 2}, :right {:type :named, :name \"rate\", :formula \"0.3\", :expr {:type :number, :text \"0.3\", :start 0, :end 3}, :start 3, :end 7}, :start 0, :end 7}, :start 6, :end 9}, :start 0, :end 9}, :start 1, :end 4}}",
+      "formula": "=net",
+      "json": {
+        "ast": {
+          "end": 4,
+          "expr": {
+            "end": 9,
+            "left": {
+              "end": 5,
+              "expr": {
+                "col": "A",
+                "col-abs?": false,
+                "end": 2,
+                "kind": "cell",
+                "row": 2,
+                "row-abs?": false,
+                "start": 0,
+                "type": "ref"
+              },
+              "formula": "A2",
+              "name": "gross",
+              "start": 0,
+              "type": "named"
+            },
+            "op": "-",
+            "right": {
+              "end": 9,
+              "expr": {
+                "end": 7,
+                "left": {
+                  "col": "B",
+                  "col-abs?": false,
+                  "end": 2,
+                  "kind": "cell",
+                  "row": 2,
+                  "row-abs?": false,
+                  "start": 0,
+                  "type": "ref"
+                },
+                "op": "*",
+                "right": {
+                  "end": 7,
+                  "expr": {
+                    "end": 3,
+                    "start": 0,
+                    "text": "0.3",
+                    "type": "number"
+                  },
+                  "formula": "0.3",
+                  "name": "rate",
+                  "start": 3,
+                  "type": "named"
+                },
+                "start": 0,
+                "type": "binary"
+              },
+              "formula": "B2*rate",
+              "name": "tax",
+              "start": 6,
+              "type": "named"
+            },
+            "start": 0,
+            "type": "binary"
+          },
+          "formula": "gross-tax",
+          "name": "net",
+          "start": 1,
+          "type": "named"
+        },
+        "ok": true
+      },
+      "name": "nested-names",
+      "names": {
+        "gross": "A2",
+        "net": "gross-tax",
+        "rate": "0.3",
+        "tax": "B2*rate"
+      }
+    },
+    {
+      "edn": "{:error {:message \"The formula ends where an operand is expected.\", :position 1}}",
+      "formula": "=",
+      "json": {
+        "error": {
+          "message": "The formula ends where an operand is expected.",
+          "position": 1
+        },
+        "ok": false
+      },
+      "name": "error-empty"
+    },
+    {
+      "edn": "{:error {:message \"A string starting at character 2 is never closed.\", :position 1}}",
+      "formula": "=\"abc",
+      "json": {
+        "error": {
+          "message": "A string starting at character 2 is never closed.",
+          "position": 1
+        },
+        "ok": false
+      },
+      "name": "error-unclosed-string"
+    },
+    {
+      "edn": "{:error {:message \"The + at character 3 has nothing after it.\", :position 2}}",
+      "formula": "=1+",
+      "json": {
+        "error": {
+          "message": "The + at character 3 has nothing after it.",
+          "position": 2
+        },
+        "ok": false
+      },
+      "name": "error-dangling-operator"
+    },
+    {
+      "edn": "{:error {:message \"The ) at character 9 has no matching (.\", :position 8}}",
+      "formula": "=SUM(A1))",
+      "json": {
+        "error": {
+          "message": "The ) at character 9 has no matching (.",
+          "position": 8
+        },
+        "ok": false
+      },
+      "name": "error-unmatched-paren"
+    },
+    {
+      "edn": "{:error {:message \"Unknown error value #N/A! at character 13.\", :position 12}}",
+      "formula": "=SUM(A2:B3, #N/A!)",
+      "json": {
+        "error": {
+          "message": "Unknown error value #N/A! at character 13.",
+          "position": 12
+        },
+        "ok": false
+      },
+      "name": "error-unknown-error-value"
+    },
+    {
+      "edn": "{:error {:message \"The name a refers to itself, through a → b → a.\", :position 3}}",
+      "formula": "=1+a",
+      "json": {
+        "error": {
+          "message": "The name a refers to itself, through a → b → a.",
+          "position": 3
+        },
+        "ok": false
+      },
+      "name": "error-name-cycle",
+      "names": {
+        "a": "b*2",
+        "b": "a+1"
+      }
+    },
+    {
+      "edn": "{:error {:message \"The name rate refers to ROUND(A1, which can't be read: The ( at character 6 is never closed.\", :position 3}}",
+      "formula": "=1+rate",
+      "json": {
+        "error": {
+          "message": "The name rate refers to ROUND(A1, which can't be read: The ( at character 6 is never closed.",
+          "position": 3
+        },
+        "ok": false
+      },
+      "name": "error-unreadable-name",
+      "names": {
+        "rate": "ROUND(A1"
+      }
+    }
+  ],
+  "version": "1"
+}

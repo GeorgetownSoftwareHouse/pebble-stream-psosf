@@ -17,6 +17,8 @@
    diff      entries entries   -> diff (complete and versioned; see psosf.diff)
    summarize diff [options]    -> {\"summary\" \"...\", \"details\" \"...\", \"report\" [\"...\"]}
    patch     entries diff      -> entries
+   parse-formula formula [options] -> {\"ok\" true, \"ast\" {...}} | {\"ok\" false, \"error\" {...}}
+   parse-formula-edn formula [options] -> the same result as EDN text
 
    entries is a map of archive path to file text. options may hold
    \"allowed-functions\", a list of function names.
@@ -29,6 +31,7 @@
             #?(:clj [psosf.sign] :cljr [psosf.sign])
             [psosf.core :as core]
             [psosf.diff :as diff]
+            [psosf.formula :as formula]
             [psosf.json :as json]))
 
 ;; ========================================================
@@ -263,6 +266,48 @@
           {"psosf-diff" diff/format-version "identical" false "comparable" false
            "errors" {"from" (errs (:errors a)) "to" (errs (:errors b))} "files" {}}
           (diff (:entries a) (:entries b)))))))
+
+(defn- formula-options [{:strs [names]}]
+  (cond-> {} (seq names) (assoc :names names)))
+
+(defn parse-formula
+  "Parses an Excel formula (text beginning with =) into its syntax tree, as
+   JSON-shaped data: {\"ok\" true, \"ast\" node} or {\"ok\" false, \"error\"
+   {\"message\", \"position\"}}. Node types and keyword values are strings
+   (\"binary\", \"cell\"); numbers keep their exact text. options may hold
+   \"names\", a map of name to formula text, to resolve named formulas."
+  ([formula-text] (parse-formula formula-text {}))
+  ([formula-text options]
+   (let [{:keys [ast error]} (formula/parse formula-text (formula-options options))]
+     (if error
+       {"ok" false "error" (formula/->json-data error)}
+       {"ok" true "ast" (formula/->json-data ast)}))))
+
+(defn parse-formula-edn
+  "Parses an Excel formula into its syntax tree, as EDN text: exactly what
+   psosf.formula/parse returns, {:ast node} or {:error {:message :position}},
+   with keywords kept. Keys follow a fixed order, so the text is identical on
+   every platform. options may hold \"names\", as for parse-formula."
+  ([formula-text] (parse-formula-edn formula-text {}))
+  ([formula-text options]
+   (formula/write-edn (formula/parse formula-text (formula-options options)))))
+
+(defn parse-formula-json
+  "{\"formula\", \"names\"?, \"format\"?} -> JSON text. With \"format\" \"json\" (the
+   default), the result of parse-formula. With \"format\" \"edn\", {\"ok\", \"edn\"},
+   where \"edn\" holds the EDN text of parse-formula-edn: EDN can't travel as a
+   JSON response itself, and a bare {\"error\"} response means the call failed,
+   which a formula with a syntax error is not."
+  [text]
+  (let [{:strs [formula format] :as req} (json/read-str text)]
+    (when-not (string? formula)
+      (throw (ex-info "The request needs \"formula\", the formula's text." {})))
+    (json/write-compact
+     (case (or format "json")
+       "json" (parse-formula formula req)
+       "edn" (let [result (formula/parse formula (formula-options req))]
+               {"ok" (contains? result :ast) "edn" (formula/write-edn result)})
+       (throw (ex-info (str "\"format\" must be \"json\" or \"edn\", not \"" format "\".") {}))))))
 
 (defn read-json
   "{\"entries\": {...}} -> {\"archive\" ..., \"errors\" ..., \"warnings\" ...}, as JSON text."

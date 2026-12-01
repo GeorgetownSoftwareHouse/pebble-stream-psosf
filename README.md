@@ -255,6 +255,30 @@ $ bb diff before.psosf after.psosf
 
 1 manifest field changed (name). In "Accounts", 1 column added, 1 directive changed, 3 rows changed (2 formulas), 1 row added and 1 row removed.
 
+## Parsing formulas
+
+`psosf.formula` parses Excel formulas into a syntax tree: the same tree in every language, so Zen, the compiler, Flow and agents all read a formula identically. Numbers keep their exact text (`"17.1"`, never `17.1`), so a runtime can choose doubles or BigDecimals without losing digits, and each node records the characters it came from. A names map resolves named formulas.
+
+The tree comes as EDN, with keywords, for Clojure readers, or as JSON for everyone else:
+
+```clojure
+(require '[psosf.formula :as formula])
+(formula/parse "=31+2/17.1")
+;; => {:ast {:type :binary, :op "+", :left {:type :number, :text "31", :start 1, :end 3}, ...}}
+(formula/parse "=interest/12" {:names {"interest" "ROUND(A23-17,2)"}})
+(formula/write-edn (formula/parse "=31+2/17.1"))   ; EDN text, identical on every platform
+```
+
+| Language | JSON | EDN text |
+|---|---|---|
+| JavaScript | `parseFormula(f, {names})` | `parseFormula(f, {names, format: "edn"})` |
+| Python | `psosf.parse_formula(f, names)` | `psosf.parse_formula_edn(f, names)` |
+| Java | `Psosf.parseFormula(f, names)` | `Psosf.parseFormulaEdn(f, names)` |
+| .NET | `Psosf.ParseFormula(f, names)` | `Psosf.ParseFormulaEdn(f, names)` |
+| C | `psosf_parse_formula_json` | the same, with `"format": "edn"` |
+
+The JSON result is `{"ok": true, "ast": node}`, or `{"ok": false, "error": {"message", "position"}}` for a formula Excel would refuse. Node types are listed in the API schema (`schema/psosf-api-v1.schema.json`, `formula-node`), and `conformance/formulas.json` holds the trees every language must return.
+
 ## Archive
 - The name changed from `Conformance` to `Account Balances`.
 

@@ -81,6 +81,10 @@
    :task (do (require 'pebblestream.directives.cli)
              (System/exit ((resolve 'pebblestream.directives.cli/run) *command-line-args*)))}
 
+  conformance:generate-formulas
+  {:doc  "Regenerate the formula conformance cases from conformance/generate_formulas.clj"
+   :task (shell "bb -cp src conformance/generate_formulas.clj")}
+
   conformance:generate-signatures
   {:doc  "Regenerate the signature conformance cases (new keys each run)"
    :task (shell "bb -cp src conformance/generate_signatures.clj")}
