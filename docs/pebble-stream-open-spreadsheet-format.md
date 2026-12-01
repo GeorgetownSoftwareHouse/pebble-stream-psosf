@@ -158,7 +158,7 @@ Each worksheet file is a CSV file with a four-line preamble followed by the work
 
 | Line | Contents | Required |
 |---|---|---|
-| 1 | **Annotations**: the note attached to each header cell, holding PebbleScript and free-form comments | The line is required; each cell may be blank |
+| 1 | **Annotations**: the comment or note attached to each header cell, holding PebbleScript and free-form comments | The line is required; each cell may be blank |
 | 2 | **Types**: each column's primitive type: `text`, `number`, `boolean` or `date` | Yes, every cell |
 | 3 | **Formatting**: an optional Zen palette style for each column | The line is required; each cell may be blank |
 | 4 | **Headers**: the column headers | Yes, every cell |
@@ -168,7 +168,7 @@ Every line has exactly as many fields as there are headers, including lines whos
 
 ### Line 1: Annotations
 
-In Excel, PebbleScript is written in the note on a header cell, and the same note may also contain free-form comments written by the pebbler. Line 1 carries that note exactly as it appears in Excel: one CSV field per column, holding the full text of that column's header note.
+In Excel, PebbleScript is written in a comment or note on a header cell (see [Comments and notes](#comments-and-notes)), and the same text may also contain free-form comments written by the pebbler. Line 1 carries that text exactly as it appears in Excel: one CSV field per column, holding the full text of that column's header note.
 
 Within an annotation, each line is either PebbleScript or comment:
 
@@ -179,7 +179,7 @@ Lines are separated by line feeds inside the CSV field, so any annotation with m
 
 By convention, worksheet-level directives, such as `pebblestream:from` or `pebblestream:do-not-compile`, are written in the annotation of the first column, as they are in Excel. Follow this convention so worksheets are easy to read and review. The compiler does not require it and accepts a worksheet-level directive in any column's annotation.
 
-Because the annotation is kept verbatim, converting between PSOSF and Excel never splits or merges text: the note in Excel and the field in line 1 are the same string.
+Because the annotation is kept verbatim, converting between PSOSF and Excel never splits or merges text: the annotation in Excel and the field in line 1 are the same string.
 
 For example, this annotation mixes a comment with three directives:
 
@@ -432,7 +432,7 @@ Read as worksheets, `Accounts`:
 
 | | A | B | C |
 |---|---|---|---|
-| **Note** | Account identifier from the general ledger. | `pebblestream:not-blank`<br>Customer classification: individual or corporate. | Balance in US dollars. |
+| **Annotation** | Account identifier from the general ledger. | `pebblestream:not-blank`<br>Customer classification: individual or corporate. | Balance in US dollars. |
 | **Type** | text | text | number |
 | **1** | **id** | **type** | **amount** |
 | **2** | 1 | individual | 435 |
@@ -443,7 +443,7 @@ and `Account Totals`:
 
 | | A | B | C |
 |---|---|---|---|
-| **Note** | Totals of all balances, by account type.<br>`pebblestream:from("Accounts")`<br>`pebblestream:group("type")`<br>`pebblestream:sum("amount", "total")` | | `pebblestream:fail` |
+| **Annotation** | Totals of all balances, by account type.<br>`pebblestream:from("Accounts")`<br>`pebblestream:group("type")`<br>`pebblestream:sum("amount", "total")` | | `pebblestream:fail` |
 | **Type** | text | number | boolean |
 | **1** | **type** | **total** | **total is negative** |
 | **2** | | | `=B2<0` |
@@ -462,7 +462,7 @@ A PSOSF archive and an Excel workbook can represent the same spreadsheet. This s
 |---|---|
 | Worksheet file | Worksheet of the same name |
 | Worksheet order in `sheets` | Tab order |
-| Line 1 (annotations) | The note on each header cell, verbatim |
+| Line 1 (annotations) | The comment or note on each header cell, verbatim (see below) |
 | Line 2 (types) | Recorded in the manifest part (see below); the cell values in that column are written as that type |
 | Line 3 (formatting) | The formatting of the column's data cells |
 | Line 4 (headers) | Row 1 cell values |
@@ -470,6 +470,13 @@ A PSOSF archive and an Excel workbook can represent the same spreadsheet. This s
 | `manifest.json` | The PSOSF manifest custom XML part |
 | `tests/` | The PSOSF tests custom XML part |
 | `signatures.json` | The PSOSF signatures custom XML part |
+
+### Comments and notes
+
+Excel can attach two kinds of text to a cell: a **threaded comment** (shown in the Comments pane) and a **note** (the older sticky note). Either may hold a header cell's annotation, and the two are equally valid.
+
+- **Reading.** A converter takes a header cell's annotation from its threaded comment, or, when it has none, from its note. A cell can't hold both: the legacy note Excel stores behind a threaded comment is part of that comment, not a separate note. A threaded comment's replies are not part of the annotation.
+- **Writing.** A converter writes each annotation as a threaded comment, with the legacy note Excel stores beside every threaded comment for older versions of Excel. Pebble Stream Zen currently reads annotations from threaded comments only, so a workbook whose annotations are notes doesn't compile in Zen yet.
 
 ### The manifest in a workbook
 
@@ -536,7 +543,7 @@ For each worksheet, in tab order:
 
 1. **Skip worksheets that are not compiled.** A worksheet carrying `pebblestream:do-not-compile` is not exported. Chart sheets are not exported.
 2. **Find the rectangle.** Headers are the contiguous non-blank cells of row 1, starting at A1. Data rows run from row 2 to the last row with any content within the header columns. Missing headers and blank columns are reported as the compiler reports them; the converter does not guess. In a compact export, the data rows are then reduced as [Compact and full export](#compact-and-full-export) describes, and the number of rows dropped from each worksheet is reported.
-3. **Write line 1** from each header cell's note, verbatim, with line endings normalized to LF. A header cell without a note gets a blank field.
+3. **Write line 1** from each header cell's annotation (its threaded comment, or else its note; see [Comments and notes](#comments-and-notes)), verbatim, with line endings normalized to LF. A header cell with neither gets a blank field.
 4. **Write line 2** from the manifest part's `column-types` for that worksheet and header. A column with no entry gets the type the compiler determines for it.
 5. **Write line 3.** If every data cell in a column has the same formatting, write it as a style, with the column's width as `columnWidth`. When the cells were styled from a Zen palette style, include its `name`, `id` and `palette-id`. If the column has no data rows, or its cells are formatted differently from one another, write a blank field and report the column.
 6. **Write line 4** from the row 1 values.
@@ -560,14 +567,14 @@ Then write `manifest.json`:
 
 Entries in `column-types` for worksheets or headers that no longer exist are discarded. If the workbook has a tests part, write each test to `tests/`. If the workbook has a signatures part, write its content to `signatures.json` unchanged, even if the workbook has been edited since it was signed, so that verification reports the change rather than hiding it.
 
-Anything the converter drops is listed in its report, with locations: cells outside a worksheet's rectangle, notes on cells other than header cells, threaded comments, worksheets skipped for `pebblestream:do-not-compile`, and chart sheets.
+Anything the converter drops is listed in its report, with locations: cells outside a worksheet's rectangle, comments and notes on cells other than header cells, replies to threaded comments, worksheets skipped for `pebblestream:do-not-compile`, and chart sheets.
 
 ### PSOSF to Excel
 
 Before writing anything, the converter checks the whole archive. An archive with an invalid field, or one that breaks any rule under [Security](#security), is refused and no workbook is produced.
 
 1. Create one worksheet per entry in `sheets`, in that order, with the same name. New workbooks use the 1900 date system.
-2. Write each header in row 1, and attach the column's line 1 annotation to the header cell as a note, verbatim once its escaping is removed. A blank annotation adds no note.
+2. Write each header in row 1, and attach the column's line 1 annotation to the header cell as a threaded comment, verbatim once its escaping is removed (see [Comments and notes](#comments-and-notes)). A blank annotation adds no comment.
 3. Write each data line into the corresponding row, reading each field as [Escaping fields](#escaping-fields) describes and interpreting it by its column's line 2 type:
    - A field starting with `psosf:` is written as a formula, without the prefix.
    - A field starting with `'` is written as text, without the apostrophe.
@@ -584,7 +591,7 @@ Each column's line 3 style, if any, is applied to the data cells in that column,
 ### Round trips
 
 - **PSOSF → Excel → PSOSF** produces an identical archive, file for file. Signatures therefore survive a round trip through Excel, provided the workbook is not edited.
-- **Excel → PSOSF → Excel** with a full export preserves everything the compiler reads (notes on header cells, headers, values, formulas, column types), the manifest, and the formatting of columns whose data cells are formatted uniformly. Header formatting, formatting that varies within a column, the widths of unstyled columns, row heights, charts, notes on other cells, threaded comments, content outside each worksheet's rectangle and `pebblestream:do-not-compile` worksheets are not carried. A compact export also leaves out the rows it drops, while keeping every formula, directive, header, type and style.
+- **Excel → PSOSF → Excel** with a full export preserves everything the compiler reads (annotations on header cells, headers, values, formulas, column types), the manifest, and the formatting of columns whose data cells are formatted uniformly. Header formatting, formatting that varies within a column, the widths of unstyled columns, row heights, charts, notes on other cells, threaded comments, content outside each worksheet's rectangle and `pebblestream:do-not-compile` worksheets are not carried. A compact export also leaves out the rows it drops, while keeping every formula, directive, header, type and style.
 
 ### When the manifest is missing
 

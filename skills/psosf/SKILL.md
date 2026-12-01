@@ -1,7 +1,7 @@
 ---
 name: psosf
 description: 'Create, edit, check, review and diff Pebble Stream Open Spreadsheet Format (PSOSF) archives (.psosf) - spreadsheets as plain text, with one CSV file per worksheet, a manifest, PebbleScript directives and tests, in a ZIP archive. Use this skill whenever the user wants to build or change a .psosf file or a Pebble Stream spreadsheet (a "pebble"), write or fix PebbleScript (pebblestream: directives), turn spreadsheet logic or a description of a calculation into a Pebble Stream model, check why an archive is invalid, or review what changed between two versions, even if they never say "PSOSF".'
-compatibility: The checking, packing and diffing tools need Node.js 18 or later and access to the npm registry on first use.
+compatibility: The checking, packing and diffing tools need Node.js 18 or later and access to the npm registry on first use. The Excel converter needs Python 3 with openpyxl.
 ---
 
 # PSOSF
@@ -29,6 +29,8 @@ To change an existing archive, `unpack` it into a folder, edit, check, and pack 
 | `pack FOLDER OUT.psosf` | Zips a folder into an archive. |
 | `unpack FILE.psosf FOLDER` | Unzips an archive (as untrusted input) into a folder. |
 | `diff BEFORE AFTER [--json]` | What changed between two versions: formulas, data, directives and columns, with cell addresses. |
+
+`scripts/psosf_to_xlsx.py MODEL OUT.xlsx` turns a folder or `.psosf` file into an Excel workbook that Zen opens as a model (see "Excel workbooks for Zen").
 
 If Node.js isn't available, follow the rules below with special care, and tell the user the archive hasn't been checked, so they validate it in Zen or with the Pebble Stream validate endpoint before deploying.
 
@@ -105,6 +107,14 @@ text,number,boolean
 type,total,total is negative
 ,,psosf:=B2<0
 ```
+
+## Excel workbooks for Zen
+
+When the user wants an Excel workbook (to open in Zen, or to share), convert the checked archive with `python3 scripts/psosf_to_xlsx.py MODEL OUT.xlsx` rather than building the workbook yourself.
+
+**Write each column's annotation as a comment on its header cell, because Zen currently reads comments only.** Excel has two kinds: *comments* (threaded, the Comments pane) and *notes* (the older sticky note). The PSOSF specification allows either, but Zen doesn't support notes yet, so a model whose PebbleScript is in notes won't compile in Zen. The PebbleScript and comment lines of line 1 go, verbatim, into a threaded comment on the column's row 1 header cell. The converter writes these correctly; libraries such as openpyxl can only write notes, so don't build Zen workbooks with openpyxl's `Comment`.
+
+The converter also stores the manifest, column types and tests inside the workbook, where Zen reads them, so the workbook converts back to the same archive. It adds no formatting, because unstyled columns must stay unformatted to round-trip; style columns in Zen with palette styles instead. A calculating worksheet shows only its template row in Excel, since Pebble Stream fills its rows when the model runs.
 
 ## Reading archives
 
