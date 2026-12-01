@@ -102,8 +102,10 @@ jobs:
           status=0
           for check in "clojars psosf" "clojars psosf-directives" "central psosf" "central psosf-directives" \
                        "npm psosf" "npm psosf-directives" "nuget PebbleStream.Psosf"; do
-            bash .github/scripts/published.sh $check "$v"
-            case $? in
+            # Capture the exit code: under bash -e, a bare "not published" (1) would end the step.
+            code=0
+            bash .github/scripts/published.sh $check "$v" || code=$?
+            case $code in
               0) echo "::error::$check $v is already published. Versions can't be reused: release a new version."; status=1 ;;
               1) echo "$check $v: not yet published" ;;
               *) echo "::error::Couldn't check $check $v; re-run when the registry responds."; status=1 ;;
