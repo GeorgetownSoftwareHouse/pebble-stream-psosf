@@ -101,9 +101,14 @@ jobs:
   publish:
     needs: release
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # npm trusted publishing: a short-lived credential from GitHub, no stored token
     env:
       HAS_CLOJARS: ${{ secrets.CLOJARS_PASSWORD != '' }}
-      HAS_NPM: ${{ secrets.NPM_TOKEN != '' }}
+      # npm: trusted publishing once the repository variable NPM_TRUSTED_PUBLISHING is true,
+      # or the NPM_TOKEN secret for the very first release, before the packages exist.
+      HAS_NPM: ${{ secrets.NPM_TOKEN != '' || vars.NPM_TRUSTED_PUBLISHING == 'true' }}
       HAS_NUGET: ${{ secrets.NUGET_API_KEY != '' }}
       HAS_CENTRAL: ${{ secrets.CENTRAL_PASSWORD != '' && secrets.GPG_PRIVATE_KEY != '' }}
     steps:
@@ -146,10 +151,13 @@ jobs:
       - name: Publish to npm
         if: env.HAS_NPM == 'true'
         env:
+          # Empty under trusted publishing; npm then uses GitHub's OIDC credential instead.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
+          # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
+          npm install -g npm@11
           for package in dist/npm/*.tgz; do
-            npm publish "$package" --access public
+            npm publish "$package" --access public --provenance
           done
       - uses: actions/download-artifact@v5
         if: env.HAS_NUGET == 'true'
