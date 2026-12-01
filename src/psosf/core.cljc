@@ -153,7 +153,7 @@
   (let [per-sheet (for [s sheets :let [file (str (:name s) ".csv")]]
                     (let [d (accept/directive-findings s file)]
                       {:errors (concat (accept/formula-errors s file allowed-functions) (:errors d))
-                       :warnings (:warnings d)}))]
+                       :warnings (concat (:warnings d) (accept/formula-warnings s file))}))]
     {:errors   (vec (concat (when (empty? allowed-functions)
                               [(err :allow-list-not-configured nil
                                     "No function allow-list is configured, so formulas cannot be checked.")])

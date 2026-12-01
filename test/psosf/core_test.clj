@@ -66,10 +66,21 @@
   (testing "compatible with an allow-list"
     (is (= :compatible (:level (core/classify entries {:allowed-functions allow})))))
   (testing "a function outside the allow-list"
-    (let [r (core/classify (assoc entries "Accounts.csv" (string/replace accounts-csv "psosf:=C2<=0" "psosf:=WEBSERVICE(\"\"https://x\"\")"))
+    (let [r (core/classify (assoc entries "Accounts.csv" (string/replace accounts-csv "psosf:=C2<=0" "\"psosf:=WEBSERVICE(\"\"https://x\"\")\""))
                            {:allowed-functions allow})]
       (is (= :valid (:level r)))
       (is (= [:function-not-allowed] (map :code (:compatibility-errors r))))))
+  (testing "a formula Excel would refuse to accept"
+    ;; the default allow-list (Pebble Stream's supported functions); fields with commas are quoted
+    (let [bad #(core/classify (assoc entries "Accounts.csv" (string/replace accounts-csv "psosf:=C2<=0" %)))]
+      (is (= [:formula-syntax] (map :code (:compatibility-errors (bad "psosf:=ROUND(C2")))))
+      (is (= [:wrong-argument-count] (map :code (:compatibility-errors (bad "psosf:=ROUND(C2)")))))
+      (is (= :compatible (:level (bad "\"psosf:=ROUND(C2,2)<=0\""))))))
+  (testing "a bounded vertical range is a warning"
+    (let [r (core/classify (assoc entries "Accounts.csv" (string/replace accounts-csv "psosf:=C2<=0" "psosf:=SUM(C2:C10)<=0")) {:allowed-functions allow})]
+      (is (= :compatible (:level r)))
+      (is (= [:bounded-range] (map :code (:warnings r))))
+      (is (= "Refer to the whole column, such as C:C, unless the range is deliberately fixed." (:fix (first (:warnings r)))))))
   (testing "external references and DDE"
     (is (= #{:external-reference}
            (set (map :code (:compatibility-errors (core/classify (assoc entries "Accounts.csv" (string/replace accounts-csv "psosf:=C2<=0" "psosf:=[Other.xlsx]Sheet1!A1")) {:allowed-functions allow}))))))

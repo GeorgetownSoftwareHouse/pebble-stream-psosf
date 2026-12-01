@@ -1,0 +1,24 @@
+{
+  "description": "A formula Excel would refuse, here with an unclosed parenthesis, makes the archive valid but not compatible: Pebble Stream's compiler expects formulas Excel accepted.",
+  "expect": {
+    "compatibility-errors": [
+      {
+        "code": "formula-syntax",
+        "column": "negative",
+        "file": "Accounts.csv",
+        "line": 5
+      }
+    ],
+    "errors": [],
+    "level": "valid",
+    "warnings": []
+  },
+  "input": {
+    "entries": {
+      "Accounts.csv": "Account identifier.,\"pebblestream:not-blank\nCustomer type.\",Balance.,pebblestream:fail\ntext,text,number,boolean\n,,,\nid,type,amount,negative\n1,individual,435,psosf:=SUM(C2<0\n2,corporate,-400,psosf:=C3<0\n",
+      "manifest.json": "{\n  \"format\": \"psosf\",\n  \"format-version\": \"1.1\",\n  \"name\": \"Conformance\",\n  \"sheets\": [\n    \"Accounts\"\n  ]\n}\n"
+    }
+  },
+  "name": "formula-syntax-error",
+  "options": {}
+}

@@ -22,6 +22,7 @@
    directive, with a fix when one is known."
   (:require [clojure.string :as string]
             [pebblestream.directives.parse :as parse]
+            [psosf.formula :as formula]
             [pebblestream.directives.schema :as schema]
             [psosf.core :as psosf]
             [psosf.json :as json]))
@@ -30,9 +31,19 @@
 ;; Formula references
 ;; ========================================================
 
+(declare scan-sheet-references)
+
 (defn formula-sheet-references
-  "The worksheets a formula refers to, by name: 'Sheet Name'!A1 or Sheet!A1.
-   Text inside string literals is ignored."
+  "The worksheets a formula refers to, by name: 'Sheet Name'!A1 or Sheet!A1,
+   read from its syntax tree. A formula that doesn't parse (reported as a
+   syntax error elsewhere) falls back to a scan of its text."
+  [formula]
+  (if-let [ast (:ast (formula/parse formula))]
+    (formula/sheets-referred-to ast)
+    (scan-sheet-references formula)))
+
+(defn- scan-sheet-references
+  "The worksheets a formula's text names before !, outside string literals."
   [formula]
   (let [n (count formula)]
     (loop [i 0 refs #{}]

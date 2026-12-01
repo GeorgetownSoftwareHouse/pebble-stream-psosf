@@ -4,15 +4,16 @@
 (ns psosf.accept
   "Pebble Stream compatibility checks that need no compilation.
 
-   They read formulas and directives as text: a formula is scanned for the
-   names of the functions it calls and for references that reach outside the
-   spreadsheet; a directive is checked by name. Nothing is parsed into an
-   expression tree, translated or evaluated.
+   A formula is scanned for the names of the functions it calls and for
+   references that reach outside the spreadsheet, then parsed (psosf.formula)
+   to check its syntax and argument counts; a directive is checked by name.
+   Nothing is translated or evaluated.
 
    Passing these checks makes an archive compatible as far as can be judged
    without compiling it. The compiler service has the final say."
   (:require [clojure.string :as string]
-            [psosf.directive-names :as names]))
+            [psosf.directive-names :as names]
+            [psosf.formula :as formula]))
 
 ;; ========================================================
 ;; Formulas
@@ -80,8 +81,38 @@
              (when (seq allowed)
                (for [f (sort functions) :when (not (contains? allowed f))]
                  (err :function-not-allowed file line column
-                      (str f " is not a supported function.")))))]
+                      (str f " is not a supported function."))))
+             ;; Excel never lets an invalid formula be typed, so Pebble Stream's compiler
+             ;; expects valid ones; a formula written by an agent or by hand gets that check here.
+             (when-not (or external? dde?)
+               (let [{:keys [ast error]} (formula/parse (:text cell))]
+                 (if error
+                   [(err :formula-syntax file line column
+                         (str "The formula " (:text cell) " can't be read: " (:message error))
+                         "Write it as you would type it into Excel; Excel rejects a formula with this mistake.")]
+                   (for [call (formula/function-calls ast)
+                         :let [problem (formula/argument-count-problem call)]
+                         :when problem]
+                     (err :wrong-argument-count file line column problem))))))]
       e)))
+
+(defn formula-warnings
+  "Formulas Pebble Stream accepts but that are almost always mistakes:
+   bounded vertical ranges (B2:B100), which miss rows a worksheet gains when
+   it runs."
+  [sheet file]
+  (let [headers (mapv :header (:columns sheet))]
+    (for [[r row] (map-indexed vector (:rows sheet))
+          [c cell] (map-indexed vector row)
+          :when (= :formula (:kind cell))
+          :let [{:keys [ast]} (formula/parse (:text cell))]
+          :when ast
+          rng (formula/bounded-vertical-ranges ast)
+          :let [text (subs (:text cell) (:start rng) (:end rng))
+                col (get-in rng [:from :col])]]
+      (err :bounded-range file (+ 5 r) (nth headers c nil)
+           (str text " is a bounded range: a worksheet's row count is decided when it runs, so it can miss rows.")
+           (str "Refer to the whole column, such as " (if (= col (get-in rng [:to :col])) (str col ":" col) (str col ":" (get-in rng [:to :col]))) ", unless the range is deliberately fixed.")))))
 
 ;; ========================================================
 ;; Directives

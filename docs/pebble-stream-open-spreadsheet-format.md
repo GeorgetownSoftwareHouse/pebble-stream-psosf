@@ -691,6 +691,16 @@ The same check covers formula syntax that reaches outside the spreadsheet withou
 
 Functions that build a reference from text, such as `INDIRECT`, are not supported. No formula can therefore assemble a reference to another workbook, a path or a URL at calculation time; every reference outside the worksheet's own cells appears in the formula itself, where the checks above can see it.
 
+### Formula syntax
+
+Pebble Stream's compiler expects valid formulas, because a formula typed into Excel has already passed Excel's own checks. A formula written by an agent, by hand or by another tool has not, so the PSOSF libraries parse every formula and check it as Excel would, before anything is compiled:
+
+- **Syntax.** A formula must parse as Excel formula syntax: balanced parentheses, closed strings, an operand on each side of every operator, known error values. A formula that doesn't is a compatibility error (`formula-syntax`), reported with the character where it goes wrong.
+- **Argument counts.** A supported function called with an argument count Excel refuses, such as `ROUND(B2)`, is a compatibility error (`wrong-argument-count`). Omitted arguments count, as in Excel: `IF(A1,,1)` has three.
+- **Bounded vertical ranges.** A range between cells on different rows, such as `B2:B100`, is accepted with a warning (`bounded-range`), since it can miss rows a worksheet gains when it runs (see [Ranges](#ranges)).
+
+The parser accepts the formula syntax Excel writes, including whole-column and whole-row ranges, quoted sheet names, array constants, unions, intersections and the `@` and `#` operators, so a formula Excel accepted is never refused.
+
 ### What isn't a formula
 
 A workbook can reach outside itself without any formula at all. Each of these channels is refused, or the guarantees above have holes:

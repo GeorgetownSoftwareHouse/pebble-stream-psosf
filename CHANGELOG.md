@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A formula parser** (`psosf.formula`), in portable Clojure for every platform: formulas are parsed and checked as Excel would check them, since Pebble Stream's compiler expects formulas Excel accepted. New compatibility errors `formula-syntax` (with the character where the formula goes wrong) and `wrong-argument-count`, and a `bounded-range` warning for ranges such as `B2:B100`. Worksheet dependencies now come from the parsed formula. Three new conformance cases (48 in all).
 - **Input worksheets hold data only.** A new worksheet rule, matching the compiler: a worksheet that no directive produces and whose formulas refer to no other worksheet is an input worksheet, and none of its cells is calculated. `bb check` now reports formulas on it (`input-worksheet-formula`) and `fail` or `warn` on it (`input-worksheet-check`), each with a fix. The PebbleScript reference has a new "Input worksheets" section, and the specification's example is now an input worksheet plus a worksheet that calculates from it, since the old single-worksheet example was exactly the pattern the rule rejects.
 - **The PSOSF agent skill** (`skills/psosf/`): teaches AI agents to create, check, fix, review and diff PSOSF archives, with a Node.js tool built on these libraries and a worked example.
 - The skill converts models to Excel workbooks for Zen (`scripts/psosf_to_xlsx.py`), writing each column's annotation as a threaded comment on its header cell, since Zen currently reads comments only, and the manifest, column types and tests as custom XML parts.

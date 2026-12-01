@@ -127,6 +127,8 @@ This library never compiles or executes a spreadsheet. Formulas are treated as t
 
 The compatibility check tests every formula against the spreadsheet functions Pebble Stream supports: the 135 functions on the [supported functions](https://docs.pebblestream.com/docs/supported-functions) list, built into the library as `psosf.allow-list/functions`. Each records the first Pebble Stream runtime version that supports it, so `(psosf.allow-list/functions-for "1.4.0")` gives the list for an older runtime. Pass `:allowed-functions` to `classify` to check against a different list; an empty one reports `:allow-list-not-configured`.
 
+Every formula is also parsed (`psosf.formula`) and checked as Excel would check it: its syntax, with the character where it goes wrong, and each supported function's argument count. Pebble Stream's compiler expects formulas Excel accepted, so formulas written by agents or by hand get that check here. A bounded vertical range such as `B2:B100` is a warning.
+
 ## Platforms
 
 Everything is portable `.cljc` except reading and writing the ZIP container and the cryptography. The JVM uses its standard library for both; .NET uses `System.IO.Compression` and BouncyCastle; JavaScript uses [fflate](https://github.com/101arrowz/fflate) and WebCrypto. The Clojure library has no dependencies beyond Clojure itself.

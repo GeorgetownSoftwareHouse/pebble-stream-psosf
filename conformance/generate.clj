@@ -91,6 +91,24 @@
     :options {}
     :expect (expect "valid" :compatibility [(f "function-not-allowed" "Accounts.csv" 5 "negative")])}
 
+   {:name "formula-syntax-error"
+    :description "A formula Excel would refuse, here with an unclosed parenthesis, makes the archive valid but not compatible: Pebble Stream's compiler expects formulas Excel accepted."
+    :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 3 "psosf:=SUM(C2<0")))
+    :options {}
+    :expect (expect "valid" :compatibility [(f "formula-syntax" "Accounts.csv" 5 "negative")])}
+
+   {:name "wrong-argument-count"
+    :description "A supported function called with an argument count Excel would refuse."
+    :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 3 "psosf:=ROUND(C2)<0")))
+    :options {}
+    :expect (expect "valid" :compatibility [(f "wrong-argument-count" "Accounts.csv" 5 "negative")])}
+
+   {:name "bounded-range-warning"
+    :description "A bounded vertical range is accepted with a warning: a worksheet's row count is decided when it runs, so B2:B100 can miss rows."
+    :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 3 "psosf:=SUM(C2:C3)<0")))
+    :options {}
+    :expect (expect "compatible" :warnings [(f "bounded-range" "Accounts.csv" 5 "negative")])}
+
    {:name "compatible-allowed-function"
     :description "A formula calling a function on the allow-list."
     :entries (assoc base-entries "Accounts.csv" (accounts-with #(set-cell % 0 3 "psosf:=SUM(C2)<0")))

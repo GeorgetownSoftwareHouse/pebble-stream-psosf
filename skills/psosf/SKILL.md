@@ -25,7 +25,7 @@ To change an existing archive, `unpack` it into a folder, edit, check, and pack 
 
 | Command | What it does |
 |---|---|
-| `check PATH [--json] [--allow SUM,IF]` | Checks a folder or `.psosf` file: structure, escaping, formulas, PebbleScript and worksheet rules. Exits 0 when it passed, 1 when not. `--json` gives the findings with stable `code`s. |
+| `check PATH [--json] [--allow SUM,IF]` | Checks a folder or `.psosf` file: structure, escaping, PebbleScript and worksheet rules, and every formula's syntax, functions and argument counts, as Excel would. Exits 0 when it passed, 1 when not. `--json` gives the findings with stable `code`s. |
 | `pack FOLDER OUT.psosf` | Zips a folder into an archive. |
 | `unpack FILE.psosf FOLDER` | Unzips an archive (as untrusted input) into a folder. |
 | `diff BEFORE AFTER [--json]` | What changed between two versions: formulas, data, directives and columns, with cell addresses. |
