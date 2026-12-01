@@ -17,7 +17,7 @@
 
    Nodes, each with :start and :end character offsets into the formula:
 
-     {:type :number :value 1.5}              {:type :string :value \"text\"}
+     {:type :number :text \"1.5\"}             {:type :string :value \"text\"}
      {:type :boolean :value true}            {:type :error :value \"#N/A\"}
      {:type :ref :sheet \"Accounts\" :kind :cell :col \"B\" :row 2}
        (:kind :cell, :columns (B:D) or :rows (2:5); :col-abs? :row-abs?)
@@ -29,7 +29,10 @@
      {:type :intersect :left ... :right ...} {:type :implicit :arg ...} (@)
      {:type :spill :arg ...}                 (A1#)
 
-   Nothing is evaluated."
+   Nothing is evaluated, and nothing is converted: a number keeps the exact
+   text it was written with (\"0.1\", \"1.50\", \"1E3\"), so the runtime decides
+   how to represent it, as a double or a BigDecimal, without losing digits
+   to an early conversion."
   (:require [clojure.string :as string]))
 
 ;; ========================================================
@@ -74,11 +77,6 @@
   (and (<= 1 (column-number col) max-column) (<= 1 row max-row)))
 
 (defn- parse-long* [s] (#?(:clj Long/parseLong :cljr Int64/Parse :cljs js/parseInt) s))
-
-(defn- parse-double* [s]
-  #?(:clj  (Double/parseDouble s)
-     :cljr (Double/Parse s System.Globalization.CultureInfo/InvariantCulture)
-     :cljs (js/parseFloat s)))
 
 ;; ========================================================
 ;; The grammar, from loosest to tightest binding:
@@ -160,7 +158,7 @@
             num (match-at #"^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?" s j)
             str-lit (when (= \" (char-at s j)) j)
             [v j] (cond
-                    num (let [t (whole num)] [{:type :number :value (* (if neg -1 1) (parse-double* t))} (+ j (count t))])
+                    num (let [t (whole num)] [{:type :number :text (str (when neg "-") t)} (+ j (count t))])
                     str-lit (let [[sv end] (loop [k (inc j) acc []]
                                              (let [c (char-at s k)]
                                                (cond (nil? c) (fail (str "A string starting at character " (inc j) " is never closed.") j)
@@ -240,7 +238,7 @@
         (let [[m _ from _ to] r]
           [(node {:type :ref :kind :rows :row (parse-long* from) :to-row (parse-long* to)} i (+ i (count m))) (+ i (count m))])
         (if-let [num (match-at #"^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?(?![A-Za-z_])" s i)]
-          (let [t (whole num)] [(node {:type :number :value (parse-double* t)} i (+ i (count t))) (+ i (count t))])
+          (let [t (whole num)] [(node {:type :number :text t} i (+ i (count t))) (+ i (count t))])
           (if-let [sheet (match-at #"^([A-Za-z_\\][A-Za-z0-9_.\\]*)!" s i)]
             (reference-after-sheet s (+ i (count (whole sheet))) (second sheet) i)
             (let [col (match-at #"^\$?([A-Za-z]{1,3}):\$?([A-Za-z]{1,3})(?![A-Za-z0-9_.(!])" s i)

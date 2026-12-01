@@ -46,6 +46,18 @@
       (is (= "+" (get-in ast [:left :left :op])))
       (is (= "*" (get-in ast [:left :left :right :op]))))))
 
+(deftest numbers-keep-their-exact-text
+  ;; The runtime decides how to represent a number (double or BigDecimal);
+  ;; converting at parse time could lose digits.
+  (let [ast (:ast (f/parse "=31+2/17.1"))]
+    (is (= ["31" "2" "17.1"] (map :text (filter #(= :number (:type %)) (f/nodes ast)))))
+    (is (not-any? :value (filter #(= :number (:type %)) (f/nodes ast)))))
+  (is (= ["0.1" "1.50" "1E3" "12345678901234567890.123456789" ".5"]
+         (map :text (filter #(= :number (:type %)) (f/nodes (:ast (f/parse "=0.1+1.50+1E3+12345678901234567890.123456789+.5")))))))
+  (testing "a minus in a formula is negation; in an array constant it belongs to the number"
+    (is (= {:type :unary :op "-"} (select-keys (:ast (f/parse "=-5")) [:type :op])))
+    (is (= [["1" "-2.50"] ["3E2" "0.1"]] (mapv #(mapv :text %) (:rows (:ast (f/parse "={1,-2.50;3E2,0.1}"))))))))
+
 (deftest what-the-tree-tells
   (is (= ["IF" "SUM" "ROUND" "STDEV.S"]
          (map :name (f/function-calls (:ast (f/parse "=IF(SUM(B:B)>0,ROUND(C2,2),_xlfn.STDEV.S(D:D))"))))))
