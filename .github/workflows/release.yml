@@ -126,6 +126,9 @@ jobs:
           CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          # Set the repository variable CENTRAL_PUBLISHING to USER_MANAGED to review a release
+          # on central.sonatype.com before it goes public; unset, releases publish automatically.
+          CENTRAL_PUBLISHING: ${{ vars.CENTRAL_PUBLISHING || 'AUTOMATIC' }}
         run: |
           clojure -T:build central-bundle
           bash .github/scripts/publish-maven-central.sh

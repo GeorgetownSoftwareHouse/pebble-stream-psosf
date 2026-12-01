@@ -42,4 +42,6 @@ The release workflow also publishes to Clojars and npm when their tokens are con
 | npm | `NPM_TOKEN` (an automation token) | Create the `pebblestream` organization on npm, so the `@pebblestream/` packages can be published. |
 | PyPI | — | Not yet: PyPI needs Linux wheels built in a `manylinux` container, so they run on older Linux systems. Until then, the wheels are attached to the GitHub Release. |
 
+To review a Maven Central release before it goes public, set the repository variable `CENTRAL_PUBLISHING` to `USER_MANAGED` (**Settings → Secrets and variables → Actions → Variables**). The release then waits on central.sonatype.com under **Publishing → Deployments** until you choose **Publish**. Remove the variable to publish automatically again.
+
 Publishing to a registry can't be undone: a version, once published, can't be replaced. Publish only when the GitHub Release looks right.
