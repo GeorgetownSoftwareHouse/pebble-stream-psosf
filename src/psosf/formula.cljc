@@ -572,7 +572,12 @@
     (string? x) (edn-string x)
     (keyword? x) (str x)
     (nil? x) "nil"
-    :else (str x)))
+    ;; Written out, not with str: on .NET, (str false) is "False", which isn't EDN.
+    (true? x) "true"
+    (false? x) "false"
+    ;; Integers (positions and row numbers) print the same on every platform.
+    (integer? x) (str x)
+    :else (throw (ex-info (str "Can't write " (pr-str x) " as EDN.") {}))))
 
 (defn ->json-data
   "A parse result (or any node) as JSON-shaped data: string keys, and keyword
