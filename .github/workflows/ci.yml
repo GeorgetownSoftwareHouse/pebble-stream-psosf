@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Run by hand: gh workflow run <file> --ref main
+  workflow_dispatch:
 
 jobs:
   build:

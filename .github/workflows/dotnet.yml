@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Run by hand: gh workflow run <file> --ref main
+  workflow_dispatch:
   # The release workflow runs this one to build the NuGet package.
   workflow_call:
 

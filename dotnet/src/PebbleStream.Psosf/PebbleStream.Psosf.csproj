@@ -21,8 +21,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- ClojureCLR runs the shared Clojure sources; BouncyCastle provides Ed25519, which .NET lacks. -->
-    <PackageReference Include="Clojure" Version="1.12.0" />
+    <!-- ClojureCLR runs the shared Clojure sources; BouncyCastle provides Ed25519, which .NET lacks.
+         1.12.0's startup failed when two loaded assemblies defined the same System type (System.Casing,
+         in the test host); later releases discover assemblies differently. -->
+    <PackageReference Include="Clojure" Version="1.12.6" />
     <PackageReference Include="BouncyCastle.Cryptography" Version="2.4.0" />
   </ItemGroup>
 
