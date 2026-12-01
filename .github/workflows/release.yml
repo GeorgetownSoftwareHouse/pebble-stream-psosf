@@ -38,7 +38,7 @@ jobs:
         with:
           cli: latest
           bb: latest
-      - run: npm ci || npm install
+      - run: npm ci
       - run: bb test
       - run: bb jar
       - run: bb npm

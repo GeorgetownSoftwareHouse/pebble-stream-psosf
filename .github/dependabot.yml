@@ -1,0 +1,28 @@
+# Dependency upgrades arrive as pull requests, tested by CI before anyone merges
+# them. A version must be at least 14 days old before it's proposed, since a
+# fresh release can be broken or malicious before anyone notices.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      development-tools:
+        dependency-type: development
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+
+  - package-ecosystem: nuget
+    directory: /dotnet
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14

@@ -24,7 +24,7 @@ jobs:
         with:
           cli: latest
           bb: latest
-      - run: npm ci || npm install
+      - run: npm ci
       - run: bb build
       - name: The agent skill matches the documentation, and its tools work
         run: |
@@ -73,7 +73,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
-      - run: npm ci || npm install
+      - run: npm ci
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:browser
 

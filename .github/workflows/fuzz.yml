@@ -28,7 +28,7 @@ jobs:
           echo "- JVM: 8 properties, 200,000 generated inputs each, all passed" >> "$GITHUB_STEP_SUMMARY"
       - name: ClojureScript, 50,000 cases per property
         run: |
-          npm ci || npm install
+          npm ci
           PSOSF_FUZZ_RUNS=50000 npm run test:fuzz
           echo "- JavaScript: 8 properties, 50,000 generated inputs each, all passed" >> "$GITHUB_STEP_SUMMARY"
 

@@ -23,6 +23,10 @@ bb fuzz            # a short fuzzing run
 
 CI runs everything, on every platform, for every pull request.
 
+## Dependencies
+
+Every dependency is pinned to an exact version, and `package-lock.json` records the whole npm tree, so every build installs the same code. CI installs with `npm ci`, which refuses to run when the lock file is out of date. To upgrade a tool, run `npm install <package>@<version>` and commit both files. Dependabot proposes upgrades weekly, only for versions at least two weeks old.
+
 ## What a good pull request includes
 
 - **A test that fails without the change.** For a change to what's valid, add a conformance case in `conformance/generate.clj` and regenerate the cases with `bb conformance:generate`, so every language is held to it.
