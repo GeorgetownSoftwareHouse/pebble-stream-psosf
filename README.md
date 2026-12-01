@@ -482,3 +482,7 @@ To publish the npm packages after `bb npm`, from the repository root: `npm publi
 To make a release, run `./create-release.sh <version>`; see [RELEASING.md](RELEASING.md).
 
 The version lives in `VERSION`; `bb jar` and `bb npm` refuse to build if any `package.json` disagrees.
+
+## Contributing and security
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, please follow [SECURITY.md](SECURITY.md) rather than opening a public issue.
