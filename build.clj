@@ -34,8 +34,9 @@
                 :description "The PebbleScript directive registry and directive string parser."}})
 
 (defn- pom-data [lib description]
-  [[:name (str "PSOSF: " (name lib))]
-   [:description description]
+  ;; No :name here: write-pom already writes <name>, and a second one makes
+  ;; the pom invalid (Clojars rejects it).
+  [[:description description]
    [:url scm-url]
    [:licenses
     [:license
