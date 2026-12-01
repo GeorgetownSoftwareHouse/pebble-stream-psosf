@@ -47,7 +47,7 @@ jobs:
           mkdir -p target/npm
           (cd npm/psosf && npm pack --pack-destination ../../target/npm)
           (cd npm/psosf-directives && npm pack --pack-destination ../../target/npm)
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: release-jvm-npm
           path: |

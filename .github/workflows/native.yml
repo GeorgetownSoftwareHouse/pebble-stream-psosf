@@ -60,11 +60,11 @@ jobs:
           cd python
           python -m build --wheel
           python -m wheel tags --remove --python-tag py3 --abi-tag none --platform-tag ${{ matrix.wheel-tag }} dist/*.whl
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: python-wheel-${{ matrix.platform }}
           path: python/dist/*.whl
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: libpsosf-${{ matrix.platform }}
           path: |
