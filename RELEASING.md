@@ -36,6 +36,15 @@ Registries never accept a version twice, so what to do depends on where the rele
 | `PebbleStream.Psosf.<version>.nupkg` | The .NET package, installable from a local folder source |
 | `SHA256SUMS` | Checksums of every file, to verify a download |
 
+## The release environment
+
+The publish job runs in the GitHub environment `release` (**Settings → Environments**). Set it up once:
+
+- **Deployment branches and tags:** "Selected branches and tags", with the tag rule `v*`, so only a release tag can publish.
+- **Environment secrets:** the publishing secrets live here rather than in the repository: `CLOJARS_USERNAME`, `CLOJARS_PASSWORD`, `CENTRAL_USERNAME`, `CENTRAL_PASSWORD`, `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE` and `NUGET_USER`.
+- **Required reviewers (optional):** an approval before publishing starts. It gives Clojars and NuGet, which have no staging, a human gate.
+- **Trusted publishers:** enter `release` as the environment in the npm and NuGet trusted publisher settings.
+
 ## Publishing to registries
 
 The release workflow also publishes to Clojars and npm when their tokens are configured as repository secrets (**Settings → Secrets and variables → Actions**). Without them, those steps are skipped and the release is published on GitHub only.
@@ -47,6 +56,8 @@ The release workflow also publishes to Clojars and npm when their tokens are con
 | NuGet | `NUGET_USER` (the nuget.org profile name; no API key) | Create a nuget.org account with two-factor authentication and an organization, `PebbleStream`, to own the package. Under **Trusted Publishing**, add a policy owned by the organization for repository `GeorgetownSoftwareHouse/pebble-stream-psosf`, workflow `release.yml`. It must be used within 7 days of creation, or re-activated on that page. Ask nuget.org to reserve the `PebbleStream.*` prefix so no one else can publish under it. |
 | npm | `NPM_TOKEN` for the first release only; then none | Create the `pebblestream` organization on npm. npm is ending token-based publishing from CI (January 2027), so: publish 0.1.0 with a short-lived granular token, then configure **trusted publishing** on both packages (repository `GeorgetownSoftwareHouse/pebble-stream-psosf`, workflow `release.yml`), set the repository variable `NPM_TRUSTED_PUBLISHING` to `true`, and delete the `NPM_TOKEN` secret and the token. Every later release publishes with a short-lived credential from GitHub and carries provenance. |
 | PyPI | — | Not yet: PyPI needs Linux wheels built in a `manylinux` container, so they run on older Linux systems. Until then, the wheels are attached to the GitHub Release. |
+
+npm releases are staged, not published: the workflow runs `npm stage publish`, and each version goes public when an owner of the `pebblestream` npm organization approves it on npmjs.com, on the package's page, with two-factor authentication. The trusted publisher on each package allows staging only. Approve both packages, `@pebblestream/psosf` and `@pebblestream/psosf-directives`, for each release.
 
 To review a Maven Central release before it goes public, set the repository variable `CENTRAL_PUBLISHING` to `USER_MANAGED` (**Settings → Secrets and variables → Actions → Variables**). The release then waits on central.sonatype.com under **Publishing → Deployments** until you choose **Publish**. Remove the variable to publish automatically again.
 

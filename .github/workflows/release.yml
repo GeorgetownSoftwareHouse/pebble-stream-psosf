@@ -129,6 +129,9 @@ jobs:
   publish:
     needs: release
     runs-on: ubuntu-latest
+    # The "release" environment: allowed only for v* tags, holds the publishing secrets,
+    # can require an approval, and is what the npm and NuGet trusted publishers name.
+    environment: release
     permissions:
       contents: read
       id-token: write   # npm trusted publishing: a short-lived credential from GitHub, no stored token
@@ -209,7 +212,7 @@ jobs:
           # Empty under trusted publishing; npm then uses GitHub's OIDC credential instead.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
+          # Trusted publishing needs npm 11.5.1 or later and staging 11.15.0; Node 22 ships npm 10.
           npm install -g npm@11
           v="$(tr -d '[:space:]' < VERSION)"
           result=already
@@ -218,8 +221,10 @@ jobs:
             if bash .github/scripts/published.sh npm "$name" "$v"; then
               echo "@pebblestream/$name $v is already on npm; skipping."
             else
-              npm publish "$package" --access public --provenance
-              result=published
+              # Staged, not published: a maintainer approves each version at npmjs.com with
+              # two-factor authentication before anyone can install it.
+              npm stage publish "$package" --access public --provenance
+              result=staged
             fi
           done
           echo "result=$result" >> "$GITHUB_OUTPUT"
@@ -262,6 +267,7 @@ jobs:
             case "$1/$2" in
               success/already) echo "already published; skipped" ;;
               success/review)  echo "uploaded; **awaiting your review** at central.sonatype.com → Publishing → Deployments" ;;
+              success/staged)  echo "staged; **awaiting your approval** at npmjs.com, on each package's page" ;;
               success/*)       echo "published" ;;
               failure/*)       echo "**FAILED**: fix the cause and re-run this release; registries that succeeded are skipped" ;;
               *)               echo "not configured" ;;
