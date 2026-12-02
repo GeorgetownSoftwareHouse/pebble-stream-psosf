@@ -1,0 +1,49 @@
+# Restores the Maven and git dependency caches, then downloads whatever is
+# missing, retrying when Maven Central throttles us (429) or refuses a request
+# (403). GitHub's runners share IP addresses, so throttling can come from other
+# projects' traffic; with the cache, most runs download nothing at all.
+#
+# Use after setup-clojure, and after npm ci in jobs that run shadow-cljs.
+name: Clojure dependencies
+description: Cache and download the Clojure dependencies, retrying when Maven Central throttles
+inputs:
+  shadow-cljs:
+    description: Also download shadow-cljs's dependencies (needs npm ci first)
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v4
+      with:
+        path: |
+          ~/.m2/repository
+          ~/.gitlibs
+          ~/.deps.clj
+        key: clojure-deps-${{ runner.os }}-${{ hashFiles('deps.edn', 'directives/deps.edn', 'bb.edn', 'shadow-cljs.edn', 'package-lock.json') }}
+        restore-keys: clojure-deps-${{ runner.os }}-
+
+    - name: Download dependencies, retrying if throttled
+      shell: bash
+      env:
+        SHADOW: ${{ inputs.shadow-cljs }}
+      run: |
+        # Retries a command up to 5 times, waiting 30, 60, 90 and 120 seconds.
+        retry() {
+          for attempt in 1 2 3 4 5; do
+            if "$@"; then return 0; fi
+            if [ "$attempt" -lt 5 ]; then
+              echo "::warning::Downloading dependencies failed (attempt $attempt of 5); retrying in $((attempt * 30)) seconds."
+              sleep $((attempt * 30))
+            fi
+          done
+          echo "::error::Downloading dependencies failed 5 times. Maven Central may be throttling this runner; re-run the job later."
+          return 1
+        }
+        # bash can't run the CLI setup-clojure installs on Windows, so fall back to
+        # babashka's built-in copy there, as native/build.sh does.
+        if command -v clojure >/dev/null 2>&1; then CLOJURE=(clojure); else CLOJURE=(bb clojure); fi
+        retry "${CLOJURE[@]}" -P -M:test:differential:fuzz:native
+        retry "${CLOJURE[@]}" -P -T:build
+        (cd directives && retry "${CLOJURE[@]}" -P -M:test)
+        if command -v bb >/dev/null; then retry bb prepare; fi
+        if [ "$SHADOW" = "true" ]; then retry npx shadow-cljs classpath >/dev/null; fi

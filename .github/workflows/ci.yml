@@ -22,9 +22,12 @@ jobs:
           node-version: "22"
       - uses: DeLaGuardo/setup-clojure@13.0
         with:
-          cli: latest
-          bb: latest
+          cli: 1.12.6.1673
+          bb: 1.13.229
       - run: npm ci
+      - uses: ./.github/actions/clojure-deps
+        with:
+          shadow-cljs: true
       - run: bb build
       - name: The agent skill matches the documentation, and its tools work
         run: |

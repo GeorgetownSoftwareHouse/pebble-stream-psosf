@@ -36,9 +36,12 @@ jobs:
           node-version: "22"
       - uses: DeLaGuardo/setup-clojure@13.0
         with:
-          cli: latest
-          bb: latest
+          cli: 1.12.6.1673
+          bb: 1.13.229
       - run: npm ci
+      - uses: ./.github/actions/clojure-deps
+        with:
+          shadow-cljs: true
       - run: bb test
       - run: bb jar
       - run: bb npm
@@ -157,7 +160,8 @@ jobs:
           registry-url: "https://registry.npmjs.org"
       - uses: DeLaGuardo/setup-clojure@13.0
         with:
-          cli: latest
+          cli: 1.12.6.1673
+      - uses: ./.github/actions/clojure-deps
       - name: Publish to Maven Central
         id: central
         continue-on-error: true   # one registry failing must not stop the others

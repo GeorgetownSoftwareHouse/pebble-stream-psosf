@@ -19,6 +19,9 @@ A release is made by pushing a version tag. The [release workflow](.github/workf
 
 ## When a release fails
 
+If a job fails while downloading dependencies with HTTP 429 (Too Many Requests) or 403 from Maven Central, it isn't a problem in the code: Maven Central is throttling the runner, and the job already retried five times over five minutes. Re-run the failed jobs later. The dependency cache makes this rare once a run has succeeded.
+
+
 Registries never accept a version twice, so what to do depends on where the release stopped.
 
 - **Before publishing.** The release workflow checks every file and confirms that the version is new on every registry ("preflight") before it publishes anything. If preflight fails, nothing has been published: fix the cause, delete the GitHub Release and tag (`gh release delete vX.Y.Z --yes --cleanup-tag` and `git tag -d vX.Y.Z`), and tag the same version again.

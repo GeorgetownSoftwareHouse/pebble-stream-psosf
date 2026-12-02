@@ -21,7 +21,8 @@ jobs:
           node-version: "22"
       - uses: DeLaGuardo/setup-clojure@13.0
         with:
-          cli: latest
+          cli: 1.12.6.1673
+      - uses: ./.github/actions/clojure-deps
       - name: JVM, 200,000 cases per property
         run: |
           PSOSF_FUZZ_RUNS=200000 clojure -M:test psosf.fuzz-test
@@ -42,7 +43,8 @@ jobs:
           java-version: "21"
       - uses: DeLaGuardo/setup-clojure@13.0
         with:
-          cli: latest
+          cli: 1.12.6.1673
+      - uses: ./.github/actions/clojure-deps
       - name: Build the harness
         run: |
           curl -sL -o jazzer.tgz https://github.com/CodeIntelligenceTesting/jazzer/releases/download/v0.22.1/jazzer-linux.tar.gz
@@ -81,8 +83,9 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - uses: DeLaGuardo/setup-clojure@13.0
         with:
-          cli: latest
-          bb: latest
+          cli: 1.12.6.1673
+          bb: 1.13.229
+      - uses: ./.github/actions/clojure-deps
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: "8.0.x"

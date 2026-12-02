@@ -25,7 +25,9 @@ CI runs everything, on every platform, for every pull request.
 
 ## Dependencies
 
-Every dependency is pinned to an exact version, and `package-lock.json` records the whole npm tree, so every build installs the same code. CI installs with `npm ci`, which refuses to run when the lock file is out of date. To upgrade a tool, run `npm install <package>@<version>` and commit both files. Dependabot proposes upgrades weekly, only for versions at least two weeks old.
+Every dependency is pinned to an exact version, and `package-lock.json` records the whole npm tree, so every build installs the same code. CI installs with `npm ci`, which refuses to run when the lock file is out of date. To upgrade a tool, run `npm install <package>@<version>` and commit both files. Dependabot proposes upgrades weekly, only for versions at least two weeks old. The Clojure CLI and babashka versions are pinned in the workflows' setup-clojure steps; update them by hand, to releases at least two weeks old.
+
+CI caches the Maven and git dependencies (`.github/actions/clojure-deps`), keyed on the dependency files, so most runs download nothing. When a run does download, it retries with backoff if Maven Central throttles it (HTTP 429) or refuses a request (403); GitHub's runners share IP addresses, so throttling can come from other projects' traffic.
 
 ## What a good pull request includes
 
