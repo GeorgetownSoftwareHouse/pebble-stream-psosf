@@ -1,0 +1,18 @@
+{
+  "description": "The hand-built container with nothing broken, so the cases above fail only for the rule each breaks.",
+  "expect": {
+    "compatibility-errors": [],
+    "errors": [],
+    "level": "compatible",
+    "warnings": []
+  },
+  "input": {
+    "zip": "archive.psosf"
+  },
+  "name": "zip-built-by-hand",
+  "options": {
+    "allowed-functions": [
+      "SUM"
+    ]
+  }
+}

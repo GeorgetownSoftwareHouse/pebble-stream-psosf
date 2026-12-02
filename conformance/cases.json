@@ -51,7 +51,16 @@
     "version-1-0-with-tests",
     "zip-compatible",
     "zip-not-a-zip",
-    "zip-compression-ratio"
+    "zip-compression-ratio",
+    "zip-checksum-mismatch",
+    "zip-damaged-local-header",
+    "zip-local-header-names-another-file",
+    "zip-duplicate-entry",
+    "zip-data-before-first-entry",
+    "zip-overlapping-entries",
+    "zip-symbolic-link",
+    "zip-corrupt-deflate-stream",
+    "zip-built-by-hand"
   ],
   "version": "1"
 }

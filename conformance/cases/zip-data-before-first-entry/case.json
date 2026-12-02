@@ -1,0 +1,22 @@
+{
+  "description": "Bytes before the first local file header, as in a self-extracting or polyglot file.",
+  "expect": {
+    "compatibility-errors": [],
+    "errors": [
+      {
+        "code": "bad-zip"
+      }
+    ],
+    "level": "invalid",
+    "warnings": []
+  },
+  "input": {
+    "zip": "archive.psosf"
+  },
+  "name": "zip-data-before-first-entry",
+  "options": {
+    "allowed-functions": [
+      "SUM"
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "description": "Two entries whose data overlap, the construction behind some ZIP bombs.",
+  "expect": {
+    "compatibility-errors": [],
+    "errors": [
+      {
+        "code": "bad-zip"
+      }
+    ],
+    "level": "invalid",
+    "warnings": []
+  },
+  "input": {
+    "zip": "archive.psosf"
+  },
+  "name": "zip-overlapping-entries",
+  "options": {
+    "allowed-functions": [
+      "SUM"
+    ]
+  }
+}

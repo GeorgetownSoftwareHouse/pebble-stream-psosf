@@ -67,6 +67,62 @@
 ;; Cases
 ;; ========================================================
 
+;; ========================================================
+;; Hand-built ZIP containers, for the reading rules
+;; ========================================================
+;;
+;; Stored (uncompressed) entries, written field by field, so a case can damage
+;; exactly one thing. Each case below breaks one rule from the specification's
+;; "Reading archives" section.
+
+(defn- le [n width] (map #(unchecked-byte (bit-and (bit-shift-right n (* 8 %)) 0xFF)) (range width)))
+
+(defn- crc-of [^bytes b] (.getValue (doto (java.util.zip.CRC32.) (.update b))))
+
+(defn- local-record
+  "A local file header and its stored data."
+  [^String name ^bytes data {:keys [signature crc] :or {signature 0x04034b50}}]
+  (let [nb (.getBytes name "UTF-8")]
+    (byte-array (concat (le signature 4) (le 20 2) (le 0 2) (le 0 2) (le 0 4)
+                        (le (or crc (crc-of data)) 4) (le (count data) 4) (le (count data) 4)
+                        (le (count nb) 2) (le 0 2) nb data))))
+
+(defn- central-record
+  "A central directory header for a stored entry at offset."
+  [^String name ^bytes data offset {:keys [crc made-by external] :or {made-by 20 external 0}}]
+  (let [nb (.getBytes name "UTF-8")]
+    (byte-array (concat (le 0x02014b50 4) (le made-by 2) (le 20 2) (le 0 2) (le 0 2) (le 0 4)
+                        (le (or crc (crc-of data)) 4) (le (count data) 4) (le (count data) 4)
+                        (le (count nb) 2) (le 0 2) (le 0 2) (le 0 2) (le 0 2) (le external 4) (le offset 4) nb))))
+
+(defn- end-record [n cd-size cd-offset]
+  (byte-array (concat (le 0x06054b50 4) (le 0 2) (le 0 2) (le n 2) (le n 2) (le cd-size 4) (le cd-offset 4) (le 0 2))))
+
+(defn- built-zip
+  "A ZIP of stored entries. Each entry is [name text local-opts central-opts];
+   :prefix puts bytes before the first entry."
+  [entries & {:keys [prefix]}]
+  (let [prefix (or prefix (byte-array 0))
+        locals (reductions (fn [off [n t lo]] (+ off (count (local-record n (.getBytes ^String t "UTF-8") (or lo {})))))
+                           (count prefix) entries)
+        local-bytes (map (fn [[n t lo]] (local-record n (.getBytes ^String t "UTF-8") (or lo {}))) entries)
+        cd-offset (last locals)
+        centrals (map (fn [[n t _ co] off] (central-record n (.getBytes ^String t "UTF-8") off (or co {}))) entries locals)
+        cd-size (reduce + (map count centrals))]
+    (byte-array (concat prefix (apply concat local-bytes) (apply concat centrals) (end-record (count entries) cd-size cd-offset)))))
+
+(defn- overlapping-zip
+  "Two entries whose data overlap: the second entry's local record sits inside
+   the first entry's data."
+  [[name-a] [name-b text-b]]
+  (let [b-local (local-record name-b (.getBytes ^String text-b "UTF-8") {})
+        a-local (local-record name-a b-local {})
+        a-central (central-record name-a b-local 0 {})
+        b-offset (- (count a-local) (count b-local))
+        b-central (central-record name-b (.getBytes ^String text-b "UTF-8") b-offset {})
+        cd-offset (count a-local)]
+    (byte-array (concat a-local a-central b-central (end-record 2 (+ (count a-central) (count b-central)) cd-offset)))))
+
 (def cases
   [;; ---- compatible and valid -------------------------------------------
    {:name "compatible-basic"
@@ -421,7 +477,72 @@
     :zip (assoc base-entries "Accounts.csv"
                 (sheet-csv (assoc accounts :rows (vec (repeat 40000 ["1" "individual" "435" "psosf:=C2<0"])))))
     :options allow
-    :expect (expect "invalid" :errors [(f "compression-ratio" "Accounts.csv")])}])
+    :expect (expect "invalid" :errors [(f "compression-ratio" "Accounts.csv")])}
+
+   ;; ---- The reading rules: one hand-built archive per rule ---------------------
+   {:name "zip-checksum-mismatch"
+    :description "An entry whose contents don't match its CRC-32 checksum: damage a ZIP reader must catch even when the data still decompresses."
+    :zip-bytes (built-zip [["manifest.json" (manifest base-manifest)]
+                           ["Accounts.csv" (sheet-csv accounts) {:crc 12345} {:crc 12345}]])
+    :options allow
+    :expect (expect "invalid" :errors [(f "bad-zip")])}
+
+   {:name "zip-damaged-local-header"
+    :description "An entry whose local header signature is damaged, though the central directory still lists it."
+    :zip-bytes (built-zip [["manifest.json" (manifest base-manifest)]
+                           ["Accounts.csv" (sheet-csv accounts) {:signature 0x04034b51}]])
+    :options allow
+    :expect (expect "invalid" :errors [(f "bad-zip")])}
+
+   {:name "zip-local-header-names-another-file"
+    :description "The central directory and the local header name different files."
+    :zip-bytes (let [z (built-zip [["manifest.json" (manifest base-manifest)] ["Accounts.csv" (sheet-csv accounts)]])
+                     s (String. ^bytes z "ISO-8859-1")
+                     i (.indexOf s "Accounts.csv")]
+                 ;; rename only the first (local) occurrence
+                 (let [b (aclone ^bytes z)] (aset-byte b i (byte (int \B))) b))
+    :options allow
+    :expect (expect "invalid" :errors [(f "bad-zip")])}
+
+   {:name "zip-duplicate-entry"
+    :description "Two entries with the same name."
+    :zip-bytes (built-zip [["manifest.json" (manifest base-manifest)]
+                           ["Accounts.csv" (sheet-csv accounts)]
+                           ["Accounts.csv" (sheet-csv accounts)]])
+    :options allow
+    :expect (expect "invalid" :errors [(f "duplicate-entry" "Accounts.csv")])}
+
+   {:name "zip-data-before-first-entry"
+    :description "Bytes before the first local file header, as in a self-extracting or polyglot file."
+    :zip-bytes (built-zip [["manifest.json" (manifest base-manifest)] ["Accounts.csv" (sheet-csv accounts)]]
+                          :prefix (.getBytes "#!/bin/sh\necho hello\n" "UTF-8"))
+    :options allow
+    :expect (expect "invalid" :errors [(f "bad-zip")])}
+
+   {:name "zip-overlapping-entries"
+    :description "Two entries whose data overlap, the construction behind some ZIP bombs."
+    :zip-bytes (overlapping-zip ["Accounts.csv"] ["manifest.json" (manifest base-manifest)])
+    :options allow
+    :expect (expect "invalid" :errors [(f "bad-zip")])}
+
+   {:name "zip-symbolic-link"
+    :description "An entry marked as a Unix symbolic link."
+    :zip-bytes (built-zip [["manifest.json" (manifest base-manifest)]
+                           ["Accounts.csv" "/etc/passwd" {} {:made-by 0x0314 :external (bit-shift-left 0xA1FF 16)}]])
+    :options allow
+    :expect (expect "invalid" :errors [(f "symbolic-link" "Accounts.csv")])}
+
+   {:name "zip-corrupt-deflate-stream"
+    :description "One byte of an entry's compressed data damaged, every header intact, so that the data refers back before the start of the file. Some decompressors refuse it and others produce garbage, so the size and CRC-32 checks are what make every platform refuse it. Found by differential fuzzing: .NET read such an archive while the JVM refused it."
+    :zip-bytes (.decode (java.util.Base64/getDecoder) "UEsDBBQACAgIAAAAIQAAAAAAAAAAAAAAAAAMAAAAQWNjb3VudHMuY3N2XdI7bsNADIThXmdhsTN6B0mVk8jQ2hBgS0YsGcnts3Q1dMPmZ/VhAKza8+9ur7Met1P+sdO2XfO0VlbiMtv+d8823bZjLR/5Mu3LM1ewZZ2X5zIf09WQkt0f2+P88fXNz1RRIyXWJdYaa4lNiY3GRmJbYquxldiV2GnsJPYl9hp7iUOJg8ZB4ljiqHGUiFQq0huDdHiPTOoEh0KQglLBrRCwoFpwLgQvKBhcDIEMagZHQ1CDssHdEOCgcnA6BDsoHlwPgQ/qR/djeluKdPdj8GPY2WtocWnqR/dj8KP60f0Y/Kh+dD8GP6of3Y/Bj+pH92Pwo/rR/Rj8qH50PwY/ql/tfv9QSwcIW0K5lQQBAAC/AwAAUEsDBBQACAgIAAAAIQAAAAAAAAAAAAAAAAANAAAAbWFuaWZlc3QuanNvbqvmUlBQSssvyk0sUbJSUCoozi9OU9JBCOqWpRYVZ+bngSQN9QwhUnmJuakgAZ/UlPTUIohYcUZqakkxUDQayAPyHZOT80vzgCJAbixXLRcAUEsHCM4Ty41QAAAAaQAAAFBLAQIUABQACAgIAAAAIQBbQrmVBAEAAL8DAAAMAAAAAAAAAAAAAAAAAAAAAABBY2NvdW50cy5jc3ZQSwECFAAUAAgICAAAACEAzhPLjVAAAABpAAAADQAAAAAAAAAAAAAAAAA+AQAAbWFuaWZlc3QuanNvblBLBQYAAAAAAgACAHUAAADJAQAAAAA=")
+    :options allow
+    :expect (expect "invalid" :errors [(f "bad-zip")])}
+
+   {:name "zip-built-by-hand"
+    :description "The hand-built container with nothing broken, so the cases above fail only for the rule each breaks."
+    :zip-bytes (built-zip [["manifest.json" (manifest base-manifest)] ["Accounts.csv" (sheet-csv accounts)]])
+    :options allow
+    :expect (expect "compatible")}])
 
 ;; ========================================================
 ;; Writing

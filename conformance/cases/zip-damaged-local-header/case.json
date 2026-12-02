@@ -1,0 +1,22 @@
+{
+  "description": "An entry whose local header signature is damaged, though the central directory still lists it.",
+  "expect": {
+    "compatibility-errors": [],
+    "errors": [
+      {
+        "code": "bad-zip"
+      }
+    ],
+    "level": "invalid",
+    "warnings": []
+  },
+  "input": {
+    "zip": "archive.psosf"
+  },
+  "name": "zip-damaged-local-header",
+  "options": {
+    "allowed-functions": [
+      "SUM"
+    ]
+  }
+}

@@ -750,7 +750,9 @@ Readers treat every archive as hostile input:
 - Read entries into memory from the ZIP central directory. Never extract to disk.
 - Reject an archive containing absolute paths, `..` segments, backslashes, drive letters, symbolic links, duplicate names, names that differ only in case, overlapping entries, or data before the first local file header.
 - Reject names that are not valid UTF-8, contain control characters, end in a dot or a space, or match a reserved Windows device name (`CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`, `LPT1` to `LPT9`).
-- Cap the number of entries, the size of each entry, the total uncompressed size and each entry's compression ratio, and stop reading as soon as a cap is reached.
+- Check each entry's local header against the central directory: the same name, compression method and, unless a data descriptor follows the data, the same CRC-32 and sizes. After decompressing, check that each entry has the size and CRC-32 the central directory gives. A damaged entry can still decompress, and decompressors differ in what they tolerate; the checksum catches what they let through.
+- Refuse encrypted entries, compression methods other than DEFLATE or none, ZIP64 archives and archives split across several files. PSOSF archives need none of these.
+- Cap the number of entries, the size of each entry, the total uncompressed size and each entry's compression ratio, checking each entry's sizes before decompressing it and never producing more than its stated size, and stop reading as soon as a cap is reached.
 - Reject any file the manifest and the archive structure do not account for. A directory entry (a name ending in `/`) is accepted only when it is empty and names a directory PSOSF uses: `tests/`, a test's folder, or its `inputs/` or `expected/` folder. A version 1.0 archive has no tests and no signatures, so those files are rejected in one.
 - Limit how deeply JSON arrays and objects may nest (PSOSF's own JSON needs only a few levels), so a hostile `manifest.json`, `test.json` or style cannot exhaust a reader's stack.
 

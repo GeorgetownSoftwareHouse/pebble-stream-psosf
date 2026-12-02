@@ -1,0 +1,22 @@
+{
+  "description": "The central directory and the local header name different files.",
+  "expect": {
+    "compatibility-errors": [],
+    "errors": [
+      {
+        "code": "bad-zip"
+      }
+    ],
+    "level": "invalid",
+    "warnings": []
+  },
+  "input": {
+    "zip": "archive.psosf"
+  },
+  "name": "zip-local-header-names-another-file",
+  "options": {
+    "allowed-functions": [
+      "SUM"
+    ]
+  }
+}

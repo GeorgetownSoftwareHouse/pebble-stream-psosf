@@ -1,0 +1,23 @@
+{
+  "description": "An entry marked as a Unix symbolic link.",
+  "expect": {
+    "compatibility-errors": [],
+    "errors": [
+      {
+        "code": "symbolic-link",
+        "file": "Accounts.csv"
+      }
+    ],
+    "level": "invalid",
+    "warnings": []
+  },
+  "input": {
+    "zip": "archive.psosf"
+  },
+  "name": "zip-symbolic-link",
+  "options": {
+    "allowed-functions": [
+      "SUM"
+    ]
+  }
+}

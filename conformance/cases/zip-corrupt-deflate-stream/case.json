@@ -1,0 +1,22 @@
+{
+  "description": "One byte of an entry's compressed data damaged, every header intact, so that the data refers back before the start of the file. Some decompressors refuse it and others produce garbage, so the size and CRC-32 checks are what make every platform refuse it. Found by differential fuzzing: .NET read such an archive while the JVM refused it.",
+  "expect": {
+    "compatibility-errors": [],
+    "errors": [
+      {
+        "code": "bad-zip"
+      }
+    ],
+    "level": "invalid",
+    "warnings": []
+  },
+  "input": {
+    "zip": "archive.psosf"
+  },
+  "name": "zip-corrupt-deflate-stream",
+  "options": {
+    "allowed-functions": [
+      "SUM"
+    ]
+  }
+}

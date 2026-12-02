@@ -1,0 +1,22 @@
+{
+  "description": "An entry whose contents don't match its CRC-32 checksum: damage a ZIP reader must catch even when the data still decompresses.",
+  "expect": {
+    "compatibility-errors": [],
+    "errors": [
+      {
+        "code": "bad-zip"
+      }
+    ],
+    "level": "invalid",
+    "warnings": []
+  },
+  "input": {
+    "zip": "archive.psosf"
+  },
+  "name": "zip-checksum-mismatch",
+  "options": {
+    "allowed-functions": [
+      "SUM"
+    ]
+  }
+}

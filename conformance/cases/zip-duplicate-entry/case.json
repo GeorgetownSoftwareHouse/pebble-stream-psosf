@@ -1,0 +1,23 @@
+{
+  "description": "Two entries with the same name.",
+  "expect": {
+    "compatibility-errors": [],
+    "errors": [
+      {
+        "code": "duplicate-entry",
+        "file": "Accounts.csv"
+      }
+    ],
+    "level": "invalid",
+    "warnings": []
+  },
+  "input": {
+    "zip": "archive.psosf"
+  },
+  "name": "zip-duplicate-entry",
+  "options": {
+    "allowed-functions": [
+      "SUM"
+    ]
+  }
+}

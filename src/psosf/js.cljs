@@ -34,62 +34,23 @@
 (defn unzip
   "unzip(bytes: Uint8Array, limits?) -> {entries, errors}
 
-   Reads an archive into an entries object without touching the file system.
-   Entry count, entry size, total size and compression ratio are checked from
-   the ZIP headers before an entry is decompressed, and decompressed sizes are
-   checked again afterwards."
+   Reads an archive into an entries object without touching the file system,
+   with the same reader every platform uses (psosf.archive/read-zip-bytes):
+   entries are checked against the central directory, size and compression
+   limits are checked before each entry is decompressed, and each entry's
+   size and CRC-32 are verified."
   ([bytes] (unzip bytes #js {}))
   ([bytes limits]
-   (let [{:keys [max-entries max-entry-bytes max-total-bytes max-ratio]}
-         (merge archive/default-limits
-                (let [l (js->clj limits)]
-                  (cond-> {}
-                    (get l "maxEntries")    (assoc :max-entries (get l "maxEntries"))
-                    (get l "maxEntryBytes") (assoc :max-entry-bytes (get l "maxEntryBytes"))
-                    (get l "maxTotalBytes") (assoc :max-total-bytes (get l "maxTotalBytes"))
-                    (get l "maxRatio")      (assoc :max-ratio (get l "maxRatio")))))
-         seen   (atom [])
-         total  (atom 0)
-         errors (atom [])
-         files  (try
-                  (fflate/unzipSync
-                   bytes
-                   #js {:filter
-                        (fn [^js f]
-                          (let [n (.-name f) size (.-originalSize f) csize (max 1 (.-size f))]
-                            (swap! seen conj n)
-                            (swap! total + size)
-                            (cond
-                              (> (count @seen) max-entries)
-                              (do (swap! errors conj (err "too-many-entries" nil (str "The archive has more than " max-entries " entries."))) false)
-                              (> size max-entry-bytes)
-                              (do (swap! errors conj (err "entry-too-large" n "The entry exceeds the size limit.")) false)
-                              (> @total max-total-bytes)
-                              (do (swap! errors conj (err "archive-too-large" n "The archive exceeds the total size limit.")) false)
-                              (> (/ size csize) max-ratio)
-                              (do (swap! errors conj (err "compression-ratio" n "The entry exceeds the compression ratio limit.")) false)
-                              (.endsWith n "/") false
-                              :else true)))})
-                  (catch :default e
-                    (swap! errors conj (err "bad-zip" nil (str "Not a readable ZIP archive: " (.-message e))))
-                    #js {}))
-         decoder (js/TextDecoder. "utf-8" #js {:fatal true})
-         entries (reduce
-                  (fn [acc n]
-                    (let [data (aget files n)]
-                      (cond
-                        (> (.-length data) max-entry-bytes)
-                        (do (swap! errors conj (err "entry-too-large" n "The entry exceeds the size limit.")) acc)
-                        :else
-                        (try (assoc acc n (.decode decoder data))
-                             (catch :default _
-                               (swap! errors conj (err "bad-encoding" n "The entry is not valid UTF-8."))
-                               acc)))))
-                  {}
-                  (js-keys files))
-         dups (for [[n c] (frequencies @seen) :when (> c 1)]
-                (err "duplicate-entry" n (str "The entry appears " c " times.")))]
-     (->js {"entries" entries "errors" (into @errors dups)}))))
+   (let [l (js->clj limits)
+         lim (merge archive/default-limits
+                    (cond-> {}
+                      (get l "maxEntries")    (assoc :max-entries (get l "maxEntries"))
+                      (get l "maxEntryBytes") (assoc :max-entry-bytes (get l "maxEntryBytes"))
+                      (get l "maxTotalBytes") (assoc :max-total-bytes (get l "maxTotalBytes"))
+                      (get l "maxRatio")      (assoc :max-ratio (get l "maxRatio"))))
+         {:keys [entries errors]} (archive/read-zip-bytes bytes lim)]
+     (->js {"entries" (or entries {})
+            "errors" (mapv (fn [{:keys [code message file]}] (err (name code) file message)) errors)}))))
 
 (defn zip
   "zip(entries) -> Uint8Array, entries written in path order."
