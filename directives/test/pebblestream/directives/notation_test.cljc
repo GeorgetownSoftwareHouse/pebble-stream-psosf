@@ -8,6 +8,7 @@
   (:require #?(:cljs ["fs" :as fs])
             [clojure.string :as string]
             [clojure.test :refer [deftest is testing]]
+            [clojure.walk :as walk]
             [pebblestream.directives.notation :as n]
             [psosf.json :as json]))
 
@@ -23,7 +24,13 @@
 
 (def cases (get (json/read-str (read-file "conformance/notation.json")) "cases"))
 
-(defn- as-items [notation] (if (map? notation) [notation] notation))
+(defn same-numbers
+  "JSON-shaped data with integral numbers as integers: 10.0 and 10 are the
+   same JSON number, which Clojure's = doesn't see."
+  [x]
+  (walk/postwalk #(if (and (number? %) (not (integer? %)) (== % (Math/floor %))) (long %) %) x))
+
+(defn- as-items [notation] (same-numbers (if (map? notation) [notation] notation)))
 
 (deftest conformance-cases
   (is (< 80 (count cases)))
@@ -45,11 +52,11 @@
               to-text (n/notation->text notation)
               canonical (get c "canonical-text" text)]
           (is (true? (get to-json "ok")) (str name ": " (get to-json "errors")))
-          (is (= (as-items notation) (get to-json "notation")) (str name ": text -> JSON"))
+          (is (= (as-items notation) (same-numbers (get to-json "notation"))) (str name ": text -> JSON"))
           (is (true? (get to-text "ok")) (str name ": " (get to-text "errors")))
           (is (= canonical (get to-text "text")) (str name ": JSON -> text"))
           (testing "the canonical text is a fixed point"
-            (is (= (as-items notation) (get (n/text->notation canonical) "notation")) name)))))))
+            (is (= (as-items notation) (same-numbers (get (n/text->notation canonical) "notation"))) name)))))))
 
 (deftest warnings-carry-their-line
   (let [r (n/text->notation "A comment.\npebblestream:hint(\"path\", \"C:\\data\")\npebblestream:coalesce")]
@@ -78,7 +85,10 @@
   ["Rate Table" "a, b" "x)" "O'Brien" "12\" pipe" "a&b" "2026" " padded " "Größe — 合計" "Inputs!B2"
    "(y" "pebblestream" "abcdefghijklmnopqrstuvwxyz01234"])
 
-(def numbers [0 -3 2.5 1000000 0.125])
+(def numbers
+  "Including numbers some platforms write with an exponent (0.0001 and
+   12345678.5 on the JVM, 1E-05 on .NET), which must come out in plain decimal."
+  [0 -3 2.5 1000000 0.125 0.0001 12345678.5 -0.00001 9007199254740991])
 
 (def refs [{"ref" "Inputs!B2"} {"ref" "'Rate Table'!$C$4"} {"ref" "'O''Brien'!A1"}])
 

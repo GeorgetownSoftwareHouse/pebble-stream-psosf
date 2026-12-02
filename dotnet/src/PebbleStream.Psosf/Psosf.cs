@@ -50,7 +50,8 @@ public static class Psosf
 
     private static readonly IFn ClassifyFn, ClassifyFileFn, ReadFn, WriteFn, ReadFileFn, WriteFileFn,
         VerifyFn, SigningMessageFn, AttachSignatureFn, SignFn, GenerateKeyFn,
-        DiffFn, DiffFilesFn, SummarizeFn, PatchFn, ParseFormulaFn;
+        DiffFn, DiffFilesFn, SummarizeFn, PatchFn, ParseFormulaFn,
+        TextToNotationFn, NotationToTextFn, NotationSchemaFn;
 
     static Psosf()
     {
@@ -82,6 +83,9 @@ public static class Psosf
         SummarizeFn = Api("summarize-json");
         PatchFn = Api("patch-json");
         ParseFormulaFn = Api("parse-formula-json");
+        TextToNotationFn = Api("text-to-notation-json");
+        NotationToTextFn = Api("notation-to-text-json");
+        NotationSchemaFn = Api("notation-schema-json");
     }
 
     // ---- Calling the shared code -------------------------------------------------------
@@ -270,4 +274,33 @@ public static class Psosf
     /// <param name="names">Named formulas to resolve: each name and its formula text.</param>
     public static string ParseFormulaEdn(string formula, IReadOnlyDictionary<string, string>? names = null) =>
         Call(ParseFormulaFn, FormulaRequest(formula, names, "edn"))["edn"]!.GetValue<string>();
+
+    // ---- PebbleScript: text and JSON Notation ---------------------------------------------
+
+    /// <summary>Textual PebbleScript (an annotation, one item per line) as JSON Notation:
+    /// <c>{"ok": true, "notation": [item, ...], "warnings": [...]}</c> or
+    /// <c>{"ok": false, "errors": [{"line", "message"}, ...]}</c>. Lines that aren't directives
+    /// become <c>{"comment": text}</c> items.</summary>
+    /// <param name="text">The annotation's text.</param>
+    public static JsonNode TextToNotation(string text) =>
+        Call(TextToNotationFn, new JsonObject { ["text"] = text ?? throw new ArgumentNullException(nameof(text)) });
+
+    /// <summary>JSON Notation as canonical textual PebbleScript: <c>{"ok": true, "text": text}</c> or
+    /// <c>{"ok": false, "errors": [{"item"?, "message"}, ...]}</c>.</summary>
+    /// <param name="notation">One item, such as <c>{"directive": "from", "sheets": ["Accounts"]}</c> or
+    /// <c>{"comment": "..."}</c>, or an array of items. It is copied, not changed.</param>
+    public static JsonNode NotationToText(JsonNode notation) =>
+        Call(NotationToTextFn, new JsonObject
+        {
+            ["notation"] = (notation ?? throw new ArgumentNullException(nameof(notation))).DeepClone()
+        });
+
+    /// <summary>As <see cref="NotationToText(JsonNode)"/>, from JSON text.</summary>
+    /// <param name="notationJson">One item or an array of items, as JSON text.</param>
+    public static JsonNode NotationToText(string notationJson) =>
+        NotationToText(JsonNode.Parse(notationJson ?? throw new ArgumentNullException(nameof(notationJson)))
+                       ?? throw new ArgumentException("notation is JSON null; pass an item or an array of items.", nameof(notationJson)));
+
+    /// <summary>The JSON Schema (2020-12) of PebbleScript JSON Notation.</summary>
+    public static JsonNode NotationSchema() => Call(NotationSchemaFn, new JsonObject());
 }

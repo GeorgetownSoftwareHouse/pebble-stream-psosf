@@ -146,6 +146,8 @@ public final class Psosf {
     private static final IFn DIFF_JSON;
     private static final IFn SUMMARIZE_JSON;
     private static final IFn PATCH_JSON;
+    private static final IFn TEXT_TO_NOTATION_JSON;
+    private static final IFn NOTATION_TO_TEXT_JSON;
 
     static {
         IFn require = Clojure.var("clojure.core", "require");
@@ -159,6 +161,8 @@ public final class Psosf {
         DIFF_JSON = Clojure.var("psosf.api", "diff-json");
         SUMMARIZE_JSON = Clojure.var("psosf.api", "summarize-json");
         PATCH_JSON = Clojure.var("psosf.api", "patch-json");
+        TEXT_TO_NOTATION_JSON = Clojure.var("psosf.api", "text-to-notation-json");
+        NOTATION_TO_TEXT_JSON = Clojure.var("psosf.api", "notation-to-text-json");
     }
 
     private Psosf() {}
@@ -406,6 +410,47 @@ public final class Psosf {
     /** As {@link #parseFormulaEdn(String)}, resolving named formulas; {@code names} may be null. */
     public static String parseFormulaEdn(String formula, Map<String, String> names) {
         return (String) call("parse-formula", request("formula", formula, "names", names, "format", "edn")).get("edn");
+    }
+
+    // ---- PebbleScript: text and JSON Notation ------------------------------------------
+
+    /**
+     * Textual PebbleScript (an annotation, one item per line) as JSON Notation:
+     * {@code {"ok": true, "notation": [item, ...], "warnings": [...]}} or
+     * {@code {"ok": false, "errors": [{"line", "message"}, ...]}}. Lines that aren't
+     * directives become {@code {"comment": text}} items.
+     */
+    public static Map<String, Object> textToNotation(String text) {
+        return call("text-to-notation", request("text", text));
+    }
+
+    /**
+     * JSON Notation as canonical textual PebbleScript: {@code {"ok": true, "text": text}} or
+     * {@code {"ok": false, "errors": [{"item"?, "message"}, ...]}}.
+     *
+     * @param notation one item (a {@code Map}, such as {@code {"directive": "from", "sheets": ["Accounts"]}}
+     *                 or {@code {"comment": "..."}}) or a {@code List} of items
+     */
+    public static Map<String, Object> notationToText(Object notation) {
+        if (notation == null) {
+            throw new IllegalArgumentException("notation is null; pass an item or a list of items.");
+        }
+        return call("notation-to-text", request("notation", notation));
+    }
+
+    /** The JSON Schema (2020-12) of PebbleScript JSON Notation. */
+    public static Map<String, Object> notationSchema() {
+        return call("notation-schema", Collections.emptyMap());
+    }
+
+    /** {@code {"text": ...}} to the {@link #textToNotation} result, as JSON text. */
+    public static String textToNotationJson(String requestJson) {
+        return callText(TEXT_TO_NOTATION_JSON, requestJson);
+    }
+
+    /** {@code {"notation": item or [items]}} to the {@link #notationToText} result, as JSON text. */
+    public static String notationToTextJson(String requestJson) {
+        return callText(NOTATION_TO_TEXT_JSON, requestJson);
     }
 
     // ---- JSON ----------------------------------------------------------------------------

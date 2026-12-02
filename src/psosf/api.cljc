@@ -19,6 +19,11 @@
    patch     entries diff      -> entries
    parse-formula formula [options] -> {\"ok\" true, \"ast\" {...}} | {\"ok\" false, \"error\" {...}}
    parse-formula-edn formula [options] -> the same result as EDN text
+   text-to-notation text  -> {\"ok\" true, \"notation\" [...], \"warnings\" [...]}
+                           | {\"ok\" false, \"errors\" [{\"line\", \"message\"}]}
+   notation-to-text notation -> {\"ok\" true, \"text\" \"...\"}
+                           | {\"ok\" false, \"errors\" [{\"item\"?, \"message\"}]}
+   notation-schema        -> the JSON Schema of PebbleScript JSON Notation
 
    entries is a map of archive path to file text. options may hold
    \"allowed-functions\", a list of function names.
@@ -32,7 +37,8 @@
             [psosf.core :as core]
             [psosf.diff :as diff]
             [psosf.formula :as formula]
-            [psosf.json :as json]))
+            [psosf.json :as json]
+            [pebblestream.directives.notation :as notation]))
 
 ;; ========================================================
 ;; Clojure data -> JSON-shaped data
@@ -308,6 +314,52 @@
        "edn" (let [result (formula/parse formula (formula-options req))]
                {"ok" (contains? result :ast) "edn" (formula/write-edn result)})
        (throw (ex-info (str "\"format\" must be \"json\" or \"edn\", not \"" format "\".") {}))))))
+
+;; ========================================================
+;; PebbleScript: text and JSON Notation
+;; ========================================================
+
+(defn text-to-notation
+  "Textual PebbleScript (an annotation, one item per line) as JSON Notation:
+   {\"ok\" true, \"notation\" [...], \"warnings\" [...]} or {\"ok\" false,
+   \"errors\" [...]}, every warning and error naming its line."
+  [text]
+  (notation/text->notation text))
+
+(defn notation-to-text
+  "JSON Notation (one item or an array of them) as canonical textual
+   PebbleScript: {\"ok\" true, \"text\" \"...\"} or {\"ok\" false, \"errors\"
+   [...]}, an error naming the array index of its item when given an array."
+  [notation]
+  (notation/notation->text notation))
+
+(defn notation-schema
+  "The JSON Schema (2020-12) of PebbleScript JSON Notation."
+  []
+  (notation/json-schema))
+
+(defn text-to-notation-json
+  "{\"text\"} -> the result of text-to-notation, as JSON text."
+  [text]
+  (let [{:strs [text]} (json/read-str text)]
+    (when-not (string? text)
+      (throw (ex-info "The request needs \"text\", the PebbleScript text." {})))
+    (json/write-compact (text-to-notation text))))
+
+(defn notation-to-text-json
+  "{\"notation\"} -> the result of notation-to-text, as JSON text. A conversion
+   that fails is a result with \"ok\" false, not an error: the request was
+   carried out, and the notation was wrong."
+  [text]
+  (let [req (json/read-str text)]
+    (when-not (and (map? req) (contains? req "notation"))
+      (throw (ex-info "The request needs \"notation\": a JSON Notation item or an array of them." {})))
+    (json/write-compact (notation-to-text (get req "notation")))))
+
+(defn notation-schema-json
+  "{} -> the JSON Schema of PebbleScript JSON Notation, as JSON text."
+  [_]
+  (json/write-compact (notation-schema)))
 
 (defn read-json
   "{\"entries\": {...}} -> {\"archive\" ..., \"errors\" ..., \"warnings\" ...}, as JSON text."

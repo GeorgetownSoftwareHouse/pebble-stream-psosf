@@ -593,6 +593,31 @@
       "filter-type" : "number"
     }
   }, {
+    "name" : "small-decimal-in-plain-decimal",
+    "text" : "pebblestream:pivot(\"Fund\", 0.0001, \"Amount\", \"number\")",
+    "notation" : {
+      "directive" : "pivot",
+      "category-column" : "Fund",
+      "value" : 1.0E-4,
+      "value-column" : "Amount",
+      "filter-type" : "number"
+    }
+  }, {
+    "name" : "largest-exact-integer",
+    "text" : "pebblestream:generate-rows(9007199254740991)",
+    "notation" : {
+      "directive" : "generate-rows",
+      "count" : 9007199254740991
+    }
+  }, {
+    "name" : "integral-decimal-is-written-as-an-integer",
+    "text" : "pebblestream:generate-rows(10.0)",
+    "notation" : {
+      "directive" : "generate-rows",
+      "count" : 10.0
+    },
+    "canonical-text" : "pebblestream:generate-rows(10)"
+  }, {
     "name" : "operator-joined-to-a-cell",
     "text" : "pebblestream:prune(\"Total\", \">=\"&Limits!$B$2)",
     "notation" : {
@@ -686,6 +711,10 @@
     "text" : "pebblestream:time-series(\"ecb.estr@1\", \"run-time\", \"on\", \"2026-11-01\", \"2026-11-27\")",
     "error" : true
   }, {
+    "name" : "error-integer-too-large-to-read-exactly",
+    "text" : "pebblestream:generate-rows(9007199254740992)",
+    "error" : true
+  }, {
     "name" : "error-unclosed-quote",
     "text" : "pebblestream:from(\"Accounts)",
     "error" : true
@@ -743,6 +772,13 @@
       "group" : {
         "ref" : "Inputs!B2"
       }
+    },
+    "error" : true
+  }, {
+    "name" : "error-integer-too-large-to-write-exactly",
+    "notation" : {
+      "directive" : "generate-rows",
+      "count" : 1.0E16
     },
     "error" : true
   }, {

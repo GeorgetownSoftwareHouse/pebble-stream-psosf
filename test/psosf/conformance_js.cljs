@@ -20,7 +20,9 @@
 
 (def ajv
   (let [Ajv (or (.-default ajv-module) ajv-module)]
-    (doto (new Ajv #js {:allErrors true :strict false}) (.addSchema schema "api"))))
+    (doto (new Ajv #js {:allErrors true :strict false})
+      (.addSchema (js/JSON.parse (fs/readFileSync "schema/pebblescript-json-notation-v1.schema.json" "utf8")))
+      (.addSchema schema "api"))))
 
 (defn- validate [def-name value]
   (let [v (.getSchema ajv (str "api#/$defs/" def-name))]
@@ -55,3 +57,19 @@
       (is (= json (js->clj result)) name)
       (is (nil? (validate "parse-formula-result" result)) name)
       (is (= edn (psjs/parse-formula formula (doto options (aset "format" "edn")))) name))))
+
+(deftest notation-cases
+  ;; PebbleScript text and JSON Notation through the core package, with every
+  ;; result in the shape the API schema gives it.
+  (doseq [{:strs [name text notation error] :as c} (get (read-json root "notation.json") "cases")]
+    (testing name
+      (if error
+        (let [r (if (contains? c "text") (psjs/text-to-notation text) (psjs/notation-to-text (clj->js notation)))]
+          (is (false? (.-ok ^js r)) name)
+          (is (nil? (validate (if (contains? c "text") "text-to-notation-result" "notation-to-text-result") r)) name))
+        (let [to-notation (psjs/text-to-notation text)
+              to-text (psjs/notation-to-text (clj->js notation))]
+          (is (= (if (map? notation) [notation] notation) (js->clj (.-notation ^js to-notation))) name)
+          (is (nil? (validate "text-to-notation-result" to-notation)) name)
+          (is (= (get c "canonical-text" text) (.-text ^js to-text)) name)
+          (is (nil? (validate "notation-to-text-result" to-text)) name))))))

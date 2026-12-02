@@ -83,7 +83,7 @@ export interface NotationDirective { directive: string; [key: string]: unknown; 
 
 export type NotationItem = NotationComment | NotationDirective;
 
-export type TextToJsonResult =
+export type TextToNotationResult =
   | {
       ok: true;
       notation: NotationItem[];
@@ -91,14 +91,14 @@ export type TextToJsonResult =
     }
   | { ok: false; errors: { line: number; message: string }[] };
 
-export type JsonToTextResult =
+export type NotationToTextResult =
   | { ok: true; text: string }
   /** "item" is the index of the failing item when an array was given. */
   | { ok: false; errors: { item?: number; message: string }[] };
 
 /** Textual PebbleScript (an annotation, one line per item) as JSON Notation. */
-export function textToJson(text: string): TextToJsonResult;
+export function textToNotation(text: string): TextToNotationResult;
 /** JSON Notation (one item, an array, or a JSON string of either) as canonical textual PebbleScript. */
-export function jsonToText(notation: NotationItem | NotationItem[] | string): JsonToTextResult;
+export function notationToText(notation: NotationItem | NotationItem[] | string): NotationToTextResult;
 /** The JSON Schema (2020-12) for JSON Notation. */
 export function notationSchema(): object;

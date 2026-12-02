@@ -55,6 +55,15 @@
  *   psosf_parse_formula_json     {"formula", "names"?, "format"?}
  *                                -> {"ok", "ast"} | {"ok", "error"}, or with
  *                                   "format": "edn", {"ok", "edn": EDN text}
+ *   psosf_text_to_notation_json  {"text"}                      -> {"ok": true, "notation", "warnings"}
+ *                                                                 | {"ok": false, "errors"}
+ *   psosf_notation_to_text_json  {"notation": item or [items]} -> {"ok": true, "text"}
+ *                                                                 | {"ok": false, "errors"}
+ *   psosf_notation_schema_json   {}                            -> the JSON Schema of JSON Notation
+ *
+ * The notation functions convert between textual PebbleScript and JSON
+ * Notation (docs/pebblescript-reference.md). A conversion that fails is a
+ * response with "ok": false and errors naming the line or item, not {"error"}.
  *
  * Keys are the Base64 of their raw 32 bytes: the Ed25519 seed for a private
  * key, the public key as WebCrypto exports it. Two-step signing

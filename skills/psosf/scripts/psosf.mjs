@@ -187,7 +187,7 @@ async function diff(args) {
 
 async function notation() {
   const directives = await load("@pebblestream/psosf-directives");
-  if (!directives.textToJson) {
+  if (!directives.textToNotation) {
     console.error(`The installed @pebblestream/psosf-directives is too old for JSON Notation (0.1.2 or later is needed).
 Update it with: npm install --prefix ${TOOLS} @pebblestream/psosf-directives@latest`);
     process.exit(2);
@@ -207,7 +207,7 @@ function failed(errors) {
 
 // Text to JSON Notation: an array, one item per line. Warnings go to stderr.
 async function toJson([file]) {
-  const r = (await notation()).textToJson(readInput(file));
+  const r = (await notation()).textToNotation(readInput(file));
   if (!r.ok) failed(r.errors);
   console.log(JSON.stringify(r.notation, null, 2));
   for (const w of r.warnings) console.error(`line ${w.line}: ${w.code}: ${w.message}`);
@@ -215,7 +215,7 @@ async function toJson([file]) {
 
 // JSON Notation (one item or an array) to canonical text.
 async function toText([file]) {
-  const r = (await notation()).jsonToText(readInput(file));
+  const r = (await notation()).notationToText(readInput(file));
   if (!r.ok) failed(r.errors);
   console.log(r.text);
 }

@@ -121,3 +121,31 @@ def test_formula_cases(repo):
         assert psosf.parse_formula(case["formula"], names) == case["json"], case["name"]
         assert psosf.parse_formula_edn(case["formula"], names) == case["edn"], case["name"]
 
+
+
+def test_notation_cases(repo):
+    # PebbleScript text and JSON Notation, both ways, as every other
+    # implementation converts them. Python's == already treats 10 and 10.0 as
+    # the same number, as JSON does.
+    for case in _load(repo, "conformance", "notation.json")["cases"]:
+        name = case["name"]
+        if case.get("error"):
+            result = (psosf.text_to_notation(case["text"]) if "text" in case
+                      else psosf.notation_to_text(case["notation"]))
+            assert result["ok"] is False and result["errors"], name
+            continue
+        notation = case["notation"]
+        items = [notation] if isinstance(notation, dict) else notation
+        to_notation = psosf.text_to_notation(case["text"])
+        assert to_notation["ok"] is True, (name, to_notation)
+        assert to_notation["notation"] == items, name
+        assert psosf.notation_to_text(notation) == {"ok": True, "text": case.get("canonical-text", case["text"])}, name
+
+
+def test_notation_errors_and_schema():
+    result = psosf.text_to_notation('Totals.\npebblestream:sum("a", "b", "c")\npebblestream:coalesce')
+    assert result["ok"] is False
+    assert [e["line"] for e in result["errors"]] == [2]
+    result = psosf.notation_to_text([{"comment": "x"}, {"directive": "nope"}])
+    assert [e.get("item") for e in result["errors"]] == [1]
+    assert "directive-join" in psosf.notation_schema()["$defs"]

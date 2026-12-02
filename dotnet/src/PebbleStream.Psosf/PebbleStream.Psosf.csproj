@@ -36,6 +36,12 @@
              CopyToOutputDirectory="PreserveNewest"
              PackagePath="contentFiles/any/any/clojure/psosf/"
              PackageCopyToOutput="true" />
+    <!-- PebbleScript: the directive parser and the JSON Notation converter, kept in their folders. -->
+    <Content Include="../../../src/pebblestream/**/*.cljc"
+             Link="clojure/pebblestream/%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             PackagePath="contentFiles/any/any/clojure/pebblestream/%(RecursiveDir)"
+             PackageCopyToOutput="true" />
     <None Include="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 

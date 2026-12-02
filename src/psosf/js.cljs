@@ -177,3 +177,27 @@
   [public-key]
   (sign/raw-public-key public-key))
 
+;; ---- PebbleScript: text and JSON Notation ----------------------------------
+
+(defn text-to-notation
+  "textToNotation(text) -> {ok: true, notation, warnings} or {ok: false, errors}.
+   Textual PebbleScript (an annotation, one line per item) as JSON Notation."
+  [text]
+  (clj->js (api/text-to-notation text)))
+
+(defn notation-to-text
+  "notationToText(notation) -> {ok: true, text} or {ok: false, errors}. JSON
+   Notation (one item, an array of items, or a JSON string of either) as
+   canonical textual PebbleScript."
+  [x]
+  (let [v (if (string? x)
+            (try (js->clj (js/JSON.parse x)) (catch :default e {::bad (.-message ^js e)}))
+            (js->clj x))]
+    (clj->js (if-let [m (and (map? v) (::bad v))]
+               {"ok" false "errors" [{"message" (str "Not JSON: " m)}]}
+               (api/notation-to-text v)))))
+
+(defn notation-schema
+  "notationSchema() -> the JSON Schema (2020-12) for JSON Notation."
+  []
+  (clj->js (api/notation-schema)))

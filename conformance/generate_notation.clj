@@ -124,6 +124,16 @@
    {"name" "decimal-number"
     "text" "pebblestream:pivot(\"Fund\", 0.5, \"Amount\", \"number\")"
     "notation" {"directive" "pivot" "category-column" "Fund" "value" 0.5 "value-column" "Amount" "filter-type" "number"}}
+   {"name" "small-decimal-in-plain-decimal"
+    "text" "pebblestream:pivot(\"Fund\", 0.0001, \"Amount\", \"number\")"
+    "notation" {"directive" "pivot" "category-column" "Fund" "value" 0.0001 "value-column" "Amount" "filter-type" "number"}}
+   {"name" "largest-exact-integer"
+    "text" "pebblestream:generate-rows(9007199254740991)"
+    "notation" {"directive" "generate-rows" "count" 9007199254740991}}
+   {"name" "integral-decimal-is-written-as-an-integer"
+    "text" "pebblestream:generate-rows(10.0)"
+    "notation" {"directive" "generate-rows" "count" 10.0}
+    "canonical-text" "pebblestream:generate-rows(10)"}
    {"name" "operator-joined-to-a-cell"
     "text" "pebblestream:prune(\"Total\", \">=\"&Limits!$B$2)"
     "notation" {"directive" "prune" "conditions" [{"column" "Total" "predicate" {"operator" ">=" "column" {"ref" "Limits!$B$2"}}}]}}
@@ -155,6 +165,7 @@
    {"name" "error-missing-argument" "text" "pebblestream:balance(\"a\", \"b\")" "error" true}
    {"name" "error-time-series-on-with-two-dates"
     "text" "pebblestream:time-series(\"ecb.estr@1\", \"run-time\", \"on\", \"2026-11-01\", \"2026-11-27\")" "error" true}
+   {"name" "error-integer-too-large-to-read-exactly" "text" "pebblestream:generate-rows(9007199254740992)" "error" true}
    {"name" "error-unclosed-quote" "text" "pebblestream:from(\"Accounts)" "error" true}
 
    ;; ---- JSON a converter refuses ---------------------------------------------
@@ -165,6 +176,7 @@
    {"name" "error-number-where-text-belongs" "notation" {"directive" "group" "columns" [5]} "error" true}
    {"name" "error-sheet-name-too-long" "notation" {"directive" "from" "sheets" ["abcdefghijklmnopqrstuvwxyz012345"]} "error" true}
    {"name" "error-key-group-as-a-reference" "notation" {"directive" "id" "group" {"ref" "Inputs!B2"}} "error" true}
+   {"name" "error-integer-too-large-to-write-exactly" "notation" {"directive" "generate-rows" "count" 1.0E16} "error" true}
    {"name" "error-unqualified-reference" "notation" {"directive" "generate-rows" "count" {"ref" "B2"}} "error" true}
    {"name" "error-condition-without-predicate-among-several"
     "notation" {"directive" "filter" "conditions" [{"column" "Active"} {"column" "Amount" "predicate" ">0"}]} "error" true}

@@ -422,12 +422,16 @@ The official libraries convert in both directions, following the rules above:
 |---|---|---|
 | Command line | `bb notation to-json FILE` | `bb notation to-text FILE.json` |
 | Clojure (`pebblestream.directives.notation`) | `text->notation` | `notation->text` |
-| JavaScript (`@pebblestream/psosf-directives`) | `textToJson` | `jsonToText` |
+| JavaScript (`@pebblestream/psosf`) | `textToNotation` | `notationToText` |
+| Python | `psosf.text_to_notation` | `psosf.notation_to_text` |
+| Java | `Psosf.textToNotation` | `Psosf.notationToText` |
+| .NET | `Psosf.TextToNotation` | `Psosf.NotationToText` |
+| C | `psosf_text_to_notation_json` | `psosf_notation_to_text_json` |
 | The PSOSF agent skill | `node psosf.mjs to-json FILE` | `node psosf.mjs to-text FILE.json` |
 
-Text to JSON takes a whole annotation, one item per line, and returns `{"ok": true, "notation": [...], "warnings": [...]}`; every warning and error names its line. JSON to text takes one item or an array and returns `{"ok": true, "text": "..."}`; an error names the array index of the item it is about. A converter refuses anything it can't convert exactly, rather than guessing: an unknown directive or key, a missing argument, a value of the wrong type, `null`, an empty array, a cell reference without its worksheet, a worksheet name Excel doesn't allow (1 to 31 characters, none of `\ / ? * [ ] :`), and a deprecated directive that has no JSON Notation (the error says what to write instead).
+Text to JSON takes a whole annotation, one item per line, and returns `{"ok": true, "notation": [...], "warnings": [...]}`; every warning and error names its line. JSON to text takes one item or an array and returns `{"ok": true, "text": "..."}`; an error names the array index of the item it is about. A converter refuses anything it can't convert exactly, rather than guessing: an unknown directive or key, a missing argument, a value of the wrong type, `null`, an empty array, a cell reference without its worksheet, a worksheet name Excel doesn't allow (1 to 31 characters, none of `\ / ? * [ ] :`), a number it can't write so that every platform reads it back exactly (an integer beyond ±9,007,199,254,740,991, the largest JavaScript holds exactly; text to JSON refuses such an integer too), and a deprecated directive that has no JSON Notation (the error says what to write instead).
 
-The JSON Schema for JSON Notation is `schema/pebblescript-json-notation-v1.schema.json` (also `bb notation schema`, and `notationSchema()` in JavaScript). It is generated from the converter, so the two always agree. `conformance/notation.json` holds the cases every converter must reproduce in both directions; most of them are the examples in this reference.
+Numbers are written in plain decimal, never with an exponent: `0.0001`, not `1E-4`. The JSON Schema for JSON Notation is `schema/pebblescript-json-notation-v1.schema.json` (also `bb notation schema`, and `notationSchema()` and its equivalents in every language). It is generated from the converter, so the two always agree. `conformance/notation.json` holds the cases every converter must reproduce in both directions; most of them are the examples in this reference.
 
 ---
 

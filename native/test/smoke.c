@@ -1,8 +1,9 @@
 /* Copyright 2026 Georgetown Software House, Inc.
  * SPDX-License-Identifier: Apache-2.0
  *
- * A smoke test of libpsosf from C: generate a key, sign an archive, verify
- * it, and check that a changed cell fails. Exits non-zero on failure.
+ * A smoke test of libpsosf from C: generate a key, sign an archive and
+ * verify it, then convert PebbleScript between text and JSON Notation.
+ * Exits non-zero on failure.
  *   cc native/test/smoke.c -I target/native -L target/native -lpsosf -o target/native/smoke */
 #include <stdio.h>
 #include <string.h>
@@ -44,6 +45,18 @@ int main(void) {
     psosf_free(thread, result);
     psosf_free(thread, signed_response);
 
+    /* PebbleScript text to JSON Notation and back. */
+    char *notation = psosf_text_to_notation_json(thread,
+        "{\"text\":\"pebblestream:join(Rates, id, rate-id)\"}");
+    int notation_ok = contains(notation, "\"source-column\":\"rate-id\"");
+    printf("text to notation: %s\n", notation_ok ? "ok" : notation);
+    psosf_free(thread, notation);
+    char *text = psosf_notation_to_text_json(thread,
+        "{\"notation\":{\"directive\":\"sort\",\"columns\":[{\"column\":\"Date\",\"order\":\"desc\"}]}}");
+    int text_ok = contains(text, "pebblestream:sort(\\\"Date\\\":desc)");
+    printf("notation to text: %s\n", text_ok ? "ok" : text);
+    psosf_free(thread, text);
+
     graal_tear_down_isolate(thread);
-    return ok ? 0 : 1;
+    return ok && notation_ok && text_ok ? 0 : 1;
 }

@@ -52,6 +52,26 @@ public final class PsosfJavaTest {
         return out;
     }
 
+    /** JSON values compared as JSON compares them: 10 and 10.0 are the same number. */
+    private static boolean sameJson(Object a, Object b) {
+        if (a instanceof Number && b instanceof Number) {
+            return ((Number) a).doubleValue() == ((Number) b).doubleValue();
+        }
+        if (a instanceof Map && b instanceof Map) {
+            Map<?, ?> x = (Map<?, ?>) a, y = (Map<?, ?>) b;
+            if (!x.keySet().equals(y.keySet())) return false;
+            for (Object k : x.keySet()) if (!sameJson(x.get(k), y.get(k))) return false;
+            return true;
+        }
+        if (a instanceof List && b instanceof List) {
+            List<?> x = (List<?>) a, y = (List<?>) b;
+            if (x.size() != y.size()) return false;
+            for (int i = 0; i < x.size(); i++) if (!sameJson(x.get(i), y.get(i))) return false;
+            return true;
+        }
+        return a == null ? b == null : a.equals(b);
+    }
+
     @SuppressWarnings("unchecked")
     public static void main(String[] args) throws Exception {
         Path conformance = Paths.get("conformance");
@@ -147,6 +167,38 @@ public final class PsosfJavaTest {
             String formula = (String) c.get("formula");
             check(c.get("json").equals(Psosf.parseFormula(formula, names)), "formula " + c.get("name") + ": JSON");
             check(c.get("edn").equals(Psosf.parseFormulaEdn(formula, names)), "formula " + c.get("name") + ": EDN");
+        }
+
+        // PebbleScript text and JSON Notation, in both directions
+        @SuppressWarnings("unchecked")
+        List<Object> notationCases = (List<Object>) ((Map<String, Object>) Psosf.fromJson(
+                new String(Files.readAllBytes(Paths.get("conformance", "notation.json")), StandardCharsets.UTF_8))).get("cases");
+        for (Object o : notationCases) {
+            @SuppressWarnings("unchecked") Map<String, Object> c = (Map<String, Object>) o;
+            String name = "notation " + c.get("name");
+            Object notation = c.get("notation");
+            if (Boolean.TRUE.equals(c.get("error"))) {
+                Map<String, Object> r = c.containsKey("text")
+                        ? Psosf.textToNotation((String) c.get("text"))
+                        : Psosf.notationToText(notation);
+                check(Boolean.FALSE.equals(r.get("ok")) && r.get("errors") != null, name + ": refused");
+                continue;
+            }
+            Object items = notation instanceof Map ? Collections.singletonList(notation) : notation;
+            Map<String, Object> toNotation = Psosf.textToNotation((String) c.get("text"));
+            check(Boolean.TRUE.equals(toNotation.get("ok")), name + ": text -> JSON " + toNotation.get("errors"));
+            check(sameJson(items, toNotation.get("notation")), name + ": text -> JSON gives " + toNotation.get("notation"));
+            Object canonical = c.containsKey("canonical-text") ? c.get("canonical-text") : c.get("text");
+            check(canonical.equals(Psosf.notationToText(notation).get("text")), name + ": JSON -> text");
+        }
+        check(Psosf.notationSchema().containsKey("$defs"), "the notation schema");
+        check(Psosf.notationToTextJson("{\"notation\": {\"directive\": \"unique\"}}").contains("pebblestream:unique"),
+              "notationToTextJson");
+        try {
+            Psosf.textToNotationJson("{}");
+            check(false, "a request without text is refused");
+        } catch (Psosf.PsosfException e) {
+            check(e.getMessage().contains("\"text\""), "a request without text is refused: " + e.getMessage());
         }
 
         // Diff, summarize and patch

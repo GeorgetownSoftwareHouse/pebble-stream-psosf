@@ -19,6 +19,10 @@ var signedEntries = Psosf.Sign(entries, privateKey, signer);
 
 var changes = Psosf.DiffFiles("before.psosf", "after.psosf");
 Console.WriteLine(Psosf.Summarize(changes).Details);  // what changed, to what, and where
+
+// PebbleScript: JSON Notation to text, and back
+var text = Psosf.NotationToText("""{"directive": "from", "sheets": ["Accounts"]}""")["text"];  // pebblestream:from("Accounts")
+var notation = Psosf.TextToNotation("pebblestream:from(\"Accounts\")")["notation"];
 ```
 
 It runs the same Clojure implementation as the JVM, JavaScript, Python and C libraries, on .NET through ClojureCLR, and passes the same conformance cases. Licensed under the Apache License 2.0.

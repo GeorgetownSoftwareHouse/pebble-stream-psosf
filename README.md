@@ -184,7 +184,7 @@ Map<String, Object> changes = Psosf.diffFiles("before.psosf", "after.psosf");
 System.out.println(Psosf.summarize(changes).get("details"));  // what changed, to what, and where
 ```
 
-The `...Json` methods (`classifyJson`, `diffJson` and the rest) take and return JSON text instead, for callers already working in JSON. The Javadoc is published with the jar on Maven Central.
+`textToNotation` and `notationToText` convert PebbleScript between text and JSON Notation (see "PebbleScript text and JSON Notation"). The `...Json` methods (`classifyJson`, `diffJson` and the rest) take and return JSON text instead, for callers already working in JSON. The Javadoc is published with the jar on Maven Central.
 
 ## Signatures
 
@@ -279,6 +279,29 @@ The tree comes as EDN, with keywords, for Clojure readers, or as JSON for everyo
 
 The JSON result is `{"ok": true, "ast": node}`, or `{"ok": false, "error": {"message", "position"}}` for a formula Excel would refuse. Node types are listed in the API schema (`schema/psosf-api-v1.schema.json`, `formula-node`), and `conformance/formulas.json` holds the trees every language must return.
 
+## PebbleScript text and JSON Notation
+
+Every language converts between textual PebbleScript and [JSON Notation](docs/pebblescript-reference.md#directives-in-json-notation), the form where every directive argument is named. Agents write JSON Notation, which can't put an argument in the wrong position and needs no quoting, and the converter writes the text:
+
+```clojure
+(require '[pebblestream.directives.notation :as notation])
+(notation/notation->text {"directive" "join" "sheet" "Rates" "on" [{"column" "id" "source-column" "rate-id"}]})
+;; => {"ok" true, "text" "pebblestream:join(\"Rates\", \"id\", \"rate-id\")"}
+(notation/text->notation "Rates by fund.\npebblestream:sort(\"Date\":desc)")
+;; => {"ok" true, "notation" [{"comment" "Rates by fund."} {"directive" "sort", "columns" [{"column" "Date", "order" "desc"}]}], "warnings" []}
+```
+
+| Language | Text to JSON Notation | JSON Notation to text | JSON Schema |
+|---|---|---|---|
+| JavaScript | `textToNotation(text)` | `notationToText(notation)` | `notationSchema()` |
+| Python | `psosf.text_to_notation(text)` | `psosf.notation_to_text(notation)` | `psosf.notation_schema()` |
+| Java | `Psosf.textToNotation(text)` | `Psosf.notationToText(notation)` | `Psosf.notationSchema()` |
+| .NET | `Psosf.TextToNotation(text)` | `Psosf.NotationToText(notation)` | `Psosf.NotationSchema()` |
+| C | `psosf_text_to_notation_json` | `psosf_notation_to_text_json` | `psosf_notation_schema_json` |
+| Command line | `bb notation to-json FILE` | `bb notation to-text FILE.json` | `bb notation schema` |
+
+Text to JSON takes a whole annotation and returns `{"ok": true, "notation": [...], "warnings": [...]}`; JSON to text takes one item or an array and returns `{"ok": true, "text": "..."}`. Either returns `{"ok": false, "errors": [...]}`, naming the line or item, for anything it can't convert exactly. Both are in the core library in every language, and in `@pebblestream/psosf-directives` too. `conformance/notation.json` holds the cases every language must reproduce, and `schema/pebblescript-json-notation-v1.schema.json` is the schema of JSON Notation itself.
+
 ## Archive
 - The name changed from `Conformance` to `Account Balances`.
 
@@ -336,7 +359,7 @@ var changes = Psosf.DiffFiles("before.psosf", "after.psosf");
 Console.WriteLine(Psosf.Summarize(changes).Details);  // what changed, to what, and where
 ```
 
-Ed25519 comes from BouncyCastle, since .NET has none of its own. The PebbleScript directive checks are not yet in the .NET library.
+`Psosf.TextToNotation` and `Psosf.NotationToText` convert PebbleScript between text and JSON Notation. Ed25519 comes from BouncyCastle, since .NET has none of its own. The PebbleScript directive checks are not yet in the .NET library.
 
 ## Python and C
 
@@ -349,6 +372,7 @@ psosf.classify_file("ledger.psosf", allowed_functions=["SUM"])["level"]
 private_key, public_key = psosf.generate_key()
 signed = psosf.sign(entries, private_key, key_id=key_id, role="author", signer={"kind": "agent", "id": "bot"})
 psosf.verify(signed, keys=[...])["status"]
+psosf.notation_to_text({"directive": "from", "sheets": ["Accounts"]})["text"]   # 'pebblestream:from("Accounts")'
 ```
 
 Janet, Rust and any language with a C interface can call the same library. CI builds it for Linux (x64, ARM64), macOS (x64, ARM64) and Windows (x64), runs a C smoke test and the Python conformance tests against each build, and produces a Python wheel per platform.
@@ -440,13 +464,13 @@ parseLine('pebblestream:sort("Last", "Date":desc)');
 The package also converts between textual PebbleScript and [JSON Notation](docs/pebblescript-reference.md#directives-in-json-notation), the named-argument form agents write:
 
 ```javascript
-import { textToJson, jsonToText } from "@pebblestream/psosf-directives";
+import { textToNotation, notationToText } from "@pebblestream/psosf-directives";
 
-textToJson('Rates by fund.\npebblestream:join("Rates", "id", "rate-id")');
+textToNotation('Rates by fund.\npebblestream:join("Rates", "id", "rate-id")');
 // { ok: true, warnings: [],
 //   notation: [{ comment: "Rates by fund." },
 //              { directive: "join", sheet: "Rates", on: [{ column: "id", "source-column": "rate-id" }] }] }
-jsonToText({ directive: "sort", columns: [{ column: "Date", order: "desc" }] });
+notationToText({ directive: "sort", columns: [{ column: "Date", order: "desc" }] });
 // { ok: true, text: 'pebblestream:sort("Date":desc)' }
 ```
 
@@ -474,10 +498,11 @@ An agent writing or editing a spreadsheet can use the check as its feedback loop
 ```
 pebble-stream-psosf/
 ├── src/psosf/                 the psosf library (.cljc, plus js.cljs for npm)
+├── src/pebblestream/          the directive parser and the JSON Notation converter, in every language
 ├── src/java/                  the Java entry point, compiled into the jar
 ├── test/                      JVM and ClojureScript tests, and the test runners
 ├── directives/
-│   ├── src/pebblestream/      the directive registry, parsers, the check, and the JSON Notation converter
+│   ├── src/pebblestream/      the directive registry, the check, and the command-line tools
 │   └── test/                  their tests
 ├── dotnet/                    the .NET library (PebbleStream.Psosf) and its tests
 ├── native/                    libpsosf: C entry points, psosf.h, build script, C smoke test

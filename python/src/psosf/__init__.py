@@ -22,6 +22,7 @@ __all__ = [
     "write_file", "verify", "signing_message", "attach_signature", "sign",
     "generate_key", "diff", "diff_files", "summarize", "patch",
     "parse_formula", "parse_formula_edn",
+    "text_to_notation", "notation_to_text", "notation_schema",
 ]
 
 
@@ -123,6 +124,29 @@ def parse_formula_edn(formula, names=None):
     if names:
         request["names"] = names
     return _call("parse_formula_json", request)["edn"]
+
+
+# ---- PebbleScript: text and JSON Notation ------------------------------------------
+
+def text_to_notation(text):
+    """Textual PebbleScript (an annotation, one item per line) as JSON Notation:
+    {"ok": True, "notation": [item, ...], "warnings": [...]} or
+    {"ok": False, "errors": [{"line", "message"}, ...]}. Lines that aren't
+    directives become {"comment": text} items."""
+    return _call("text_to_notation_json", {"text": text})
+
+
+def notation_to_text(notation):
+    """JSON Notation as canonical textual PebbleScript: {"ok": True, "text": text}
+    or {"ok": False, "errors": [{"item"?, "message"}, ...]}. notation is one
+    item, such as {"directive": "from", "sheets": ["Accounts"]} or
+    {"comment": "..."}, or a list of items."""
+    return _call("notation_to_text_json", {"notation": notation})
+
+
+def notation_schema():
+    """The JSON Schema (2020-12) of PebbleScript JSON Notation, as a dict."""
+    return _call("notation_schema_json", {})
 
 
 # ---- Signatures ---------------------------------------------------------------

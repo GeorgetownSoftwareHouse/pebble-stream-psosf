@@ -44,6 +44,9 @@ public final class NativeEntryPoints {
     private static final IFn SUMMARIZE;
     private static final IFn PATCH;
     private static final IFn PARSE_FORMULA;
+    private static final IFn TEXT_TO_NOTATION;
+    private static final IFn NOTATION_TO_TEXT;
+    private static final IFn NOTATION_SCHEMA;
 
     static {
         Clojure.var("clojure.core", "require").invoke(Clojure.read("psosf.api"));
@@ -65,6 +68,9 @@ public final class NativeEntryPoints {
         SUMMARIZE        = Clojure.var("psosf.api", "summarize-json");
         PATCH            = Clojure.var("psosf.api", "patch-json");
         PARSE_FORMULA    = Clojure.var("psosf.api", "parse-formula-json");
+        TEXT_TO_NOTATION = Clojure.var("psosf.api", "text-to-notation-json");
+        NOTATION_TO_TEXT = Clojure.var("psosf.api", "notation-to-text-json");
+        NOTATION_SCHEMA  = Clojure.var("psosf.api", "notation-schema-json");
     }
 
     private NativeEntryPoints() {}
@@ -136,6 +142,15 @@ public final class NativeEntryPoints {
 
     @CEntryPoint(name = "psosf_parse_formula_json")
     public static CCharPointer parseFormula(IsolateThread thread, CCharPointer request) { return call(PARSE_FORMULA, request); }
+
+    @CEntryPoint(name = "psosf_text_to_notation_json")
+    public static CCharPointer textToNotation(IsolateThread thread, CCharPointer request) { return call(TEXT_TO_NOTATION, request); }
+
+    @CEntryPoint(name = "psosf_notation_to_text_json")
+    public static CCharPointer notationToText(IsolateThread thread, CCharPointer request) { return call(NOTATION_TO_TEXT, request); }
+
+    @CEntryPoint(name = "psosf_notation_schema_json")
+    public static CCharPointer notationSchema(IsolateThread thread, CCharPointer request) { return call(NOTATION_SCHEMA, request); }
 
     /** Releases a response returned by any psosf_ function. */
     @CEntryPoint(name = "psosf_free")

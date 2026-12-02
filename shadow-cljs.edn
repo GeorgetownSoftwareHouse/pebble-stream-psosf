@@ -27,7 +27,10 @@
                                        patch           psosf.js/patch
                                        signingMessage  psosf.js/signing-message
                                        attachSignature psosf.js/attach-signature
-                                       parseFormula    psosf.js/parse-formula}}}}
+                                       parseFormula    psosf.js/parse-formula
+                                       textToNotation  psosf.js/text-to-notation
+                                       notationToText  psosf.js/notation-to-text
+                                       notationSchema  psosf.js/notation-schema}}}}
 
   :directives {:target     :esm
                :output-dir "npm/psosf-directives/dist"
@@ -37,8 +40,8 @@
                                                          checkZip  pebblestream.directives.js/check-zip
                                                          parseLine pebblestream.directives.js/parse-line
                                                          formatReport pebblestream.directives.js/format-report
-                                                         textToJson pebblestream.directives.js/text-to-json
-                                                         jsonToText pebblestream.directives.js/json-to-text
+                                                         textToNotation pebblestream.directives.js/text-to-notation
+                                                         notationToText pebblestream.directives.js/notation-to-text
                                                          notationSchema pebblestream.directives.js/notation-schema}}}}
 
   ;; npm dependencies are bundled here, since a browser cannot resolve "fflate"

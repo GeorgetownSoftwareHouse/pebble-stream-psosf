@@ -22,11 +22,11 @@ parseLine('pebblestream:sort("Last", "Date":desc)');
 Convert between textual PebbleScript and JSON Notation, where every argument is named:
 
 ```javascript
-import { textToJson, jsonToText, notationSchema } from "@pebblestream/psosf-directives";
+import { textToNotation, notationToText, notationSchema } from "@pebblestream/psosf-directives";
 
-jsonToText({ directive: "join", sheet: "Rates", on: [{ column: "id", "source-column": "rate-id" }] });
+notationToText({ directive: "join", sheet: "Rates", on: [{ column: "id", "source-column": "rate-id" }] });
 // { ok: true, text: 'pebblestream:join("Rates", "id", "rate-id")' }
-textToJson('pebblestream:sort("Date":desc)');
+textToNotation('pebblestream:sort("Date":desc)');
 // { ok: true, notation: [{ directive: "sort", columns: [{ column: "Date", order: "desc" }] }], warnings: [] }
 notationSchema();  // the JSON Schema (2020-12) for JSON Notation
 ```

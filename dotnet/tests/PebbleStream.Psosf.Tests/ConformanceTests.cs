@@ -157,4 +157,66 @@ public class ConformanceTests
             Assert.Equal(c["edn"]!.GetValue<string>(), Psosf.ParseFormulaEdn(formula, names));
         }
     }
+
+    /// <summary>JSON values compared as JSON compares them: 10 and 10.0 are the same number.</summary>
+    private static bool SameJson(JsonNode? a, JsonNode? b)
+    {
+        switch (a, b)
+        {
+            case (null, null): return true;
+            case (JsonObject x, JsonObject y):
+                return x.Count == y.Count && x.All(kv => y.ContainsKey(kv.Key) && SameJson(kv.Value, y[kv.Key]));
+            case (JsonArray x, JsonArray y):
+                return x.Count == y.Count && x.Zip(y).All(p => SameJson(p.First, p.Second));
+            case (JsonValue x, JsonValue y):
+                var kind = x.GetValueKind();
+                if (kind != y.GetValueKind()) return false;
+                return kind switch
+                {
+                    System.Text.Json.JsonValueKind.Number => x.GetValue<double>() == y.GetValue<double>(),
+                    System.Text.Json.JsonValueKind.String => x.GetValue<string>() == y.GetValue<string>(),
+                    _ => x.ToJsonString() == y.ToJsonString(),
+                };
+            default: return false;
+        }
+    }
+
+    [Fact]
+    public void NotationCases()
+    {
+        // PebbleScript text and JSON Notation, both ways, as every other implementation converts them.
+        foreach (var c in Load("conformance", "notation.json")["cases"]!.AsArray())
+        {
+            var name = c!["name"]!.GetValue<string>();
+            var notation = c["notation"];
+            if (c["error"] is JsonNode error && error.GetValue<bool>())
+            {
+                var refused = c.AsObject().ContainsKey("text")
+                    ? Psosf.TextToNotation(c["text"]!.GetValue<string>())
+                    : Psosf.NotationToText(notation!);
+                Assert.False(refused["ok"]!.GetValue<bool>(), name);
+                Assert.NotEmpty(refused["errors"]!.AsArray());
+                continue;
+            }
+            var items = notation is JsonObject ? new JsonArray(notation.DeepClone()) : notation;
+            var toNotation = Psosf.TextToNotation(c["text"]!.GetValue<string>());
+            Assert.True(toNotation["ok"]!.GetValue<bool>(), $"{name}: {toNotation.ToJsonString()}");
+            Assert.True(SameJson(items, toNotation["notation"]), $"{name}: text -> JSON gives {toNotation["notation"]!.ToJsonString()}");
+            var canonical = (c["canonical-text"] ?? c["text"])!.GetValue<string>();
+            var toText = Psosf.NotationToText(notation!);
+            Assert.True(toText["ok"]!.GetValue<bool>(), $"{name}: {toText.ToJsonString()}");
+            Assert.Equal(canonical, toText["text"]!.GetValue<string>());
+        }
+    }
+
+    [Fact]
+    public void NotationErrorsNameTheirLineAndItem()
+    {
+        var r = Psosf.TextToNotation("Totals.\npebblestream:sum(\"a\", \"b\", \"c\")");
+        Assert.False(r["ok"]!.GetValue<bool>());
+        Assert.Equal(2, r["errors"]![0]!["line"]!.GetValue<int>());
+        var t = Psosf.NotationToText("[{\"comment\": \"x\"}, {\"directive\": \"nope\"}]");
+        Assert.Equal(1, t["errors"]![0]!["item"]!.GetValue<int>());
+        Assert.NotNull(Psosf.NotationSchema()["$defs"]!["directive-join"]);
+    }
 }

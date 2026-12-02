@@ -70,24 +70,24 @@
     (testing name
       (cond
         (and error (contains? c "text"))
-        (is (false? (.-ok ^js (djs/text-to-json text))) name)
+        (is (false? (.-ok ^js (djs/text-to-notation text))) name)
 
         error
-        (do (is (false? (.-ok ^js (djs/json-to-text (clj->js notation)))) name)
-            (is (false? (.-ok ^js (djs/json-to-text (js/JSON.stringify (clj->js notation))))) name)
+        (do (is (false? (.-ok ^js (djs/notation-to-text (clj->js notation)))) name)
+            (is (false? (.-ok ^js (djs/notation-to-text (js/JSON.stringify (clj->js notation))))) name)
             (is (false? (notation-validator (clj->js notation)))
                 (str name ": the schema refuses it too")))
 
         :else
-        (let [^js j (djs/text-to-json text)
-              ^js t (djs/json-to-text (js/JSON.stringify (clj->js notation)))]
+        (let [^js j (djs/text-to-notation text)
+              ^js t (djs/notation-to-text (js/JSON.stringify (clj->js notation)))]
           (is (true? (.-ok j)) name)
           (is (= (if (map? notation) [notation] notation) (js->clj (.-notation j))) name)
           (is (= (get c "canonical-text" text) (.-text t)) name)
           (is (true? (notation-validator (clj->js notation)))
               (str name ": " (js/JSON.stringify (.-errors notation-validator)))))))))
 
-(deftest json-to-text-reports-bad-json
-  (let [^js r (djs/json-to-text "{\"directive\": ")]
+(deftest notation-to-text-reports-bad-json
+  (let [^js r (djs/notation-to-text "{\"directive\": ")]
     (is (false? (.-ok r)))
     (is (re-find #"^Not JSON" (.-message (aget (.-errors r) 0))))))

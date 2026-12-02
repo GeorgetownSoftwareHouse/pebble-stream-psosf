@@ -20,6 +20,10 @@ report = psosf.verify(signed, keys=[{"key-id": "acme/agents/ledger-bot/2026-11",
                                      "public-key": public_key,
                                      "owner": {"kind": "agent", "id": "ledger-bot"}}])
 print(report["status"])                      # verified
+
+# PebbleScript: JSON Notation to text, and back
+psosf.notation_to_text({"directive": "from", "sheets": ["Accounts"]})["text"]   # 'pebblestream:from("Accounts")'
+psosf.text_to_notation('pebblestream:from("Accounts")')["notation"]           # [{'directive': 'from', 'sheets': ['Accounts']}]
 ```
 
 For a key the library should never see (a key service, a hardware key), sign in two steps:

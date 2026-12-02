@@ -8,7 +8,7 @@ npm install @pebblestream/psosf
 
 ```javascript
 import { readFileSync } from "node:fs";
-import { classifyZip, unzip, read, write, zip } from "@pebblestream/psosf";
+import { classifyZip, unzip, read, write, zip, textToNotation, notationToText } from "@pebblestream/psosf";
 
 const result = classifyZip(readFileSync("account-balances.psosf"), { "allowed-functions": ["SUM", "IF"] });
 // { level: "compatible", errors: [], warnings: [], "compatibility-errors": [], archive: {...} }
@@ -16,6 +16,10 @@ const result = classifyZip(readFileSync("account-balances.psosf"), { "allowed-fu
 const { archive } = read(unzip(readFileSync("account-balances.psosf")).entries);
 archive.manifest.description = "Updated.";
 const bytes = zip(write(archive));
+
+// PebbleScript: JSON Notation to text, and back
+notationToText({ directive: "from", sheets: ["Accounts"] }).text;   // 'pebblestream:from("Accounts")'
+textToNotation('pebblestream:from("Accounts")').notation;           // [{ directive: "from", sheets: ["Accounts"] }]
 ```
 
 `classifyZip` reports one of three levels: `invalid` (not a well-formed archive), `valid` (well-formed and convertible to Excel) or `compatible` (also passes the Pebble Stream checks that need no compilation). Archives are read in memory as untrusted input, with limits on size and compression ratio.
