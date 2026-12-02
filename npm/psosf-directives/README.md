@@ -19,6 +19,18 @@ parseLine('pebblestream:sort("Last", "Date":desc)');
 // { directive: "sort", syntax: "paren", args: ["Last", { column: "Date", order: "desc" }], warnings: [] }
 ```
 
+Convert between textual PebbleScript and JSON Notation, where every argument is named:
+
+```javascript
+import { textToJson, jsonToText, notationSchema } from "@pebblestream/psosf-directives";
+
+jsonToText({ directive: "join", sheet: "Rates", on: [{ column: "id", "source-column": "rate-id" }] });
+// { ok: true, text: 'pebblestream:join("Rates", "id", "rate-id")' }
+textToJson('pebblestream:sort("Date":desc)');
+// { ok: true, notation: [{ directive: "sort", columns: [{ column: "Date", order: "desc" }] }], warnings: [] }
+notationSchema();  // the JSON Schema (2020-12) for JSON Notation
+```
+
 Works in Node and in the browser. Built from the same ClojureScript as the JVM library, so both give the same results.
 
 Licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).

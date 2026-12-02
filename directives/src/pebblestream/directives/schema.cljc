@@ -108,8 +108,9 @@
    [:string {:description "The header of a column on the sheet named by the :pebblestream/sheet-ref parameter."}]
 
    :ps/allowed-value
-   [:string (merge {:description "One permitted value for the column."}
-                   (ambiguous "Whether numbers, booleans and dates are accepted as typed literals or only as strings is undocumented."))]
+   [:or (merge {:description "One permitted value for the column: a string, or a number written without quotes."}
+               (ambiguous "Whether booleans and dates are accepted as typed literals is undocumented."))
+    :string number?]
 
    :ps/predicate
    [:or {:description (str "A condition applied to the preceding column: a literal predicate such as \">0\" "
@@ -119,7 +120,10 @@
     [:map {:closed true}
      [:operator [:enum (ambiguous "Operators assumed to be Excel's comparison operators; documented examples show > and <=.")
                  "=" "<>" "<" "<=" ">" ">="]]
-     [:column :string]]]
+     [:column :string]]
+    [:map {:closed true :description "An operator joined to a cell, \">=\"&Limits!$B$2, parsed as {:operator \">=\" :ref \"Limits!$B$2\"}."}
+     [:operator [:enum "=" "<>" "<" "<=" ">" ">="]]
+     [:ref [:re "^(?:'(?:[^']|'')+'|[A-Za-z_][A-Za-z0-9_.]*)!\\$?[A-Za-z]{1,3}\\$?[0-9]+$"]]]]
 
    :ps/sort-order
    [:enum {:description "Sort order: asc or desc."} "asc" "desc"]
@@ -137,7 +141,8 @@
    [:string (ambiguous "The set of permitted paths operations is undocumented; likely an enum.")]
 
    :ps/cell-value
-   [:string (ambiguous "Any argument may be a cell reference; unclear how a cell value differs from other literal strings.")]
+   [:or (ambiguous "Any argument may be a cell reference; unclear how a cell value differs from other literal strings.")
+    :string number?]
 
    :ps/cell-ref
    [:map (merge {:closed true
@@ -150,7 +155,8 @@
    [:string (ambiguous "Likely an enum of data types (text, number, boolean, date); undocumented.")]
 
    :ps/filter-value
-   [:string (ambiguous "Type depends on the preceding :filter-data-type; undocumented.")]
+   [:or (ambiguous "Type depends on the preceding :filter-data-type; undocumented.")
+    :string number?]
 
    :ps/regex
    [:string {:description "A regular expression."}]

@@ -29,6 +29,10 @@ To change an existing archive, `unpack` it into a folder, edit, check, and pack 
 | `pack FOLDER OUT.psosf` | Zips a folder into an archive. |
 | `unpack FILE.psosf FOLDER` | Unzips an archive (as untrusted input) into a folder. |
 | `diff BEFORE AFTER [--json]` | What changed between two versions: formulas, data, directives and columns, with cell addresses. |
+| `to-text [FILE\|-]` | Turns JSON Notation (one directive or comment, or an array) into PebbleScript text, quoted and escaped correctly. Reads stdin without a file. |
+| `to-json [FILE\|-]` | Turns PebbleScript text (an annotation) into JSON Notation, to read or edit an existing annotation by named argument. |
+
+When writing directives, it is safer to write JSON Notation and convert it with `to-text` than to write the text by hand: arguments are named, so nothing depends on position, and quoting and escaping are done for you. Both commands refuse what they can't convert exactly, naming the line or item.
 
 `scripts/psosf_to_xlsx.py MODEL OUT.xlsx` turns a folder or `.psosf` file into an Excel workbook that Zen opens as a model (see "Excel workbooks for Zen").
 

@@ -1,0 +1,819 @@
+{
+  "version" : "1",
+  "cases" : [ {
+    "name" : "reference-directives-in-json-notation",
+    "source" : "PebbleScript reference, Directives in JSON Notation",
+    "text" : "pebblestream:join(\"Rates\", \"id\", \"rate-id\", \"date\", \"rate-date\")",
+    "notation" : {
+      "directive" : "join",
+      "sheet" : "Rates",
+      "on" : [ {
+        "column" : "id",
+        "source-column" : "rate-id"
+      }, {
+        "column" : "date",
+        "source-column" : "rate-date"
+      } ]
+    }
+  }, {
+    "name" : "reference-cell-references-1",
+    "source" : "PebbleScript reference, Cell references",
+    "text" : "pebblestream:filter(\"amount\", \">0\", \"fund\", Inputs!B2)",
+    "notation" : {
+      "directive" : "filter",
+      "conditions" : [ {
+        "column" : "amount",
+        "predicate" : ">0"
+      }, {
+        "column" : "fund",
+        "predicate" : {
+          "ref" : "Inputs!B2"
+        }
+      } ]
+    }
+  }, {
+    "name" : "reference-cell-references-2",
+    "source" : "PebbleScript reference, Cell references",
+    "text" : "pebblestream:generate-rows('Run Settings'!$B$1)",
+    "notation" : {
+      "directive" : "generate-rows",
+      "count" : {
+        "ref" : "'Run Settings'!$B$1"
+      }
+    }
+  }, {
+    "name" : "reference-annotations-annotation",
+    "source" : "PebbleScript reference, Annotations",
+    "text" : "Totals of all ledger balances, by account type.\npebblestream:from(\"Accounts\")\npebblestream:group(\"type\")\npebblestream:sum(\"amount\")\nRebuilt nightly from the general ledger extract.",
+    "notation" : [ {
+      "comment" : "Totals of all ledger balances, by account type."
+    }, {
+      "directive" : "from",
+      "sheets" : [ "Accounts" ]
+    }, {
+      "directive" : "group",
+      "columns" : [ "type" ]
+    }, {
+      "directive" : "sum",
+      "column" : "amount"
+    }, {
+      "comment" : "Rebuilt nightly from the general ledger extract."
+    } ]
+  }, {
+    "name" : "reference-from",
+    "source" : "PebbleScript reference, from",
+    "text" : "pebblestream:from(\"Accounts\", \"Adjustments\")",
+    "notation" : {
+      "directive" : "from",
+      "sheets" : [ "Accounts", "Adjustments" ]
+    }
+  }, {
+    "name" : "reference-cartesian-product",
+    "source" : "PebbleScript reference, cartesian-product",
+    "text" : "pebblestream:cartesian-product(\"Funds\", \"Periods\")",
+    "notation" : {
+      "directive" : "cartesian-product",
+      "sheets" : [ "Funds", "Periods" ]
+    }
+  }, {
+    "name" : "reference-join-and-outer-join-1",
+    "source" : "PebbleScript reference, join and outer-join",
+    "text" : "pebblestream:join(\"Orders\")",
+    "notation" : {
+      "directive" : "join",
+      "sheet" : "Orders"
+    }
+  }, {
+    "name" : "reference-join-and-outer-join-2",
+    "source" : "PebbleScript reference, join and outer-join",
+    "text" : "pebblestream:join(\"Taxable\", \"From\", \"Account From\", \"To\", \"Account To\")",
+    "notation" : {
+      "directive" : "join",
+      "sheet" : "Taxable",
+      "on" : [ {
+        "column" : "From",
+        "source-column" : "Account From"
+      }, {
+        "column" : "To",
+        "source-column" : "Account To"
+      } ]
+    }
+  }, {
+    "name" : "reference-filter-and-prune-1",
+    "source" : "PebbleScript reference, filter and prune",
+    "text" : "pebblestream:filter(\"Active\")",
+    "notation" : {
+      "directive" : "filter",
+      "conditions" : [ {
+        "column" : "Active"
+      } ]
+    }
+  }, {
+    "name" : "reference-filter-and-prune-2",
+    "source" : "PebbleScript reference, filter and prune",
+    "text" : "pebblestream:filter(\"Amount\", \">0\", \"Color\", \"blue\", \"Amount\", \"<=\"&\"Balance\")",
+    "notation" : {
+      "directive" : "filter",
+      "conditions" : [ {
+        "column" : "Amount",
+        "predicate" : ">0"
+      }, {
+        "column" : "Color",
+        "predicate" : "blue"
+      }, {
+        "column" : "Amount",
+        "predicate" : {
+          "operator" : "<=",
+          "column" : "Balance"
+        }
+      } ]
+    }
+  }, {
+    "name" : "reference-sort",
+    "source" : "PebbleScript reference, sort",
+    "text" : "pebblestream:sort(\"Last\", \"First\", \"Date\":desc)",
+    "notation" : {
+      "directive" : "sort",
+      "columns" : [ {
+        "column" : "Last"
+      }, {
+        "column" : "First"
+      }, {
+        "column" : "Date",
+        "order" : "desc"
+      } ]
+    }
+  }, {
+    "name" : "reference-header-map",
+    "source" : "PebbleScript reference, header-map",
+    "text" : "pebblestream:header-map(\"Acct No\", \"account\", \"Bal\", \"amount\")",
+    "notation" : {
+      "directive" : "header-map",
+      "mappings" : [ {
+        "column" : "Acct No",
+        "new-column" : "account"
+      }, {
+        "column" : "Bal",
+        "new-column" : "amount"
+      } ]
+    }
+  }, {
+    "name" : "reference-group",
+    "source" : "PebbleScript reference, group",
+    "text" : "pebblestream:group(\"fund\", \"type\")",
+    "notation" : {
+      "directive" : "group",
+      "columns" : [ "fund", "type" ]
+    }
+  }, {
+    "name" : "reference-sum-min-max-average-mult-equal-and-ratio-1",
+    "source" : "PebbleScript reference, sum, min, max, average, mult, equal and ratio",
+    "text" : "pebblestream:sum(\"amount\")",
+    "notation" : {
+      "directive" : "sum",
+      "column" : "amount"
+    }
+  }, {
+    "name" : "reference-sum-min-max-average-mult-equal-and-ratio-2",
+    "source" : "PebbleScript reference, sum, min, max, average, mult, equal and ratio",
+    "text" : "pebblestream:sum(\"amount\", \"total\")",
+    "notation" : {
+      "directive" : "sum",
+      "column" : "amount",
+      "new-column" : "total"
+    }
+  }, {
+    "name" : "reference-balance",
+    "source" : "PebbleScript reference, balance",
+    "text" : "pebblestream:balance(\"amount\", \"debit\", \"credit\")",
+    "notation" : {
+      "directive" : "balance",
+      "column" : "amount",
+      "new-column-1" : "debit",
+      "new-column-2" : "credit"
+    }
+  }, {
+    "name" : "reference-expand",
+    "source" : "PebbleScript reference, expand",
+    "text" : "pebblestream:expand",
+    "notation" : {
+      "directive" : "expand"
+    }
+  }, {
+    "name" : "reference-yield-and-npv",
+    "source" : "PebbleScript reference, yield and npv",
+    "text" : "pebblestream:yield(\"cash-flow\", \"date\", \"price\", \"settlement\", \"yield\")",
+    "notation" : {
+      "directive" : "yield",
+      "column-1" : "cash-flow",
+      "column-2" : "date",
+      "column-3" : "price",
+      "column-4" : "settlement",
+      "new-column" : "yield"
+    }
+  }, {
+    "name" : "reference-pivot-1",
+    "source" : "PebbleScript reference, pivot",
+    "text" : "pebblestream:pivot(\"period\", \"Q1\", \"amount\", \"number\")",
+    "notation" : {
+      "directive" : "pivot",
+      "category-column" : "period",
+      "value" : "Q1",
+      "value-column" : "amount",
+      "filter-type" : "number"
+    }
+  }, {
+    "name" : "reference-pivot-2",
+    "source" : "PebbleScript reference, pivot",
+    "text" : "pebblestream:pivot(\"period\", \"Q2\", \"amount\", \"number\")",
+    "notation" : {
+      "directive" : "pivot",
+      "category-column" : "period",
+      "value" : "Q2",
+      "value-column" : "amount",
+      "filter-type" : "number"
+    }
+  }, {
+    "name" : "reference-apportion-and-relieve",
+    "source" : "PebbleScript reference, apportion and relieve",
+    "text" : "pebblestream:apportion(\"partner\", \"amount\", \"ratio\", \"period\")",
+    "notation" : {
+      "directive" : "apportion",
+      "column-1" : "partner",
+      "column-2" : "amount",
+      "column-3" : "ratio",
+      "column-4" : "period"
+    }
+  }, {
+    "name" : "reference-paths",
+    "source" : "PebbleScript reference, paths",
+    "text" : "pebblestream:paths(\"parent\", \"child\", \"weight\")",
+    "notation" : {
+      "directive" : "paths",
+      "column-1" : "parent",
+      "column-2" : "child",
+      "column-3" : "weight"
+    }
+  }, {
+    "name" : "reference-paths-operation",
+    "source" : "PebbleScript reference, paths-operation",
+    "text" : "pebblestream:paths-operation(\"product\", \"effective-ownership\")",
+    "notation" : {
+      "directive" : "paths-operation",
+      "operation" : "product",
+      "new-column" : "effective-ownership"
+    }
+  }, {
+    "name" : "reference-match-rows",
+    "source" : "PebbleScript reference, match-rows",
+    "text" : "pebblestream:match-rows(\"Accounts\")",
+    "notation" : {
+      "directive" : "match-rows",
+      "sheet" : "Accounts"
+    }
+  }, {
+    "name" : "reference-generate-rows",
+    "source" : "PebbleScript reference, generate-rows",
+    "text" : "pebblestream:generate-rows(12)",
+    "notation" : {
+      "directive" : "generate-rows",
+      "count" : 12
+    }
+  }, {
+    "name" : "reference-stop-1",
+    "source" : "PebbleScript reference, stop",
+    "text" : "pebblestream:stop(1000)",
+    "notation" : {
+      "directive" : "stop",
+      "max-rows" : 1000
+    }
+  }, {
+    "name" : "reference-stop-2",
+    "source" : "PebbleScript reference, stop",
+    "text" : "pebblestream:stop",
+    "notation" : {
+      "directive" : "stop"
+    }
+  }, {
+    "name" : "reference-time-series-1",
+    "source" : "PebbleScript reference, time-series",
+    "text" : "pebblestream:time-series(\"treasury.par-yield-curve@1\", \"run-time\", \"on\", \"2026-11-27\")",
+    "notation" : {
+      "directive" : "time-series",
+      "dataset" : "treasury.par-yield-curve@1",
+      "known-at" : "run-time",
+      "mode" : "on",
+      "date" : "2026-11-27"
+    }
+  }, {
+    "name" : "reference-time-series-2",
+    "source" : "PebbleScript reference, time-series",
+    "text" : "pebblestream:time-series(\"freddiemac.pmms@1\", \"run-time\", \"as-of\", \"2026-11-25\")",
+    "notation" : {
+      "directive" : "time-series",
+      "dataset" : "freddiemac.pmms@1",
+      "known-at" : "run-time",
+      "mode" : "as-of",
+      "date" : "2026-11-25"
+    }
+  }, {
+    "name" : "reference-time-series-3",
+    "source" : "PebbleScript reference, time-series",
+    "text" : "pebblestream:time-series(\"ecb.estr@1\", \"run-time\", \"between\", \"2026-11-01\", \"2026-11-27\")",
+    "notation" : {
+      "directive" : "time-series",
+      "dataset" : "ecb.estr@1",
+      "known-at" : "run-time",
+      "mode" : "between",
+      "start" : "2026-11-01",
+      "end" : "2026-11-27"
+    }
+  }, {
+    "name" : "reference-time-series-4",
+    "source" : "PebbleScript reference, time-series",
+    "text" : "pebblestream:time-series(\"boe.sonia@1\", \"2026-11-24T12:00:00Z\", \"on\", \"2026-11-20\")",
+    "notation" : {
+      "directive" : "time-series",
+      "dataset" : "boe.sonia@1",
+      "known-at" : "2026-11-24T12:00:00Z",
+      "mode" : "on",
+      "date" : "2026-11-20"
+    }
+  }, {
+    "name" : "reference-time-series-5",
+    "source" : "PebbleScript reference, time-series",
+    "text" : "pebblestream:time-series(Inputs!B1, Inputs!B2, Inputs!B3, Inputs!B4, Inputs!B5)",
+    "notation" : {
+      "directive" : "time-series",
+      "dataset" : {
+        "ref" : "Inputs!B1"
+      },
+      "known-at" : {
+        "ref" : "Inputs!B2"
+      },
+      "mode" : {
+        "ref" : "Inputs!B3"
+      },
+      "start" : {
+        "ref" : "Inputs!B4"
+      },
+      "end" : {
+        "ref" : "Inputs!B5"
+      }
+    }
+  }, {
+    "name" : "reference-directives-without-arguments",
+    "source" : "PebbleScript reference, Directives without arguments",
+    "text" : "pebblestream:not-blank",
+    "notation" : {
+      "directive" : "not-blank"
+    }
+  }, {
+    "name" : "reference-sorted-1",
+    "source" : "PebbleScript reference, sorted",
+    "text" : "pebblestream:sorted",
+    "notation" : {
+      "directive" : "sorted"
+    }
+  }, {
+    "name" : "reference-sorted-2",
+    "source" : "PebbleScript reference, sorted",
+    "text" : "pebblestream:sorted(\"desc\", 2)",
+    "notation" : {
+      "directive" : "sorted",
+      "order" : "desc",
+      "priority" : 2
+    }
+  }, {
+    "name" : "reference-allowed-values",
+    "source" : "PebbleScript reference, allowed-values",
+    "text" : "pebblestream:allowed-values(\"individual\", \"corporate\")",
+    "notation" : {
+      "directive" : "allowed-values",
+      "values" : [ "individual", "corporate" ]
+    }
+  }, {
+    "name" : "reference-hint-1",
+    "source" : "PebbleScript reference, hint",
+    "text" : "pebblestream:hint(\"balance\", \"Use the closing balance, not the average balance.\")",
+    "notation" : {
+      "directive" : "hint",
+      "key" : "balance",
+      "value" : "Use the closing balance, not the average balance."
+    }
+  }, {
+    "name" : "reference-hint-2",
+    "source" : "PebbleScript reference, hint",
+    "text" : "pebblestream:hint(\"reviewed\")",
+    "notation" : {
+      "directive" : "hint",
+      "key" : "reviewed"
+    }
+  }, {
+    "name" : "reference-identical-columns",
+    "source" : "PebbleScript reference, identical-columns",
+    "text" : "pebblestream:identical-columns(\"Budget\", \"Actuals\")",
+    "notation" : {
+      "directive" : "identical-columns",
+      "sheets" : [ "Budget", "Actuals" ]
+    }
+  }, {
+    "name" : "reference-id-1",
+    "source" : "PebbleScript reference, id",
+    "text" : "pebblestream:id",
+    "notation" : {
+      "directive" : "id"
+    }
+  }, {
+    "name" : "reference-id-2",
+    "source" : "PebbleScript reference, id",
+    "text" : "pebblestream:id(\"account key\")",
+    "notation" : {
+      "directive" : "id",
+      "group" : "account key"
+    }
+  }, {
+    "name" : "reference-column-types-text-number-boolean-and-date",
+    "source" : "PebbleScript reference, Column types: text, number, boolean and date",
+    "text" : "pebblestream:date",
+    "notation" : {
+      "directive" : "date"
+    }
+  }, {
+    "name" : "reference-workflow-each-workflow-group-and-workflow-all-1",
+    "source" : "PebbleScript reference, workflow-each, workflow-group and workflow-all",
+    "text" : "pebblestream:workflow-each",
+    "notation" : {
+      "directive" : "workflow-each"
+    }
+  }, {
+    "name" : "reference-workflow-each-workflow-group-and-workflow-all-2",
+    "source" : "PebbleScript reference, workflow-each, workflow-group and workflow-all",
+    "text" : "pebblestream:workflow-group",
+    "notation" : {
+      "directive" : "workflow-group"
+    }
+  }, {
+    "name" : "reference-workflow-each-workflow-group-and-workflow-all-3",
+    "source" : "PebbleScript reference, workflow-each, workflow-group and workflow-all",
+    "text" : "pebblestream:workflow-all",
+    "notation" : {
+      "directive" : "workflow-all"
+    }
+  }, {
+    "name" : "reference-workflow-iterate",
+    "source" : "PebbleScript reference, workflow-iterate",
+    "text" : "pebblestream:workflow-iterate(10)",
+    "notation" : {
+      "directive" : "workflow-iterate",
+      "iterations" : 10
+    }
+  }, {
+    "name" : "reference-workflow-terminate",
+    "source" : "PebbleScript reference, workflow-terminate",
+    "text" : "pebblestream:workflow-terminate(10)",
+    "notation" : {
+      "directive" : "workflow-terminate",
+      "max-iterations" : 10
+    }
+  }, {
+    "name" : "reference-workflow-filter",
+    "source" : "PebbleScript reference, workflow-filter",
+    "text" : "pebblestream:workflow-filter",
+    "notation" : {
+      "directive" : "workflow-filter"
+    }
+  }, {
+    "name" : "reference-template-name",
+    "source" : "PebbleScript reference, template-name",
+    "text" : "pebblestream:template-name(\"Capital Account Statement\")",
+    "notation" : {
+      "directive" : "template-name",
+      "name" : "Capital Account Statement"
+    }
+  }, {
+    "name" : "reference-template-out-style",
+    "source" : "PebbleScript reference, template-out-style",
+    "text" : "pebblestream:template-out-style(\"number.percentage\", \"number.currency\")",
+    "notation" : {
+      "directive" : "template-out-style",
+      "styles" : [ "number.percentage", "number.currency" ]
+    }
+  }, {
+    "name" : "reference-template-directives-without-arguments",
+    "source" : "PebbleScript reference, Template directives without arguments",
+    "text" : "pebblestream:template-out-down",
+    "notation" : {
+      "directive" : "template-out-down"
+    }
+  }, {
+    "name" : "colon-form-is-read-and-written-with-parentheses",
+    "text" : "pebblestream:from:Accounts:Ledger",
+    "notation" : {
+      "directive" : "from",
+      "sheets" : [ "Accounts", "Ledger" ]
+    },
+    "canonical-text" : "pebblestream:from(\"Accounts\", \"Ledger\")"
+  }, {
+    "name" : "unquoted-names-are-quoted",
+    "text" : "pebblestream:join(Rates, id, rate-id)",
+    "notation" : {
+      "directive" : "join",
+      "sheet" : "Rates",
+      "on" : [ {
+        "column" : "id",
+        "source-column" : "rate-id"
+      } ]
+    },
+    "canonical-text" : "pebblestream:join(\"Rates\", \"id\", \"rate-id\")"
+  }, {
+    "name" : "empty-parentheses-become-bare",
+    "text" : "pebblestream:unique()",
+    "notation" : {
+      "directive" : "unique"
+    },
+    "canonical-text" : "pebblestream:unique"
+  }, {
+    "name" : "join-without-pairs",
+    "text" : "pebblestream:join(\"Rates\")",
+    "notation" : {
+      "directive" : "join",
+      "sheet" : "Rates"
+    }
+  }, {
+    "name" : "explicit-ascending-order-is-kept",
+    "text" : "pebblestream:sort(\"Date\":asc, \"Amount\")",
+    "notation" : {
+      "directive" : "sort",
+      "columns" : [ {
+        "column" : "Date",
+        "order" : "asc"
+      }, {
+        "column" : "Amount"
+      } ]
+    }
+  }, {
+    "name" : "sorted-priority-without-order",
+    "text" : "pebblestream:sorted(3)",
+    "notation" : {
+      "directive" : "sorted",
+      "priority" : 3
+    }
+  }, {
+    "name" : "doubled-quote",
+    "text" : "pebblestream:group(\"12\"\" pipe\")",
+    "notation" : {
+      "directive" : "group",
+      "columns" : [ "12\" pipe" ]
+    }
+  }, {
+    "name" : "backslash-escaped-quote-is-written-doubled",
+    "text" : "pebblestream:group(\"12\\\" pipe\")",
+    "notation" : {
+      "directive" : "group",
+      "columns" : [ "12\" pipe" ]
+    },
+    "canonical-text" : "pebblestream:group(\"12\"\" pipe\")"
+  }, {
+    "name" : "doubled-backslash",
+    "text" : "pebblestream:hint(\"path\", \"C:\\\\data\")",
+    "notation" : {
+      "directive" : "hint",
+      "key" : "path",
+      "value" : "C:\\data"
+    }
+  }, {
+    "name" : "decimal-number",
+    "text" : "pebblestream:pivot(\"Fund\", 0.5, \"Amount\", \"number\")",
+    "notation" : {
+      "directive" : "pivot",
+      "category-column" : "Fund",
+      "value" : 0.5,
+      "value-column" : "Amount",
+      "filter-type" : "number"
+    }
+  }, {
+    "name" : "operator-joined-to-a-cell",
+    "text" : "pebblestream:prune(\"Total\", \">=\"&Limits!$B$2)",
+    "notation" : {
+      "directive" : "prune",
+      "conditions" : [ {
+        "column" : "Total",
+        "predicate" : {
+          "operator" : ">=",
+          "column" : {
+            "ref" : "Limits!$B$2"
+          }
+        }
+      } ]
+    }
+  }, {
+    "name" : "quoted-sheet-name-in-a-reference",
+    "text" : "pebblestream:from('Rate Table'!A1, \"Accounts\")",
+    "notation" : {
+      "directive" : "from",
+      "sheets" : [ {
+        "ref" : "'Rate Table'!A1"
+      }, "Accounts" ]
+    }
+  }, {
+    "name" : "time-series-mode-in-a-cell-with-one-date",
+    "text" : "pebblestream:time-series(\"ecb.estr@1\", \"run-time\", Inputs!B3, Inputs!B4)",
+    "notation" : {
+      "directive" : "time-series",
+      "dataset" : "ecb.estr@1",
+      "known-at" : "run-time",
+      "mode" : {
+        "ref" : "Inputs!B3"
+      },
+      "date" : {
+        "ref" : "Inputs!B4"
+      }
+    }
+  }, {
+    "name" : "template-out-style-without-styles",
+    "text" : "pebblestream:template-out-style",
+    "notation" : {
+      "directive" : "template-out-style"
+    }
+  }, {
+    "name" : "annotation-with-blank-and-comment-lines",
+    "text" : "Opening note.\n\npebblestream:from(\"Accounts\")\n  indented comment",
+    "notation" : [ {
+      "comment" : "Opening note."
+    }, {
+      "comment" : ""
+    }, {
+      "directive" : "from",
+      "sheets" : [ "Accounts" ]
+    }, {
+      "comment" : "  indented comment"
+    } ]
+  }, {
+    "name" : "empty-annotation",
+    "text" : "",
+    "notation" : [ ]
+  }, {
+    "name" : "error-sheet-name-with-a-colon",
+    "text" : "pebblestream:from(\"Q1:Q2\")",
+    "error" : true
+  }, {
+    "name" : "error-unknown-directive",
+    "text" : "pebblestream:frobnicate(\"x\")",
+    "error" : true
+  }, {
+    "name" : "error-deprecated-group-sum",
+    "text" : "pebblestream:group-sum(\"Fund ID\", \"Amount\")",
+    "error" : true
+  }, {
+    "name" : "error-filter-unpaired-argument",
+    "text" : "pebblestream:filter(\"a\", \">0\", \"b\")",
+    "error" : true
+  }, {
+    "name" : "error-text-where-a-number-belongs",
+    "text" : "pebblestream:generate-rows(\"ten\")",
+    "error" : true
+  }, {
+    "name" : "error-too-many-arguments",
+    "text" : "pebblestream:sum(\"a\", \"b\", \"c\")",
+    "error" : true
+  }, {
+    "name" : "error-missing-argument",
+    "text" : "pebblestream:balance(\"a\", \"b\")",
+    "error" : true
+  }, {
+    "name" : "error-time-series-on-with-two-dates",
+    "text" : "pebblestream:time-series(\"ecb.estr@1\", \"run-time\", \"on\", \"2026-11-01\", \"2026-11-27\")",
+    "error" : true
+  }, {
+    "name" : "error-unclosed-quote",
+    "text" : "pebblestream:from(\"Accounts)",
+    "error" : true
+  }, {
+    "name" : "error-unknown-key",
+    "notation" : {
+      "directive" : "sum",
+      "column" : "a",
+      "new-colum" : "b"
+    },
+    "error" : true
+  }, {
+    "name" : "error-missing-required-key",
+    "notation" : {
+      "directive" : "join",
+      "on" : [ {
+        "column" : "a",
+        "source-column" : "b"
+      } ]
+    },
+    "error" : true
+  }, {
+    "name" : "error-null-value",
+    "notation" : {
+      "directive" : "sum",
+      "column" : "a",
+      "new-column" : null
+    },
+    "error" : true
+  }, {
+    "name" : "error-empty-array",
+    "notation" : {
+      "directive" : "from",
+      "sheets" : [ ]
+    },
+    "error" : true
+  }, {
+    "name" : "error-number-where-text-belongs",
+    "notation" : {
+      "directive" : "group",
+      "columns" : [ 5 ]
+    },
+    "error" : true
+  }, {
+    "name" : "error-sheet-name-too-long",
+    "notation" : {
+      "directive" : "from",
+      "sheets" : [ "abcdefghijklmnopqrstuvwxyz012345" ]
+    },
+    "error" : true
+  }, {
+    "name" : "error-key-group-as-a-reference",
+    "notation" : {
+      "directive" : "id",
+      "group" : {
+        "ref" : "Inputs!B2"
+      }
+    },
+    "error" : true
+  }, {
+    "name" : "error-unqualified-reference",
+    "notation" : {
+      "directive" : "generate-rows",
+      "count" : {
+        "ref" : "B2"
+      }
+    },
+    "error" : true
+  }, {
+    "name" : "error-condition-without-predicate-among-several",
+    "notation" : {
+      "directive" : "filter",
+      "conditions" : [ {
+        "column" : "Active"
+      }, {
+        "column" : "Amount",
+        "predicate" : ">0"
+      } ]
+    },
+    "error" : true
+  }, {
+    "name" : "error-unknown-operator",
+    "notation" : {
+      "directive" : "filter",
+      "conditions" : [ {
+        "column" : "a",
+        "predicate" : {
+          "operator" : "!=",
+          "column" : "b"
+        }
+      } ]
+    },
+    "error" : true
+  }, {
+    "name" : "error-sort-order",
+    "notation" : {
+      "directive" : "sort",
+      "columns" : [ {
+        "column" : "a",
+        "order" : "descending"
+      } ]
+    },
+    "error" : true
+  }, {
+    "name" : "error-comment-with-line-break",
+    "notation" : {
+      "comment" : "one\ntwo"
+    },
+    "error" : true
+  }, {
+    "name" : "error-comment-that-reads-as-a-directive",
+    "notation" : {
+      "comment" : "  pebblestream:out"
+    },
+    "error" : true
+  }, {
+    "name" : "error-time-series-between-with-date",
+    "notation" : {
+      "directive" : "time-series",
+      "dataset" : "ecb.estr@1",
+      "known-at" : "run-time",
+      "mode" : "between",
+      "date" : "2026-11-27"
+    },
+    "error" : true
+  }, {
+    "name" : "error-not-an-item",
+    "notation" : [ "pebblestream:out" ],
+    "error" : true
+  } ]
+}

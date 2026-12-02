@@ -36,7 +36,10 @@
                :modules    {:psosf-directives {:exports {check     pebblestream.directives.js/check
                                                          checkZip  pebblestream.directives.js/check-zip
                                                          parseLine pebblestream.directives.js/parse-line
-                                                         formatReport pebblestream.directives.js/format-report}}}}
+                                                         formatReport pebblestream.directives.js/format-report
+                                                         textToJson pebblestream.directives.js/text-to-json
+                                                         jsonToText pebblestream.directives.js/json-to-text
+                                                         notationSchema pebblestream.directives.js/notation-schema}}}}
 
   ;; npm dependencies are bundled here, since a browser cannot resolve "fflate"
   :browser-test {:target     :esm
@@ -49,4 +52,4 @@
 
   :test-directives {:target    :node-test
                     :output-to "target/test-directives.js"
-                    :ns-regexp "pebblestream\\.directives\\.js-test$"}}}
+                    :ns-regexp "pebblestream\\.directives\\.(js|notation)-test$"}}}

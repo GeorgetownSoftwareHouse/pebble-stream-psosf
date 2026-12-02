@@ -5,6 +5,7 @@
   "The JavaScript adapter for the directive check, compiled to the
    @pebblestream/psosf-directives npm package."
   (:require [pebblestream.directives.check :as check]
+            [pebblestream.directives.notation :as notation]
             [pebblestream.directives.parse :as parse]
             [psosf.js :as psjs]))
 
@@ -51,3 +52,26 @@
   ([report name]
    (check/report-text (js->clj report) name)))
 
+
+(defn text-to-json
+  "textToJson(text) -> {ok: true, notation, warnings} or {ok: false, errors}.
+   Textual PebbleScript (an annotation, one line per item) as JSON Notation."
+  [text]
+  (clj->js (notation/text->notation text)))
+
+(defn json-to-text
+  "jsonToText(notation) -> {ok: true, text} or {ok: false, errors}. JSON
+   Notation (one item, an array of items, or a JSON string of either) as
+   canonical textual PebbleScript."
+  [x]
+  (let [v (if (string? x)
+            (try (js->clj (js/JSON.parse x)) (catch :default e {::bad (.-message e)}))
+            (js->clj x))]
+    (clj->js (if-let [m (and (map? v) (::bad v))]
+               {"ok" false "errors" [{"message" (str "Not JSON: " m)}]}
+               (notation/notation->text v)))))
+
+(defn notation-schema
+  "notationSchema() -> the JSON Schema (2020-12) for JSON Notation."
+  []
+  (clj->js (notation/json-schema)))

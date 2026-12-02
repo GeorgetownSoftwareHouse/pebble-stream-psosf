@@ -67,3 +67,38 @@ export function checkZip(bytes: Uint8Array, options?: Options): Report;
 export function parseLine(text: string): ParsedLine;
 /** A check report as text for people: the verdict, then every finding with where it is and how to fix it. */
 export function formatReport(report: Report, name?: string): string;
+
+/** A cell reference: always sheet-qualified, e.g. "Inputs!B2" or "'Rate Table'!$C$4". */
+export interface CellRef { ref: string; }
+
+/** One line of an annotation that is not a directive. */
+export interface NotationComment { comment: string; }
+
+/**
+ * A directive in JSON Notation: "directive" names it and every argument has a
+ * named key. The exact keys per directive are in the PebbleScript reference and
+ * in the schema notationSchema() returns.
+ */
+export interface NotationDirective { directive: string; [key: string]: unknown; }
+
+export type NotationItem = NotationComment | NotationDirective;
+
+export type TextToJsonResult =
+  | {
+      ok: true;
+      notation: NotationItem[];
+      warnings: { line: number; code: string; message: string }[];
+    }
+  | { ok: false; errors: { line: number; message: string }[] };
+
+export type JsonToTextResult =
+  | { ok: true; text: string }
+  /** "item" is the index of the failing item when an array was given. */
+  | { ok: false; errors: { item?: number; message: string }[] };
+
+/** Textual PebbleScript (an annotation, one line per item) as JSON Notation. */
+export function textToJson(text: string): TextToJsonResult;
+/** JSON Notation (one item, an array, or a JSON string of either) as canonical textual PebbleScript. */
+export function jsonToText(notation: NotationItem | NotationItem[] | string): JsonToTextResult;
+/** The JSON Schema (2020-12) for JSON Notation. */
+export function notationSchema(): object;

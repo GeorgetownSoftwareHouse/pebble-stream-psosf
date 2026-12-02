@@ -9,8 +9,12 @@
 //   node psosf.mjs pack   FOLDER OUT.psosf
 //   node psosf.mjs unpack FILE.psosf FOLDER
 //   node psosf.mjs diff   BEFORE AFTER [--json]                 each a folder or a .psosf file
+//   node psosf.mjs to-json [FILE|-]                            PebbleScript text -> JSON Notation
+//   node psosf.mjs to-text [FILE|-]                            JSON Notation -> PebbleScript text
 //
 // check exits 0 when the archive passed, 1 when it did not, 2 on a usage error.
+// to-json and to-text read stdin when no file (or -) is given, and exit 0 on
+// success, 1 when the input can't be converted (errors on stderr, by line or item).
 // The libraries are loaded from PSOSF_TOOLS (default /tmp/psosf-tools) and
 // installed there with npm on first use.
 
@@ -28,7 +32,9 @@ function usage(message) {
   node psosf.mjs check  PATH [--json] [--allow SUM,IF,...]
   node psosf.mjs pack   FOLDER OUT.psosf
   node psosf.mjs unpack FILE.psosf FOLDER
-  node psosf.mjs diff   BEFORE AFTER [--json]`);
+  node psosf.mjs diff   BEFORE AFTER [--json]
+  node psosf.mjs to-json [FILE|-]
+  node psosf.mjs to-text [FILE|-]`);
   process.exit(2);
 }
 
@@ -177,7 +183,44 @@ async function diff(args) {
   process.exit(d.identical ? 0 : 1);
 }
 
+// ---- PebbleScript text and JSON Notation ----------------------------------------------
+
+async function notation() {
+  const directives = await load("@pebblestream/psosf-directives");
+  if (!directives.textToJson) {
+    console.error(`The installed @pebblestream/psosf-directives is too old for JSON Notation (0.1.2 or later is needed).
+Update it with: npm install --prefix ${TOOLS} @pebblestream/psosf-directives@latest`);
+    process.exit(2);
+  }
+  return directives;
+}
+
+function readInput(file) {
+  return !file || file === "-" ? fs.readFileSync(0, "utf8") : fs.readFileSync(file, "utf8");
+}
+
+function failed(errors) {
+  for (const e of errors)
+    console.error(`${e.line ? `line ${e.line}: ` : e.item !== undefined ? `item ${e.item}: ` : ""}${e.message}`);
+  process.exit(1);
+}
+
+// Text to JSON Notation: an array, one item per line. Warnings go to stderr.
+async function toJson([file]) {
+  const r = (await notation()).textToJson(readInput(file));
+  if (!r.ok) failed(r.errors);
+  console.log(JSON.stringify(r.notation, null, 2));
+  for (const w of r.warnings) console.error(`line ${w.line}: ${w.code}: ${w.message}`);
+}
+
+// JSON Notation (one item or an array) to canonical text.
+async function toText([file]) {
+  const r = (await notation()).jsonToText(readInput(file));
+  if (!r.ok) failed(r.errors);
+  console.log(r.text);
+}
+
 const [command, ...args] = process.argv.slice(2);
-const commands = { check, pack, unpack, diff };
+const commands = { check, pack, unpack, diff, "to-json": toJson, "to-text": toText };
 if (!commands[command]) usage(command ? `Unknown command: ${command}` : undefined);
 await commands[command](args);

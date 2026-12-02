@@ -437,6 +437,21 @@ parseLine('pebblestream:sort("Last", "Date":desc)');
 // { directive: "sort", syntax: "paren", args: ["Last", { column: "Date", order: "desc" }], warnings: [] }
 ```
 
+The package also converts between textual PebbleScript and [JSON Notation](docs/pebblescript-reference.md#directives-in-json-notation), the named-argument form agents write:
+
+```javascript
+import { textToJson, jsonToText } from "@pebblestream/psosf-directives";
+
+textToJson('Rates by fund.\npebblestream:join("Rates", "id", "rate-id")');
+// { ok: true, warnings: [],
+//   notation: [{ comment: "Rates by fund." },
+//              { directive: "join", sheet: "Rates", on: [{ column: "id", "source-column": "rate-id" }] }] }
+jsonToText({ directive: "sort", columns: [{ column: "Date", order: "desc" }] });
+// { ok: true, text: 'pebblestream:sort("Date":desc)' }
+```
+
+On the command line: `bb notation to-json annotation.txt`, `bb notation to-text directive.json`, and `bb notation schema` for the JSON Schema.
+
 It is a separate package from `@pebblestream/psosf` because it includes the directive registry and Malli, which make it larger; applications that only read and write archives don't need them.
 
 ### For AI agents
@@ -462,7 +477,7 @@ pebble-stream-psosf/
 ├── src/java/                  the Java entry point, compiled into the jar
 ├── test/                      JVM and ClojureScript tests, and the test runners
 ├── directives/
-│   ├── src/pebblestream/      the directive registry, parsers and the check
+│   ├── src/pebblestream/      the directive registry, parsers, the check, and the JSON Notation converter
 │   └── test/                  their tests
 ├── dotnet/                    the .NET library (PebbleStream.Psosf) and its tests
 ├── native/                    libpsosf: C entry points, psosf.h, build script, C smoke test
@@ -471,7 +486,7 @@ pebble-stream-psosf/
 │   ├── psosf/                 the @pebblestream/psosf package: package.json, index.d.ts, README
 │   └── psosf-directives/      the @pebblestream/psosf-directives package
 ├── conformance/               language-neutral cases every binding must pass
-├── schema/                    the JSON Schema of the API contract, version 1
+├── schema/                    JSON Schemas: the API contract and PebbleScript JSON Notation, version 1
 ├── docs/                      the PSOSF specification and the PebbleScript Reference
 ├── build.clj                  jar builds (tools.build)
 ├── shadow-cljs.edn            the npm builds

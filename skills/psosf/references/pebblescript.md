@@ -414,6 +414,21 @@ When converting JSON to text, a string is written with its quotes doubled and it
 
 Because the second round trip normalizes the text, converters that move annotations between PSOSF and Excel copy the text verbatim and never pass it through JSON Notation. Normalization happens only when an agent's JSON is written as new text.
 
+### Converters
+
+The official libraries convert in both directions, following the rules above:
+
+| Where | Text to JSON | JSON to text |
+|---|---|---|
+| Command line | `bb notation to-json FILE` | `bb notation to-text FILE.json` |
+| Clojure (`pebblestream.directives.notation`) | `text->notation` | `notation->text` |
+| JavaScript (`@pebblestream/psosf-directives`) | `textToJson` | `jsonToText` |
+| The PSOSF agent skill | `node psosf.mjs to-json FILE` | `node psosf.mjs to-text FILE.json` |
+
+Text to JSON takes a whole annotation, one item per line, and returns `{"ok": true, "notation": [...], "warnings": [...]}`; every warning and error names its line. JSON to text takes one item or an array and returns `{"ok": true, "text": "..."}`; an error names the array index of the item it is about. A converter refuses anything it can't convert exactly, rather than guessing: an unknown directive or key, a missing argument, a value of the wrong type, `null`, an empty array, a cell reference without its worksheet, a worksheet name Excel doesn't allow (1 to 31 characters, none of `\ / ? * [ ] :`), and a deprecated directive that has no JSON Notation (the error says what to write instead).
+
+The JSON Schema for JSON Notation is `schema/pebblescript-json-notation-v1.schema.json` (also `bb notation schema`, and `notationSchema()` in JavaScript). It is generated from the converter, so the two always agree. `conformance/notation.json` holds the cases every converter must reproduce in both directions; most of them are the examples in this reference.
+
 ---
 
 ## Directive catalog
@@ -697,6 +712,10 @@ pebblestream:pivot("period", "Q2", "amount", "number")
 ```json
 {"directive": "pivot",
  "category-column": "period", "value": "Q1", "value-column": "amount",
+ "filter-type": "number"}
+
+{"directive": "pivot",
+ "category-column": "period", "value": "Q2", "value-column": "amount",
  "filter-type": "number"}
 ```
 

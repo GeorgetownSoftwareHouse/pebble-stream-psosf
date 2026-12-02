@@ -14,13 +14,16 @@
   {:doc  "Run the directive parser and schema tests (babashka)"
    :task (do (require 'clojure.test 'pebblestream.parse-str-test 'pebblestream.directives.schema-test 'pebblestream.directives.worksheet-rules-test
                       'pebblestream.directives.parse-test 'pebblestream.directives.check-test
-                      'pebblestream.directives.time-series-test)
+                      'pebblestream.directives.time-series-test
+                      'pebblestream.directives.notation-test 'pebblestream.directives.notation-registry-test)
              (let [{:keys [fail error]} (clojure.test/run-tests 'pebblestream.parse-str-test
                                                                 'pebblestream.directives.schema-test
                                                                 'pebblestream.directives.worksheet-rules-test
                                                                 'pebblestream.directives.parse-test
                                                                 'pebblestream.directives.check-test
-                                                                'pebblestream.directives.time-series-test)]
+                                                                'pebblestream.directives.time-series-test
+                                                                'pebblestream.directives.notation-test
+                                                                'pebblestream.directives.notation-registry-test)]
                (when (pos? (+ fail error)) (System/exit 1))))}
 
   test:cljs
@@ -80,6 +83,21 @@
   {:doc  "Check a PSOSF archive and print a JSON report: bb check FILE.psosf [--allow SUM,IF]"
    :task (do (require 'pebblestream.directives.cli)
              (System/exit ((resolve 'pebblestream.directives.cli/run) *command-line-args*)))}
+
+  notation
+  {:doc  "Convert PebbleScript: bb notation to-json FILE | bb notation to-text FILE.json | bb notation schema"
+   :task (do (require 'pebblestream.directives.notation-cli)
+             (System/exit ((resolve 'pebblestream.directives.notation-cli/run) *command-line-args*)))}
+
+  notation:schema
+  {:doc  "Regenerate schema/pebblescript-json-notation-v1.schema.json from the converter"
+   :task (do (require 'pebblestream.directives.notation 'psosf.json)
+             (spit "schema/pebblescript-json-notation-v1.schema.json"
+                   ((resolve 'psosf.json/write-canonical) ((resolve 'pebblestream.directives.notation/json-schema)))))}
+
+  conformance:generate-notation
+  {:doc  "Regenerate the JSON Notation conformance cases from conformance/generate_notation.clj"
+   :task (shell "bb -cp src conformance/generate_notation.clj")}
 
   conformance:generate-formulas
   {:doc  "Regenerate the formula conformance cases from conformance/generate_formulas.clj"

@@ -3,7 +3,9 @@
 
 (ns pebblestream.directives.js-test
   "The directive check through its JavaScript adapter."
-  (:require [cljs.test :refer [deftest is testing]]
+  (:require ["ajv/dist/2020.js" :as ajv-module]
+            ["fs" :as fs]
+            [cljs.test :refer [deftest is testing]]
             [pebblestream.directives.js :as djs]
             [psosf.core :as psosf]
             [psosf.js :as psjs]
@@ -50,3 +52,42 @@
     (is (re-find #"PASSED \(Pebble Stream compatible\)" (djs/format-report r)))
     (is (re-find #"^ledger\.psosf: PASSED" (djs/format-report r "ledger.psosf")))))
 
+
+;; ---- JSON Notation through the adapter -----------------------------------
+
+(def notation-validator
+  (let [Ajv (or (.-default ajv-module) ajv-module)]
+    (.compile (new Ajv #js {:allErrors true :strict false})
+              (js/JSON.parse (fs/readFileSync "schema/pebblescript-json-notation-v1.schema.json" "utf8")))))
+
+(deftest the-adapter-schema-is-the-published-one
+  (is (= (js->clj (djs/notation-schema))
+         (js->clj (js/JSON.parse (fs/readFileSync "schema/pebblescript-json-notation-v1.schema.json" "utf8"))))))
+
+(deftest notation-conformance-through-the-adapter
+  (doseq [c (get (js->clj (js/JSON.parse (fs/readFileSync "conformance/notation.json" "utf8"))) "cases")
+          :let [{:strs [name text notation error]} c]]
+    (testing name
+      (cond
+        (and error (contains? c "text"))
+        (is (false? (.-ok ^js (djs/text-to-json text))) name)
+
+        error
+        (do (is (false? (.-ok ^js (djs/json-to-text (clj->js notation)))) name)
+            (is (false? (.-ok ^js (djs/json-to-text (js/JSON.stringify (clj->js notation))))) name)
+            (is (false? (notation-validator (clj->js notation)))
+                (str name ": the schema refuses it too")))
+
+        :else
+        (let [^js j (djs/text-to-json text)
+              ^js t (djs/json-to-text (js/JSON.stringify (clj->js notation)))]
+          (is (true? (.-ok j)) name)
+          (is (= (if (map? notation) [notation] notation) (js->clj (.-notation j))) name)
+          (is (= (get c "canonical-text" text) (.-text t)) name)
+          (is (true? (notation-validator (clj->js notation)))
+              (str name ": " (js/JSON.stringify (.-errors notation-validator)))))))))
+
+(deftest json-to-text-reports-bad-json
+  (let [^js r (djs/json-to-text "{\"directive\": ")]
+    (is (false? (.-ok r)))
+    (is (re-find #"^Not JSON" (.-message (aget (.-errors r) 0))))))

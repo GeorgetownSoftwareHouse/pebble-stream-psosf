@@ -1,0 +1,2506 @@
+{
+  "$defs": {
+    "cell-ref": {
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "pattern": "^(?:'(?:[^']|'')+'|[A-Za-z_][A-Za-z0-9_.]*)!\\$?[A-Za-z]{1,3}\\$?[0-9]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "type": "object"
+    },
+    "comment": {
+      "additionalProperties": false,
+      "properties": {
+        "comment": {
+          "pattern": "^(?!\\s*pebblestream:)[^\\r\\n]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "comment"
+      ],
+      "type": "object"
+    },
+    "directive": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/directive-allowed-values"
+        },
+        {
+          "$ref": "#/$defs/directive-apportion"
+        },
+        {
+          "$ref": "#/$defs/directive-average"
+        },
+        {
+          "$ref": "#/$defs/directive-balance"
+        },
+        {
+          "$ref": "#/$defs/directive-block-id"
+        },
+        {
+          "$ref": "#/$defs/directive-block-row-count"
+        },
+        {
+          "$ref": "#/$defs/directive-boolean"
+        },
+        {
+          "$ref": "#/$defs/directive-bottom-row"
+        },
+        {
+          "$ref": "#/$defs/directive-cartesian-product"
+        },
+        {
+          "$ref": "#/$defs/directive-coalesce"
+        },
+        {
+          "$ref": "#/$defs/directive-column-oriented-headers"
+        },
+        {
+          "$ref": "#/$defs/directive-date"
+        },
+        {
+          "$ref": "#/$defs/directive-do-not-compile"
+        },
+        {
+          "$ref": "#/$defs/directive-equal"
+        },
+        {
+          "$ref": "#/$defs/directive-expand"
+        },
+        {
+          "$ref": "#/$defs/directive-fail"
+        },
+        {
+          "$ref": "#/$defs/directive-filter"
+        },
+        {
+          "$ref": "#/$defs/directive-from"
+        },
+        {
+          "$ref": "#/$defs/directive-generate-rows"
+        },
+        {
+          "$ref": "#/$defs/directive-group"
+        },
+        {
+          "$ref": "#/$defs/directive-grouped"
+        },
+        {
+          "$ref": "#/$defs/directive-header-map"
+        },
+        {
+          "$ref": "#/$defs/directive-hint"
+        },
+        {
+          "$ref": "#/$defs/directive-id"
+        },
+        {
+          "$ref": "#/$defs/directive-identical-columns"
+        },
+        {
+          "$ref": "#/$defs/directive-ignore"
+        },
+        {
+          "$ref": "#/$defs/directive-join"
+        },
+        {
+          "$ref": "#/$defs/directive-leftmost-column"
+        },
+        {
+          "$ref": "#/$defs/directive-match-rows"
+        },
+        {
+          "$ref": "#/$defs/directive-max"
+        },
+        {
+          "$ref": "#/$defs/directive-min"
+        },
+        {
+          "$ref": "#/$defs/directive-mult"
+        },
+        {
+          "$ref": "#/$defs/directive-not-blank"
+        },
+        {
+          "$ref": "#/$defs/directive-npv"
+        },
+        {
+          "$ref": "#/$defs/directive-number"
+        },
+        {
+          "$ref": "#/$defs/directive-out"
+        },
+        {
+          "$ref": "#/$defs/directive-outer-join"
+        },
+        {
+          "$ref": "#/$defs/directive-paths"
+        },
+        {
+          "$ref": "#/$defs/directive-paths-operation"
+        },
+        {
+          "$ref": "#/$defs/directive-pivot"
+        },
+        {
+          "$ref": "#/$defs/directive-prune"
+        },
+        {
+          "$ref": "#/$defs/directive-ratio"
+        },
+        {
+          "$ref": "#/$defs/directive-relieve"
+        },
+        {
+          "$ref": "#/$defs/directive-rightmost-column"
+        },
+        {
+          "$ref": "#/$defs/directive-row-oriented-headers"
+        },
+        {
+          "$ref": "#/$defs/directive-sort"
+        },
+        {
+          "$ref": "#/$defs/directive-sorted"
+        },
+        {
+          "$ref": "#/$defs/directive-stop"
+        },
+        {
+          "$ref": "#/$defs/directive-sum"
+        },
+        {
+          "$ref": "#/$defs/directive-template-column"
+        },
+        {
+          "$ref": "#/$defs/directive-template-name"
+        },
+        {
+          "$ref": "#/$defs/directive-template-out-cell"
+        },
+        {
+          "$ref": "#/$defs/directive-template-out-down"
+        },
+        {
+          "$ref": "#/$defs/directive-template-out-generate-clean"
+        },
+        {
+          "$ref": "#/$defs/directive-template-out-group"
+        },
+        {
+          "$ref": "#/$defs/directive-template-out-header"
+        },
+        {
+          "$ref": "#/$defs/directive-template-out-right"
+        },
+        {
+          "$ref": "#/$defs/directive-template-out-style"
+        },
+        {
+          "$ref": "#/$defs/directive-template-out-value-type"
+        },
+        {
+          "$ref": "#/$defs/directive-template-row"
+        },
+        {
+          "$ref": "#/$defs/directive-text"
+        },
+        {
+          "$ref": "#/$defs/directive-time-series"
+        },
+        {
+          "$ref": "#/$defs/directive-top-row"
+        },
+        {
+          "$ref": "#/$defs/directive-unique"
+        },
+        {
+          "$ref": "#/$defs/directive-warn"
+        },
+        {
+          "$ref": "#/$defs/directive-workflow-all"
+        },
+        {
+          "$ref": "#/$defs/directive-workflow-each"
+        },
+        {
+          "$ref": "#/$defs/directive-workflow-filter"
+        },
+        {
+          "$ref": "#/$defs/directive-workflow-group"
+        },
+        {
+          "$ref": "#/$defs/directive-workflow-iterate"
+        },
+        {
+          "$ref": "#/$defs/directive-workflow-terminate"
+        },
+        {
+          "$ref": "#/$defs/directive-yield"
+        }
+      ]
+    },
+    "directive-allowed-values": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "allowed-values"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              },
+              {
+                "$ref": "#/$defs/cell-ref"
+              }
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "directive",
+        "values"
+      ],
+      "type": "object"
+    },
+    "directive-apportion": {
+      "additionalProperties": false,
+      "properties": {
+        "column-1": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "column-2": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "column-3": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "column-4": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "directive": {
+          "const": "apportion"
+        }
+      },
+      "required": [
+        "directive",
+        "column-1",
+        "column-2",
+        "column-3",
+        "column-4"
+      ],
+      "type": "object"
+    },
+    "directive-average": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "directive": {
+          "const": "average"
+        },
+        "new-column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "column"
+      ],
+      "type": "object"
+    },
+    "directive-balance": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "directive": {
+          "const": "balance"
+        },
+        "new-column-1": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "new-column-2": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "column",
+        "new-column-1",
+        "new-column-2"
+      ],
+      "type": "object"
+    },
+    "directive-block-id": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "block-id"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-block-row-count": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "block-row-count"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-boolean": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "boolean"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-bottom-row": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "bottom-row"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-cartesian-product": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "cartesian-product"
+        },
+        "sheets": {
+          "items": {
+            "anyOf": [
+              {
+                "pattern": "^[^\\\\/?*\\[\\]:]{1,31}$",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/cell-ref"
+              }
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "directive",
+        "sheets"
+      ],
+      "type": "object"
+    },
+    "directive-coalesce": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "coalesce"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-column-oriented-headers": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "column-oriented-headers"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-date": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "date"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-do-not-compile": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "do-not-compile"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-equal": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "directive": {
+          "const": "equal"
+        },
+        "new-column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "column"
+      ],
+      "type": "object"
+    },
+    "directive-expand": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "expand"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-fail": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "fail"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-filter": {
+      "additionalProperties": false,
+      "properties": {
+        "conditions": {
+          "anyOf": [
+            {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "column": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/cell-ref"
+                      }
+                    ]
+                  },
+                  "predicate": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/cell-ref"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "column": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "$ref": "#/$defs/cell-ref"
+                              }
+                            ]
+                          },
+                          "operator": {
+                            "enum": [
+                              "<",
+                              "<=",
+                              "<>",
+                              "=",
+                              ">",
+                              ">="
+                            ]
+                          }
+                        },
+                        "required": [
+                          "operator",
+                          "column"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "column"
+                ],
+                "type": "object"
+              },
+              "maxItems": 1,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "column": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/cell-ref"
+                      }
+                    ]
+                  },
+                  "predicate": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/cell-ref"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "column": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "$ref": "#/$defs/cell-ref"
+                              }
+                            ]
+                          },
+                          "operator": {
+                            "enum": [
+                              "<",
+                              "<=",
+                              "<>",
+                              "=",
+                              ">",
+                              ">="
+                            ]
+                          }
+                        },
+                        "required": [
+                          "operator",
+                          "column"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "column",
+                  "predicate"
+                ],
+                "type": "object"
+              },
+              "minItems": 1,
+              "type": "array"
+            }
+          ]
+        },
+        "directive": {
+          "const": "filter"
+        }
+      },
+      "required": [
+        "directive",
+        "conditions"
+      ],
+      "type": "object"
+    },
+    "directive-from": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "from"
+        },
+        "sheets": {
+          "items": {
+            "anyOf": [
+              {
+                "pattern": "^[^\\\\/?*\\[\\]:]{1,31}$",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/cell-ref"
+              }
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "directive",
+        "sheets"
+      ],
+      "type": "object"
+    },
+    "directive-generate-rows": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "directive": {
+          "const": "generate-rows"
+        }
+      },
+      "required": [
+        "directive",
+        "count"
+      ],
+      "type": "object"
+    },
+    "directive-group": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/cell-ref"
+              }
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "directive": {
+          "const": "group"
+        }
+      },
+      "required": [
+        "directive",
+        "columns"
+      ],
+      "type": "object"
+    },
+    "directive-grouped": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "grouped"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-header-map": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "header-map"
+        },
+        "mappings": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "column": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/cell-ref"
+                  }
+                ]
+              },
+              "new-column": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/cell-ref"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "column",
+              "new-column"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "directive",
+        "mappings"
+      ],
+      "type": "object"
+    },
+    "directive-hint": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "hint"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "key"
+      ],
+      "type": "object"
+    },
+    "directive-id": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "id"
+        },
+        "group": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-identical-columns": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "identical-columns"
+        },
+        "sheets": {
+          "items": {
+            "anyOf": [
+              {
+                "pattern": "^[^\\\\/?*\\[\\]:]{1,31}$",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/cell-ref"
+              }
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "directive",
+        "sheets"
+      ],
+      "type": "object"
+    },
+    "directive-ignore": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "ignore"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-join": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "join"
+        },
+        "on": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "column": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/cell-ref"
+                  }
+                ]
+              },
+              "source-column": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/cell-ref"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "column",
+              "source-column"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "pattern": "^[^\\\\/?*\\[\\]:]{1,31}$",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "sheet"
+      ],
+      "type": "object"
+    },
+    "directive-leftmost-column": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "leftmost-column"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-match-rows": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "match-rows"
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "pattern": "^[^\\\\/?*\\[\\]:]{1,31}$",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "sheet"
+      ],
+      "type": "object"
+    },
+    "directive-max": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "directive": {
+          "const": "max"
+        },
+        "new-column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "column"
+      ],
+      "type": "object"
+    },
+    "directive-min": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "directive": {
+          "const": "min"
+        },
+        "new-column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "column"
+      ],
+      "type": "object"
+    },
+    "directive-mult": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "directive": {
+          "const": "mult"
+        },
+        "new-column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "column"
+      ],
+      "type": "object"
+    },
+    "directive-not-blank": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "not-blank"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-npv": {
+      "additionalProperties": false,
+      "properties": {
+        "column-1": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "column-2": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "column-3": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "column-4": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "directive": {
+          "const": "npv"
+        },
+        "new-column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "column-1",
+        "column-2",
+        "column-3",
+        "column-4",
+        "new-column"
+      ],
+      "type": "object"
+    },
+    "directive-number": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "number"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-out": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "out"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-outer-join": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "outer-join"
+        },
+        "on": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "column": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/cell-ref"
+                  }
+                ]
+              },
+              "source-column": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/cell-ref"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "column",
+              "source-column"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "pattern": "^[^\\\\/?*\\[\\]:]{1,31}$",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "sheet"
+      ],
+      "type": "object"
+    },
+    "directive-paths": {
+      "additionalProperties": false,
+      "properties": {
+        "column-1": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "column-2": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "column-3": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "directive": {
+          "const": "paths"
+        }
+      },
+      "required": [
+        "directive",
+        "column-1",
+        "column-2",
+        "column-3"
+      ],
+      "type": "object"
+    },
+    "directive-paths-operation": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "paths-operation"
+        },
+        "new-column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "operation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "operation",
+        "new-column"
+      ],
+      "type": "object"
+    },
+    "directive-pivot": {
+      "additionalProperties": false,
+      "properties": {
+        "category-column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "directive": {
+          "const": "pivot"
+        },
+        "filter-type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "filter-value": {
+          "anyOf": [
+            {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "value-column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "category-column",
+        "value",
+        "value-column",
+        "filter-type"
+      ],
+      "type": "object"
+    },
+    "directive-prune": {
+      "additionalProperties": false,
+      "properties": {
+        "conditions": {
+          "anyOf": [
+            {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "column": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/cell-ref"
+                      }
+                    ]
+                  },
+                  "predicate": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/cell-ref"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "column": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "$ref": "#/$defs/cell-ref"
+                              }
+                            ]
+                          },
+                          "operator": {
+                            "enum": [
+                              "<",
+                              "<=",
+                              "<>",
+                              "=",
+                              ">",
+                              ">="
+                            ]
+                          }
+                        },
+                        "required": [
+                          "operator",
+                          "column"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "column"
+                ],
+                "type": "object"
+              },
+              "maxItems": 1,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "column": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/cell-ref"
+                      }
+                    ]
+                  },
+                  "predicate": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/cell-ref"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "column": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "$ref": "#/$defs/cell-ref"
+                              }
+                            ]
+                          },
+                          "operator": {
+                            "enum": [
+                              "<",
+                              "<=",
+                              "<>",
+                              "=",
+                              ">",
+                              ">="
+                            ]
+                          }
+                        },
+                        "required": [
+                          "operator",
+                          "column"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "column",
+                  "predicate"
+                ],
+                "type": "object"
+              },
+              "minItems": 1,
+              "type": "array"
+            }
+          ]
+        },
+        "directive": {
+          "const": "prune"
+        }
+      },
+      "required": [
+        "directive",
+        "conditions"
+      ],
+      "type": "object"
+    },
+    "directive-ratio": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "directive": {
+          "const": "ratio"
+        },
+        "new-column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "column"
+      ],
+      "type": "object"
+    },
+    "directive-relieve": {
+      "additionalProperties": false,
+      "properties": {
+        "column-1": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "column-2": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "column-3": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "column-4": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "directive": {
+          "const": "relieve"
+        }
+      },
+      "required": [
+        "directive",
+        "column-1",
+        "column-2",
+        "column-3",
+        "column-4"
+      ],
+      "type": "object"
+    },
+    "directive-rightmost-column": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "rightmost-column"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-row-oriented-headers": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "row-oriented-headers"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-sort": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "column": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/cell-ref"
+                  }
+                ]
+              },
+              "order": {
+                "enum": [
+                  "asc",
+                  "desc"
+                ]
+              }
+            },
+            "required": [
+              "column"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "directive": {
+          "const": "sort"
+        }
+      },
+      "required": [
+        "directive",
+        "columns"
+      ],
+      "type": "object"
+    },
+    "directive-sorted": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "sorted"
+        },
+        "order": {
+          "anyOf": [
+            {
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "priority": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-stop": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "stop"
+        },
+        "max-rows": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-sum": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "directive": {
+          "const": "sum"
+        },
+        "new-column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "column"
+      ],
+      "type": "object"
+    },
+    "directive-template-column": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "template-column"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-template-name": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "template-name"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "name"
+      ],
+      "type": "object"
+    },
+    "directive-template-out-cell": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "template-out-cell"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-template-out-down": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "template-out-down"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-template-out-generate-clean": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "template-out-generate-clean"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-template-out-group": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "template-out-group"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-template-out-header": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "template-out-header"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-template-out-right": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "template-out-right"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-template-out-style": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "template-out-style"
+        },
+        "styles": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/cell-ref"
+              }
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-template-out-value-type": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "template-out-value-type"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-template-row": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "template-row"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-text": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "text"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-time-series": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "dataset": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/cell-ref"
+                }
+              ]
+            },
+            "date": {
+              "anyOf": [
+                {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/cell-ref"
+                }
+              ]
+            },
+            "directive": {
+              "const": "time-series"
+            },
+            "known-at": {
+              "anyOf": [
+                {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/cell-ref"
+                }
+              ]
+            },
+            "mode": {
+              "enum": [
+                "on",
+                "as-of"
+              ]
+            }
+          },
+          "required": [
+            "directive",
+            "dataset",
+            "known-at",
+            "mode",
+            "date"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "dataset": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/cell-ref"
+                }
+              ]
+            },
+            "directive": {
+              "const": "time-series"
+            },
+            "end": {
+              "anyOf": [
+                {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/cell-ref"
+                }
+              ]
+            },
+            "known-at": {
+              "anyOf": [
+                {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/cell-ref"
+                }
+              ]
+            },
+            "mode": {
+              "const": "between"
+            },
+            "start": {
+              "anyOf": [
+                {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/cell-ref"
+                }
+              ]
+            }
+          },
+          "required": [
+            "directive",
+            "dataset",
+            "known-at",
+            "mode",
+            "start",
+            "end"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "dataset": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/cell-ref"
+                }
+              ]
+            },
+            "date": {
+              "anyOf": [
+                {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/cell-ref"
+                }
+              ]
+            },
+            "directive": {
+              "const": "time-series"
+            },
+            "known-at": {
+              "anyOf": [
+                {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/cell-ref"
+                }
+              ]
+            },
+            "mode": {
+              "$ref": "#/$defs/cell-ref"
+            }
+          },
+          "required": [
+            "directive",
+            "dataset",
+            "known-at",
+            "mode",
+            "date"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "dataset": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/cell-ref"
+                }
+              ]
+            },
+            "directive": {
+              "const": "time-series"
+            },
+            "end": {
+              "anyOf": [
+                {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/cell-ref"
+                }
+              ]
+            },
+            "known-at": {
+              "anyOf": [
+                {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/cell-ref"
+                }
+              ]
+            },
+            "mode": {
+              "$ref": "#/$defs/cell-ref"
+            },
+            "start": {
+              "anyOf": [
+                {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/cell-ref"
+                }
+              ]
+            }
+          },
+          "required": [
+            "directive",
+            "dataset",
+            "known-at",
+            "mode",
+            "start",
+            "end"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "directive-top-row": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "top-row"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-unique": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "unique"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-warn": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "warn"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-workflow-all": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "workflow-all"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-workflow-each": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "workflow-each"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-workflow-filter": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "workflow-filter"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-workflow-group": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "workflow-group"
+        }
+      },
+      "required": [
+        "directive"
+      ],
+      "type": "object"
+    },
+    "directive-workflow-iterate": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "workflow-iterate"
+        },
+        "iterations": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "iterations"
+      ],
+      "type": "object"
+    },
+    "directive-workflow-terminate": {
+      "additionalProperties": false,
+      "properties": {
+        "directive": {
+          "const": "workflow-terminate"
+        },
+        "max-iterations": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "max-iterations"
+      ],
+      "type": "object"
+    },
+    "directive-yield": {
+      "additionalProperties": false,
+      "properties": {
+        "column-1": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "column-2": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "column-3": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "column-4": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        },
+        "directive": {
+          "const": "yield"
+        },
+        "new-column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/cell-ref"
+            }
+          ]
+        }
+      },
+      "required": [
+        "directive",
+        "column-1",
+        "column-2",
+        "column-3",
+        "column-4",
+        "new-column"
+      ],
+      "type": "object"
+    },
+    "item": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/comment"
+        },
+        {
+          "$ref": "#/$defs/directive"
+        }
+      ]
+    }
+  },
+  "$id": "https://pebblestream.com/schemas/pebblescript-json-notation-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/item"
+    },
+    {
+      "items": {
+        "$ref": "#/$defs/item"
+      },
+      "type": "array"
+    }
+  ],
+  "description": "A directive or comment object, or an annotation: an array of them. Generated from pebblestream.directives.notation; do not edit by hand.",
+  "title": "PebbleScript JSON Notation"
+}
