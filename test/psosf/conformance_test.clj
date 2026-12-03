@@ -41,3 +41,20 @@
         (is (= {"ok" (get json "ok") "edn" edn}
                (json/read-str (api/parse-formula-json (json/write-compact (assoc options "formula" formula "format" "edn")))))
             name)))))
+
+(deftest date-cases
+  ;; PSOSF dates to Excel serials and back, as every implementation converts them.
+  (let [cases (get (json/read-str (slurp (io/file root "dates.json"))) "cases")]
+    (is (< 900 (count cases)))
+    (doseq [{:strs [name kind] :as c} cases]
+      (let [result (if (= kind "to-serial")
+                     (api/date-to-serial (get c "date") (conformance/date-options c))
+                     (api/serial-to-date (get c "serial") (conformance/date-options c)))]
+        (is (nil? (conformance/date-mismatch c result)) (str name ": " (conformance/date-mismatch c result)))))
+    (testing "through the JSON-text functions adapters call"
+      (doseq [{:strs [kind] :as c} (take 80 cases)]
+        (let [req (assoc (conformance/date-options c) (if (= kind "to-serial") "date" "serial") (get c (if (= kind "to-serial") "date" "serial")))
+              result (json/read-str (if (= kind "to-serial")
+                                      (api/date-to-serial-json (json/write-compact req))
+                                      (api/serial-to-date-json (json/write-compact req))))]
+          (is (nil? (conformance/date-mismatch c result)) (get c "name")))))))

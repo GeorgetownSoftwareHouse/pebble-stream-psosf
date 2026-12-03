@@ -57,6 +57,16 @@ int main(void) {
     printf("notation to text: %s\n", text_ok ? "ok" : text);
     psosf_free(thread, text);
 
+    /* A date to an Excel serial, and a serial back to the date. */
+    char *serial = psosf_date_to_serial_json(thread, "{\"date\":\"2026-10-25T12:00:00\"}");
+    int serial_ok = contains(serial, "\"serial\":46320.5");
+    printf("date to serial: %s\n", serial_ok ? "ok" : serial);
+    psosf_free(thread, serial);
+    char *date = psosf_serial_to_date_json(thread, "{\"serial\":46320.5}");
+    int date_ok = contains(date, "\"date\":\"2026-10-25T12:00:00\"");
+    printf("serial to date: %s\n", date_ok ? "ok" : date);
+    psosf_free(thread, date);
+
     graal_tear_down_isolate(thread);
-    return ok && notation_ok && text_ok ? 0 : 1;
+    return ok && notation_ok && text_ok && serial_ok && date_ok ? 0 : 1;
 }

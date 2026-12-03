@@ -148,6 +148,8 @@ public final class Psosf {
     private static final IFn PATCH_JSON;
     private static final IFn TEXT_TO_NOTATION_JSON;
     private static final IFn NOTATION_TO_TEXT_JSON;
+    private static final IFn DATE_TO_SERIAL_JSON;
+    private static final IFn SERIAL_TO_DATE_JSON;
 
     static {
         IFn require = Clojure.var("clojure.core", "require");
@@ -163,6 +165,8 @@ public final class Psosf {
         PATCH_JSON = Clojure.var("psosf.api", "patch-json");
         TEXT_TO_NOTATION_JSON = Clojure.var("psosf.api", "text-to-notation-json");
         NOTATION_TO_TEXT_JSON = Clojure.var("psosf.api", "notation-to-text-json");
+        DATE_TO_SERIAL_JSON = Clojure.var("psosf.api", "date-to-serial-json");
+        SERIAL_TO_DATE_JSON = Clojure.var("psosf.api", "serial-to-date-json");
     }
 
     private Psosf() {}
@@ -451,6 +455,57 @@ public final class Psosf {
     /** {@code {"notation": item or [items]}} to the {@link #notationToText} result, as JSON text. */
     public static String notationToTextJson(String requestJson) {
         return callText(NOTATION_TO_TEXT_JSON, requestJson);
+    }
+
+    // ---- Dates and Excel serials ---------------------------------------------------------
+
+    /**
+     * A PSOSF date field ({@code 2026-10-25}, or {@code 2026-10-25T13:37:11} with up to nine
+     * decimals of seconds) as an Excel serial: {@code {"ok": true, "serial", "number-format",
+     * "fraction-digits"}}, the serial being the double nearest the date's exact value and the
+     * number format the one that shows it as written; or {@code {"ok": false, "error": {"code",
+     * "message"}}}.
+     *
+     * @param dateSystem the workbook's date system, 1900 or 1904
+     */
+    public static Map<String, Object> dateToSerial(String date, int dateSystem) {
+        return call("date-to-serial", request("date", date, "date-system", dateSystem));
+    }
+
+    /** {@link #dateToSerial(String, int)} in the 1900 date system, Excel's default. */
+    public static Map<String, Object> dateToSerial(String date) {
+        return dateToSerial(date, 1900);
+    }
+
+    /**
+     * An Excel serial as a PSOSF date field: {@code {"ok": true, "date", "rounded"}} or
+     * {@code {"ok": false, "error": {"code", "message"}}}. The time is written unless the serial is
+     * exactly midnight, rounded (halves up) to the second, or to as many decimals as the cell's
+     * number format shows or {@code fractionDigits} asks for, whichever is more. {@code rounded}
+     * is true when the date doesn't read back as exactly the same serial.
+     *
+     * @param dateSystem     the workbook's date system, 1900 or 1904
+     * @param numberFormat   the cell's Excel number format, or null
+     * @param fractionDigits decimals of seconds to keep at least, 0 to 9; 0 rounds to the second
+     */
+    public static Map<String, Object> serialToDate(double serial, int dateSystem, String numberFormat, int fractionDigits) {
+        return call("serial-to-date", request("serial", serial, "date-system", dateSystem,
+                                              "number-format", numberFormat, "fraction-digits", fractionDigits));
+    }
+
+    /** {@link #serialToDate(double, int, String, int)} in the 1900 date system, to the second. */
+    public static Map<String, Object> serialToDate(double serial) {
+        return serialToDate(serial, 1900, null, 0);
+    }
+
+    /** {@code {"date", "date-system"?}} to the {@link #dateToSerial} result, as JSON text. */
+    public static String dateToSerialJson(String requestJson) {
+        return callText(DATE_TO_SERIAL_JSON, requestJson);
+    }
+
+    /** {@code {"serial", "date-system"?, "number-format"?, "fraction-digits"?}} to the {@link #serialToDate} result, as JSON text. */
+    public static String serialToDateJson(String requestJson) {
+        return callText(SERIAL_TO_DATE_JSON, requestJson);
     }
 
     // ---- JSON ----------------------------------------------------------------------------

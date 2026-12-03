@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/schema/psosf-api-v1.schema.json",
   "title": "PSOSF library API, version 1",
-  "description": "The JSON shapes every PSOSF language binding accepts and returns. Requests and results of classify, read, write, parse-formula, text-to-notation and notation-to-text, defined in psosf.api.",
+  "description": "The JSON shapes every PSOSF language binding accepts and returns. Requests and results of classify, read, write, parse-formula, text-to-notation, notation-to-text, date-to-serial and serial-to-date, defined in psosf.api.",
   "$defs": {
     "entries": {
       "description": "Archive path to file text.",
@@ -721,6 +721,181 @@
                 },
                 "additionalProperties": false
               }
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "date-to-serial-request": {
+      "description": "The request of date-to-serial: a PSOSF date field and the workbook's date system.",
+      "type": "object",
+      "required": [
+        "date"
+      ],
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "date-system": {
+          "enum": [
+            1900,
+            1904
+          ],
+          "description": "The workbook's date system; 1900 by default."
+        }
+      },
+      "additionalProperties": false
+    },
+    "date-to-serial-result": {
+      "description": "The result of date-to-serial: the Excel serial nearest the date's exact value, the number format that shows it as written, and how many decimals of seconds it has; or why it can't be a serial.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "ok",
+            "serial",
+            "number-format",
+            "fraction-digits"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "serial": {
+              "type": "number",
+              "minimum": 0
+            },
+            "number-format": {
+              "type": "string"
+            },
+            "fraction-digits": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "ok",
+            "error"
+          ],
+          "properties": {
+            "ok": {
+              "const": false
+            },
+            "error": {
+              "type": "object",
+              "required": [
+                "code",
+                "message"
+              ],
+              "properties": {
+                "code": {
+                  "enum": [
+                    "not-a-date",
+                    "outside-excel",
+                    "fictitious-date",
+                    "time-only",
+                    "bad-option"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "serial-to-date-request": {
+      "description": "The request of serial-to-date: a cell's number, the workbook's date system, the cell's number format, and the decimals of seconds to keep at least (0, the default, rounds to the second).",
+      "type": "object",
+      "required": [
+        "serial"
+      ],
+      "properties": {
+        "serial": {
+          "type": "number"
+        },
+        "date-system": {
+          "enum": [
+            1900,
+            1904
+          ],
+          "description": "The workbook's date system; 1900 by default."
+        },
+        "number-format": {
+          "type": "string"
+        },
+        "fraction-digits": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        }
+      },
+      "additionalProperties": false
+    },
+    "serial-to-date-result": {
+      "description": "The result of serial-to-date: the PSOSF date field, and whether something finer than the precision written was rounded away; or why the number isn't a date.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "ok",
+            "date",
+            "rounded"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "date": {
+              "type": "string"
+            },
+            "rounded": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "ok",
+            "error"
+          ],
+          "properties": {
+            "ok": {
+              "const": false
+            },
+            "error": {
+              "type": "object",
+              "required": [
+                "code",
+                "message"
+              ],
+              "properties": {
+                "code": {
+                  "enum": [
+                    "not-a-date",
+                    "outside-excel",
+                    "fictitious-date",
+                    "time-only",
+                    "bad-option"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
             }
           },
           "additionalProperties": false

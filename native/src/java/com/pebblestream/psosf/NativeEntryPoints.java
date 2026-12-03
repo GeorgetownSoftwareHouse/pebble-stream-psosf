@@ -47,6 +47,8 @@ public final class NativeEntryPoints {
     private static final IFn TEXT_TO_NOTATION;
     private static final IFn NOTATION_TO_TEXT;
     private static final IFn NOTATION_SCHEMA;
+    private static final IFn DATE_TO_SERIAL;
+    private static final IFn SERIAL_TO_DATE;
 
     static {
         Clojure.var("clojure.core", "require").invoke(Clojure.read("psosf.api"));
@@ -71,6 +73,8 @@ public final class NativeEntryPoints {
         TEXT_TO_NOTATION = Clojure.var("psosf.api", "text-to-notation-json");
         NOTATION_TO_TEXT = Clojure.var("psosf.api", "notation-to-text-json");
         NOTATION_SCHEMA  = Clojure.var("psosf.api", "notation-schema-json");
+        DATE_TO_SERIAL   = Clojure.var("psosf.api", "date-to-serial-json");
+        SERIAL_TO_DATE   = Clojure.var("psosf.api", "serial-to-date-json");
     }
 
     private NativeEntryPoints() {}
@@ -151,6 +155,12 @@ public final class NativeEntryPoints {
 
     @CEntryPoint(name = "psosf_notation_schema_json")
     public static CCharPointer notationSchema(IsolateThread thread, CCharPointer request) { return call(NOTATION_SCHEMA, request); }
+
+    @CEntryPoint(name = "psosf_date_to_serial_json")
+    public static CCharPointer dateToSerial(IsolateThread thread, CCharPointer request) { return call(DATE_TO_SERIAL, request); }
+
+    @CEntryPoint(name = "psosf_serial_to_date_json")
+    public static CCharPointer serialToDate(IsolateThread thread, CCharPointer request) { return call(SERIAL_TO_DATE, request); }
 
     /** Releases a response returned by any psosf_ function. */
     @CEntryPoint(name = "psosf_free")

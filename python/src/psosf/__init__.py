@@ -23,6 +23,7 @@ __all__ = [
     "generate_key", "diff", "diff_files", "summarize", "patch",
     "parse_formula", "parse_formula_edn",
     "text_to_notation", "notation_to_text", "notation_schema",
+    "date_to_serial", "serial_to_date",
 ]
 
 
@@ -147,6 +148,31 @@ def notation_to_text(notation):
 def notation_schema():
     """The JSON Schema (2020-12) of PebbleScript JSON Notation, as a dict."""
     return _call("notation_schema_json", {})
+
+
+# ---- Dates and Excel serials ------------------------------------------------------
+
+def date_to_serial(date, date_system=1900):
+    """A PSOSF date field ("2026-10-25", or "2026-10-25T13:37:11" with up to
+    nine decimals of seconds) as an Excel serial: {"ok": True, "serial",
+    "number-format", "fraction-digits"}, the serial being the float nearest the
+    date's exact value and the number format the one that shows it as written;
+    or {"ok": False, "error": {"code", "message"}}. date_system is the
+    workbook's, 1900 or 1904."""
+    return _call("date_to_serial_json", {"date": date, "date-system": date_system})
+
+
+def serial_to_date(serial, date_system=1900, number_format=None, fraction_digits=0):
+    """An Excel serial as a PSOSF date field: {"ok": True, "date", "rounded"} or
+    {"ok": False, "error": {"code", "message"}}. The time is written unless the
+    serial is exactly midnight, rounded (halves up) to the second, or to as
+    many decimals as the cell's number_format shows or fraction_digits (0 to 9)
+    asks for, whichever is more. "rounded" is True when the date doesn't read
+    back as exactly the same serial."""
+    request = {"serial": serial, "date-system": date_system, "fraction-digits": fraction_digits}
+    if number_format is not None:
+        request["number-format"] = number_format
+    return _call("serial_to_date_json", request)
 
 
 # ---- Signatures ---------------------------------------------------------------

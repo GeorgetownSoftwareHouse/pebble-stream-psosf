@@ -36,8 +36,10 @@ jobs:
           cmp docs/pebblescript-reference.md skills/psosf/references/pebblescript.md \
             || { echo "::error::skills/psosf/references/pebblescript.md differs from docs/. Copy it again."; exit 1; }
           node skills/psosf/scripts/psosf.mjs check skills/psosf/assets/example
-          pip install --quiet openpyxl
+          pip install --quiet openpyxl pytest
           python3 skills/psosf/scripts/psosf_to_xlsx.py skills/psosf/assets/example target/example.xlsx
+          # dates through Excel and back, read with the library (through babashka)
+          cd python && PSOSF_TEST_BACKEND=bb PYTHONPATH=src python3 -m pytest -q tests/test_xlsx_dates.py
       - name: The Java class, called from Java
         run: |
           CP="target/psosf-$(tr -d '[:space:]' < VERSION).jar:$(clojure -Spath)"

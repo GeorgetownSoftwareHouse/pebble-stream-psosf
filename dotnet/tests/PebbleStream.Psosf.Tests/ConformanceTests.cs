@@ -219,4 +219,32 @@ public class ConformanceTests
         Assert.Equal(1, t["errors"]![0]!["item"]!.GetValue<int>());
         Assert.NotNull(Psosf.NotationSchema()["$defs"]!["directive-join"]);
     }
+
+    [Fact]
+    public void DateCases()
+    {
+        // PSOSF dates to Excel serials and back, as every other implementation converts them.
+        var cases = Load("conformance", "dates.json")["cases"]!.AsArray();
+        Assert.True(cases.Count > 900);
+        foreach (var c in cases)
+        {
+            var name = c!["name"]!.GetValue<string>();
+            var system = c["date-system"]?.GetValue<int>() ?? 1900;
+            var result = c["kind"]!.GetValue<string>() == "to-serial"
+                ? Psosf.DateToSerial(c["date"]!.GetValue<string>(), system)
+                : Psosf.SerialToDate(c["serial"]!.GetValue<double>(), system, c["number-format"]?.GetValue<string>(),
+                                     c["fraction-digits"]?.GetValue<int>() ?? 0);
+            var want = c["expect"]!.AsObject();
+            if (want.ContainsKey("error"))
+            {
+                Assert.False(result["ok"]!.GetValue<bool>(), name);
+                Assert.Equal(want["error"]!.GetValue<string>(), result["error"]!["code"]!.GetValue<string>());
+                continue;
+            }
+            Assert.True(result["ok"]!.GetValue<bool>(), $"{name}: {result.ToJsonString()}");
+            foreach (var (key, value) in want)
+                Assert.True(SameJson(value, result[key]), $"{name}: {key} expected {value!.ToJsonString()}, got {result.ToJsonString()}");
+        }
+    }
 }
+

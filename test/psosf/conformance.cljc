@@ -27,3 +27,27 @@
                got  (frequencies (map projection (get result k)))]
          :when (not= want got)]
      (str k ": expected " (pr-str (get expected k)) ", got " (pr-str (mapv projection (get result k)))))))
+
+(defn date-options
+  "A date case's options, as the API takes them."
+  [c]
+  (select-keys c ["date-system" "number-format" "fraction-digits"]))
+
+(defn date-mismatch
+  "How a date-to-serial or serial-to-date result differs from a date case's
+   \"expect\", as a string; nil when it conforms. Numbers compare as numbers,
+   and an error by its code alone."
+  [c result]
+  (let [want (get c "expect")
+        same? (fn [k] (let [a (get want k) b (get result k)]
+                        (if (and (number? a) (number? b)) (== a b) (= a b))))]
+    (cond
+      (contains? want "error")
+      (when-not (and (false? (get result "ok")) (= (get want "error") (get-in result ["error" "code"])))
+        (str "expected the error " (get want "error") ", got " (pr-str result)))
+
+      (not (true? (get result "ok"))) (str "expected " (pr-str want) ", got " (pr-str result))
+
+      :else
+      (when-let [bad (seq (remove same? (keys want)))]
+        (str "expected " (pr-str (select-keys want bad)) ", got " (pr-str (select-keys result bad)))))))

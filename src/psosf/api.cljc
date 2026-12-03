@@ -24,6 +24,10 @@
    notation-to-text notation -> {\"ok\" true, \"text\" \"...\"}
                            | {\"ok\" false, \"errors\" [{\"item\"?, \"message\"}]}
    notation-schema        -> the JSON Schema of PebbleScript JSON Notation
+   date-to-serial date [options] -> {\"ok\" true, \"serial\", \"number-format\", \"fraction-digits\"}
+                           | {\"ok\" false, \"error\" {\"code\", \"message\"}}
+   serial-to-date serial [options] -> {\"ok\" true, \"date\", \"rounded\"}
+                           | {\"ok\" false, \"error\" {\"code\", \"message\"}}
 
    entries is a map of archive path to file text. options may hold
    \"allowed-functions\", a list of function names.
@@ -36,6 +40,7 @@
             #?(:clj [psosf.sign] :cljr [psosf.sign])
             [psosf.core :as core]
             [psosf.diff :as diff]
+            [psosf.date :as date]
             [psosf.formula :as formula]
             [psosf.json :as json]
             [pebblestream.directives.notation :as notation]))
@@ -355,6 +360,57 @@
     (when-not (and (map? req) (contains? req "notation"))
       (throw (ex-info "The request needs \"notation\": a JSON Notation item or an array of them." {})))
     (json/write-compact (notation-to-text (get req "notation")))))
+
+;; ========================================================
+;; Dates and Excel serials
+;; ========================================================
+
+(defn- date-result [r ok]
+  (if (:error r)
+    {"ok" false "error" {"code" (name (:error r)) "message" (:message r)}}
+    (assoc (ok r) "ok" true)))
+
+(defn date-to-serial
+  "A PSOSF date field as an Excel serial: {\"ok\" true, \"serial\", \"number-format\"
+   (the format that shows it as written), \"fraction-digits\"}, or {\"ok\" false,
+   \"error\" {\"code\", \"message\"}}. Options: \"date-system\", 1900 (the default) or 1904."
+  ([field] (date-to-serial field {}))
+  ([field options]
+   (date-result (date/field->serial field {:date-system (get options "date-system" 1900)})
+                (fn [{:keys [serial number-format fraction-digits]}]
+                  {"serial" serial "number-format" number-format "fraction-digits" fraction-digits}))))
+
+(defn serial-to-date
+  "An Excel serial as a PSOSF date field: {\"ok\" true, \"date\", \"rounded\"}, or
+   {\"ok\" false, \"error\" {\"code\", \"message\"}}. \"rounded\" is true when the
+   field doesn't read back as exactly the same serial. The time is written
+   unless the serial is exactly midnight, rounded to the second unless the
+   cell's number format shows decimals of seconds or fraction-digits asks for
+   them. Options: \"date-system\" (1900, the default, or 1904), \"number-format\"
+   (the cell's), \"fraction-digits\" (0 to 9; 0, the default, rounds to the second)."
+  ([serial] (serial-to-date serial {}))
+  ([serial options]
+   (date-result (date/serial->field serial {:date-system (get options "date-system" 1900)
+                                            :number-format (get options "number-format")
+                                            :fraction-digits (get options "fraction-digits" 0)})
+                (fn [{:keys [field rounded?]}] {"date" field "rounded" rounded?}))))
+
+(defn date-to-serial-json
+  "{\"date\", \"date-system\"?} -> the result of date-to-serial, as JSON text."
+  [text]
+  (let [req (json/read-str text)]
+    (when-not (and (map? req) (string? (get req "date")))
+      (throw (ex-info "The request needs \"date\", the PSOSF date field." {})))
+    (json/write-compact (date-to-serial (get req "date") req))))
+
+(defn serial-to-date-json
+  "{\"serial\", \"date-system\"?, \"number-format\"?, \"fraction-digits\"?} -> the result
+   of serial-to-date, as JSON text."
+  [text]
+  (let [req (json/read-str text)]
+    (when-not (and (map? req) (number? (get req "serial")))
+      (throw (ex-info "The request needs \"serial\", the cell's number." {})))
+    (json/write-compact (serial-to-date (get req "serial") req))))
 
 (defn notation-schema-json
   "{} -> the JSON Schema of PebbleScript JSON Notation, as JSON text."

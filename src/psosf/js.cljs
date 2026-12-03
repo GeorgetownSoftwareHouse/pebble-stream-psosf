@@ -201,3 +201,24 @@
   "notationSchema() -> the JSON Schema (2020-12) for JSON Notation."
   []
   (clj->js (api/notation-schema)))
+
+;; ---- Dates and Excel serials -----------------------------------------------
+
+(defn date-to-serial
+  "dateToSerial(date, {\"date-system\"?}) -> {ok: true, serial, \"number-format\",
+   \"fraction-digits\"} or {ok: false, error: {code, message}}: a PSOSF date
+   field as the Excel serial nearest its value, with the number format that
+   shows it as written."
+  ([field] (date-to-serial field #js {}))
+  ([field options]
+   (clj->js (api/date-to-serial field (js->clj (or options #js {}))))))
+
+(defn serial-to-date
+  "serialToDate(serial, {\"date-system\"?, \"number-format\"?, \"fraction-digits\"?})
+   -> {ok: true, date, rounded} or {ok: false, error: {code, message}}. The
+   time is written unless the serial is exactly midnight, rounded to the
+   second unless the cell's number format shows decimals of seconds or
+   \"fraction-digits\" (0 to 9) asks for them."
+  ([serial] (serial-to-date serial #js {}))
+  ([serial options]
+   (clj->js (api/serial-to-date serial (js->clj (or options #js {}))))))

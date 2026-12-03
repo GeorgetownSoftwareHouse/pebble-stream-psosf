@@ -17,6 +17,7 @@
    by column type is left to the consumer."
   (:require [clojure.string :as string]
             [psosf.csv :as csv]
+            [psosf.date :as date]
             [psosf.field :as field]
             [psosf.json :as json]))
 
@@ -49,6 +50,40 @@
       (when-not (and (map? v) (map? (get v "style")) (every? style-keys (keys v)))
         (throw (ex-info "bad style" {})))
       v)))
+
+(defn- date-warnings
+  "Values in date columns that won't come back from Excel as written: a value
+   that isn't a date (Excel gets text), one Excel can't hold as a date, and one
+   that reads back differently: not in canonical form, or with more decimals of
+   seconds than an Excel serial can tell apart. Formulas, blank
+   fields and values marked as text with ' are left alone."
+  [file-name columns data]
+  (for [[i row] (map-indexed vector data)
+        [c raw] (map-indexed vector row)
+        :let [{:keys [type header]} (nth columns c nil)]
+        :when (and (= "date" type) (not= "" raw)
+                   (not (string/starts-with? raw "'")) (not (string/starts-with? raw "psosf:"))
+                   (not (string/starts-with? raw "=")))
+        :let [canonical (date/canonical raw)
+              serial (when canonical (date/field->serial raw))
+              ;; what Excel gives back: the serial, read at the field's own precision
+              back (when (and serial (not (:error serial)))
+                     (:field (date/serial->field (:serial serial) {:fraction-digits (:fraction-digits serial)})))
+              line (+ 5 i)]
+        w [(cond
+             (nil? canonical)
+             (err file-name line header :not-a-date
+                  (str "\"" raw "\" is not a date, so Excel gets it as text.")
+                  "Write YYYY-MM-DD, or YYYY-MM-DDTHH:MM:SS with up to nine decimals of seconds; begin the field with ' if it is meant as text.")
+             (:error serial)
+             (err file-name line header :date-outside-excel
+                  (str "\"" raw "\" is outside the dates Excel can hold (1900-01-01 to 9999-12-31), so Excel gets it as text."))
+             (not= back raw)
+             (err file-name line header :date-not-canonical
+                  (str "\"" raw "\" comes back from Excel as \"" back "\".")
+                  (str "Write it as \"" back "\", so a round trip through Excel leaves the archive, and its signatures, unchanged.")))]
+        :when w]
+    w))
 
 (defn parse
   "Parses a worksheet file. Returns {:sheet parsed :errors [...]}; :sheet is nil
@@ -118,12 +153,14 @@
                               (range width))]
             {:sheet  {:name sheet-name :columns columns :rows (mapv #(mapv (fn [c] (if (:error c) {:kind :text :text ""} c)) %) rows)}
              :errors (vec (concat width-errs field-errs header-errs type-errs style-errs))
-             :warnings (vec (for [h headers
-                                  :let [mixed (field/mixed-scripts h)]
-                                  :when mixed]
-                              (err file-name 4 h :mixed-scripts
-                                   (str "The header mixes " (string/join " and " mixed)
-                                        " letters, so it can look like a different header."))))})))))))
+             :warnings (vec (concat
+                             (for [h headers
+                                   :let [mixed (field/mixed-scripts h)]
+                                   :when mixed]
+                               (err file-name 4 h :mixed-scripts
+                                    (str "The header mixes " (string/join " and " mixed)
+                                         " letters, so it can look like a different header.")))
+                             (date-warnings file-name columns data)))})))))))
 
 (defn write
   "Writes a parsed worksheet back to file text."

@@ -60,6 +60,11 @@
  *   psosf_notation_to_text_json  {"notation": item or [items]} -> {"ok": true, "text"}
  *                                                                 | {"ok": false, "errors"}
  *   psosf_notation_schema_json   {}                            -> the JSON Schema of JSON Notation
+ *   psosf_date_to_serial_json    {"date", "date-system"?}       -> {"ok": true, "serial", "number-format",
+ *                                                                   "fraction-digits"} | {"ok": false, "error"}
+ *   psosf_serial_to_date_json    {"serial", "date-system"?, "number-format"?, "fraction-digits"?}
+ *                                                              -> {"ok": true, "date", "rounded"}
+ *                                                                 | {"ok": false, "error": {"code", "message"}}
  *
  * The notation functions convert between textual PebbleScript and JSON
  * Notation (docs/pebblescript-reference.md). A conversion that fails is a

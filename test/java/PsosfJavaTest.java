@@ -201,6 +201,30 @@ public final class PsosfJavaTest {
             check(e.getMessage().contains("\"text\""), "a request without text is refused: " + e.getMessage());
         }
 
+        // Dates and Excel serials, both ways
+        @SuppressWarnings("unchecked")
+        List<Object> dateCases = (List<Object>) ((Map<String, Object>) Psosf.fromJson(
+                new String(Files.readAllBytes(Paths.get("conformance", "dates.json")), StandardCharsets.UTF_8))).get("cases");
+        for (Object o : dateCases) {
+            @SuppressWarnings("unchecked") Map<String, Object> c = (Map<String, Object>) o;
+            @SuppressWarnings("unchecked") Map<String, Object> want = (Map<String, Object>) c.get("expect");
+            int system = c.containsKey("date-system") ? ((Number) c.get("date-system")).intValue() : 1900;
+            Map<String, Object> r = "to-serial".equals(c.get("kind"))
+                    ? Psosf.dateToSerial((String) c.get("date"), system)
+                    : Psosf.serialToDate(((Number) c.get("serial")).doubleValue(), system, (String) c.get("number-format"),
+                                         c.containsKey("fraction-digits") ? ((Number) c.get("fraction-digits")).intValue() : 0);
+            String name = "date " + c.get("name");
+            if (want.containsKey("error")) {
+                @SuppressWarnings("unchecked") Map<String, Object> e = (Map<String, Object>) r.get("error");
+                check(Boolean.FALSE.equals(r.get("ok")) && e != null && want.get("error").equals(e.get("code")), name + ": " + r);
+            } else {
+                boolean same = Boolean.TRUE.equals(r.get("ok"));
+                for (Map.Entry<String, Object> kv : want.entrySet()) same &= sameJson(kv.getValue(), r.get(kv.getKey()));
+                check(same, name + ": expected " + want + ", got " + r);
+            }
+        }
+        check("2026-10-25T13:37:11".equals(Psosf.serialToDate(46320.56748842593).get("date")), "serialToDate defaults");
+
         // Diff, summarize and patch
         Map<String, String> after = new HashMap<>(entries);
         after.put("Accounts.csv", after.get("Accounts.csv").replace("435", "436"));

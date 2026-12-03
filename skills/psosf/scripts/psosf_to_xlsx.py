@@ -6,16 +6,29 @@
     python3 psosf_to_xlsx.py MODEL OUT.xlsx      MODEL: a folder or a .psosf file
 
 Worksheets follow the manifest's order; headers are row 1; values are written as their
-column's type; formulas lose the psosf: prefix. Each column's annotation (its PebbleScript
+column's type; formulas lose the psosf: prefix. A date becomes the Excel serial nearest its
+exact value (the 1900 date system), formatted to show it as written; a date Excel can't hold
+stays text, and is reported. Each column's annotation (its PebbleScript
 and comments) becomes a threaded comment on its header cell, which is what Zen expects;
 Excel also keeps a legacy note for older versions. The manifest, column types and tests go
 in custom XML parts, invisible in Excel and read by Zen. Needs openpyxl."""
 import csv, datetime, io, json, os, re, sys, tempfile, uuid, zipfile
+from fractions import Fraction
 from xml.sax.saxutils import escape as xml_escape
 from xml.sax.saxutils import escape, quoteattr
 from openpyxl import Workbook
 from openpyxl.comments import Comment
 from openpyxl.utils import get_column_letter
+
+# openpyxl writes numbers with 16 significant digits, which changes some floats (and so some
+# dates); write the shortest text that reads back as the same float, as Excel itself does.
+import openpyxl.cell._writer as _cell_writer
+from openpyxl.compat import safe_string as _safe_string
+def _exact_string(value):
+    if isinstance(value, float) and value == value and value not in (float('inf'), float('-inf')):
+        return repr(value)
+    return _safe_string(value)
+_cell_writer.safe_string = _exact_string
 
 TC = 'http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments'
 PERSON = '{' + str(uuid.uuid5(uuid.NAMESPACE_URL, 'https://www.pebblestream.com/zen')).upper() + '}'
@@ -29,18 +42,47 @@ def legacy_text(text):
             'however, any edits to it will get removed if the file is opened in a newer version of Excel. '
             'Learn more: https://go.microsoft.com/fwlink/?linkid=870924\n\nComment:\n    ' + text)
 
+DATE = re.compile(r'([0-9]{4})-([0-9]{2})-([0-9]{2})(?:T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,9}))?)?\Z')
+
+def date_serial(f):
+    """A PSOSF date field as (Excel serial, number format, decimals of seconds) in the 1900
+    date system, or None when it isn't a date Excel can hold. The serial is the float nearest
+    the field's exact value; the format shows the field as written."""
+    m = DATE.match(f)
+    if not m: return None
+    y, mo, d, h, mi, sec, frac = m.groups()
+    try: day = datetime.date(int(y), int(mo), int(d))
+    except ValueError: return None
+    if day < datetime.date(1900, 1, 1): return None
+    seconds = Fraction(0)
+    if h is not None:
+        if int(h) > 23 or int(mi) > 59 or int(sec) > 59: return None
+        seconds = int(h) * 3600 + int(mi) * 60 + int(sec) + (Fraction(int(frac), 10 ** len(frac)) if frac else 0)
+    n = (day - datetime.date(1899, 12, 30)).days
+    if day < datetime.date(1900, 3, 1): n -= 1          # Excel counts a 1900-02-29 that never existed
+    serial = float(n + seconds / 86400)
+    if serial >= 2958466: return None                     # past 9999-12-31
+    digits = len((frac or '').rstrip('0'))
+    if seconds == 0: return serial, 'yyyy-mm-dd', 0
+    return serial, 'yyyy-mm-dd hh:mm:ss' + ('.' + '0' * min(digits, 3) if digits else ''), digits
+
 def value(f, typ):
     if f == '': return None
     if f.startswith('psosf:'): return f[6:]
     if f.startswith("'"): return ('text', f[1:])
     if typ == 'number': return float(f) if any(c in f for c in '.eE') else int(f)
     if typ == 'boolean': return f.upper() == 'TRUE'
+    if typ == 'date':
+        d = date_serial(f)
+        return ('date',) + d if d else ('not-a-date', f)
     return ('text', f)
 
 def convert(src, out):
     manifest_text = open(f'{src}/manifest.json').read()
     manifest = json.loads(manifest_text)
     wb = Workbook(); wb.remove(wb.active); types = {}
+    precision = {}   # sheet -> {header: most decimals of seconds in its dates}, so they come back
+    reports = []
     threads = {}   # sheet index (1-based) -> [(cell, id, text)]
     for index, name in enumerate(manifest['sheets'], start=1):
         rows = list(csv.reader(io.StringIO(open(f'{src}/{name}.csv', newline='').read())))
@@ -58,12 +100,22 @@ def convert(src, out):
                 v = value(f, t)
                 if v is None: continue
                 cell = ws.cell(row=r, column=c)
-                if isinstance(v, tuple): cell.value = v[1]; cell.data_type = 's'
+                if isinstance(v, tuple) and v[0] == 'date':
+                    cell.value = v[1]; cell.number_format = v[2]
+                    if v[3]:
+                        cols = precision.setdefault(name, {})
+                        cols[headers[c - 1]] = max(cols.get(headers[c - 1], 0), v[3])
+                elif isinstance(v, tuple):
+                    cell.value = v[1]; cell.data_type = 's'
+                    if v[0] == 'not-a-date':
+                        reports.append(f'{name}!{cell.coordinate}: "{v[1]}" is not a date Excel can hold, so it was written as text.')
                 else: cell.value = v
     base = out + '.base'; wb.save(base)
     NS = 'urn:pebblestream:psosf'
     parts = [f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<psosf:manifest xmlns:psosf="{NS}" format-version="1.1">'
-             f'<psosf:json>{escape(manifest_text)}</psosf:json><psosf:column-types>{escape(json.dumps(types, ensure_ascii=False))}</psosf:column-types></psosf:manifest>']
+             f'<psosf:json>{escape(manifest_text)}</psosf:json><psosf:column-types>{escape(json.dumps(types, ensure_ascii=False))}</psosf:column-types>'
+             + (f'<psosf:date-precision>{escape(json.dumps(precision, ensure_ascii=False))}</psosf:date-precision>' if precision else '')
+             + '</psosf:manifest>']
     if os.path.isdir(f'{src}/tests'):
         tests = []
         for t in sorted(os.listdir(f'{src}/tests')):
@@ -113,6 +165,7 @@ def convert(src, out):
     if threads:
         zout.writestr('xl/persons/person.xml', person_xml)
     zout.close(); os.remove(base)
+    return reports
 
 def unpack(psosf, into):
     """A .psosf file's entries, written into a folder (names are checked to stay inside it)."""
@@ -129,8 +182,9 @@ if __name__ == '__main__':
     if len(sys.argv) != 3: sys.exit('Usage: python3 psosf_to_xlsx.py MODEL OUT.xlsx   (MODEL: a folder or a .psosf file)')
     model, out = sys.argv[1], sys.argv[2]
     if os.path.isdir(model):
-        convert(model, out)
+        reports = convert(model, out)
     else:
         with tempfile.TemporaryDirectory() as d:
-            unpack(model, d); convert(d, out)
+            unpack(model, d); reports = convert(d, out)
+    for line in reports: print(line, file=sys.stderr)
     print(f'Wrote {out}. Header annotations are threaded comments, as Zen expects.')

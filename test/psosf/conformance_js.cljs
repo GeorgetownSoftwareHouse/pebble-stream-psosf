@@ -73,3 +73,16 @@
           (is (nil? (validate "text-to-notation-result" to-notation)) name)
           (is (= (get c "canonical-text" text) (.-text ^js to-text)) name)
           (is (nil? (validate "notation-to-text-result" to-text)) name))))))
+
+(deftest date-cases
+  ;; PSOSF dates to Excel serials and back through the npm package's
+  ;; functions, every result in the shape the API schema gives it.
+  (doseq [{:strs [name kind] :as c} (get (read-json root "dates.json") "cases")
+          :let [opts (clj->js (conformance/date-options c))
+                r (if (= kind "to-serial")
+                    (psjs/date-to-serial (get c "date") opts)
+                    (psjs/serial-to-date (get c "serial") opts))
+                result (js->clj r)]]
+    (is (nil? (conformance/date-mismatch c result)) (str name ": " (conformance/date-mismatch c result)))
+    (is (nil? (validate (if (= kind "to-serial") "date-to-serial-result" "serial-to-date-result") r)) name)))
+

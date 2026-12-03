@@ -95,6 +95,10 @@
              (spit "schema/pebblescript-json-notation-v1.schema.json"
                    ((resolve 'psosf.json/write-canonical) ((resolve 'pebblestream.directives.notation/json-schema)))))}
 
+  conformance:generate-dates
+  {:doc  "Regenerate the date conversion cases from conformance/generate_dates.py"
+   :task (shell "python3 conformance/generate_dates.py")}
+
   conformance:generate-notation
   {:doc  "Regenerate the JSON Notation conformance cases from conformance/generate_notation.clj"
    :task (shell "bb -cp src conformance/generate_notation.clj")}

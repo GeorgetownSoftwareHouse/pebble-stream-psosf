@@ -310,11 +310,33 @@ Each line is one worksheet row. Each field is the content of one cell, written e
 | Text | As is | `corporate` |
 | Number | Digits with an optional leading `-` and a `.` decimal point; no thousands separators, currency symbols or percent signs | `-400`, `0.0525` |
 | Boolean | `TRUE` or `FALSE` (case-insensitive; uppercase is canonical) | `TRUE` |
-| Date | ISO 8601: `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SS` for a date and time. Dates are converted to Excel's numeric date representation | `2026-10-25` |
+| Date | ISO 8601: `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SS` for a date and time, with up to nine decimals of seconds. Dates are converted to Excel's numeric date representation. See [Dates](#dates) | `2026-10-25`, `2026-10-25T13:37:11.25` |
 | Formula | `psosf:` followed by the formula exactly as typed in Excel, starting with `=`. It must be a syntactically valid Excel formula using [supported functions](https://docs.pebblestream.com/docs/supported-functions) | `psosf:=C2<=0` |
 | Text that starts with `=`, `+`, `-`, `@`, `'`, a tab, a carriage return or `psosf:` | Prefix with a single apostrophe, as in Excel; the apostrophe is not part of the value | `'=not a formula`, `'+1 555 0100` |
 
 Every field is also subject to [Escaping fields](#escaping-fields), which is what keeps a worksheet file safe to open directly in a spreadsheet application.
+
+### Dates
+
+A date field is a calendar date, `YYYY-MM-DD`, or a date and time, `YYYY-MM-DDTHH:MM:SS`, optionally followed by `.` and one to nine digits of fractional seconds. Times are local: no time zone or offset is written. Hours run 00 to 23, and there are no leap seconds.
+
+**Canonical form.** A date at exactly midnight is written without its time, and fractional seconds never end in `0`: `2026-10-25`, not `2026-10-25T00:00:00`; `13:37:11.5`, not `13:37:11.50`. A converter only ever writes canonical dates, so that an archive passes through Excel unchanged.
+
+**Excel serials.** Excel stores a date as a serial number: whole days, with the time of day as the fraction. In the 1900 date system, which new workbooks use, serial 1 is 1900-01-01, and serial 60 is 1900-02-29, a day that never existed, which Excel keeps for compatibility with Lotus 1-2-3: dates from 1900-03-01 on are the days since 1899-12-30, and dates in January and February 1900 one day fewer. In the 1904 date system serial 0 is 1904-01-01. Excel holds dates up to 9999-12-31. A date outside that range, or before 1900-01-01 (1904-01-01 in the 1904 date system), is not a serial: Excel keeps it as text.
+
+**Date to serial.** A date becomes the serial nearest its exact value, as a double. Implementations compute it exactly (in integers or rationals) and round once, so every implementation produces the same serial.
+
+**Serial to date.** A converter takes its lead from the spreadsheet:
+
+- The time is written unless the serial is exactly midnight, whatever the number format shows, so no time Excel holds is dropped.
+- Seconds are rounded to the nearest second, halves up, by default. When the cell's number format shows decimals of seconds (`hh:mm:ss.000`, `[ss].00`), they are rounded to that many decimals instead. A converter may be asked for more, up to nine; it then uses whichever of the request and the format asks for more.
+- Of those decimals, it writes the fewest that read back as exactly the same serial, so it never writes digits the serial doesn't hold.
+- Rounding can carry into the next day, which is then written as that day's date.
+- A serial below 1 in the 1900 date system is a time without a date, and serial 60 is the fictitious 1900-02-29; neither is written as a date (see [Excel to PSOSF](#excel-to-psosf)).
+
+A converter reports when rounding changed the value, that is, when the date it writes doesn't read back as exactly the same serial.
+
+A double holds a date and time to within about a microsecond (0.6 µs for dates around 2026), so any date with up to six decimals of seconds is held exactly, and so are most with seven or more. A date with more decimals than its serial can tell apart doesn't come back as written; the library's check warns about it, as it does about any date in a date column that isn't canonical, isn't a date, or is one Excel can't hold.
 
 ### Cell references
 
@@ -488,6 +510,7 @@ The part's root element is in the namespace `urn:pebblestream:psosf`:
 <psosf:manifest xmlns:psosf="urn:pebblestream:psosf" format-version="1.1">
   <psosf:json>{ ...the contents of manifest.json... }</psosf:json>
   <psosf:column-types>{ ...column types, see below... }</psosf:column-types>
+  <psosf:date-precision>{ ...decimals of seconds, when any... }</psosf:date-precision>
 </psosf:manifest>
 ```
 
@@ -506,6 +529,7 @@ The part's root element is in the namespace `urn:pebblestream:psosf`:
   ```
 
   Storing the types here keeps them for columns that have no data rows, and keeps a text column from being reinterpreted by Excel.
+- `psosf:date-precision`, present when any date column has fractional seconds, holds the most decimals of seconds among each such column's dates, as a JSON object keyed by worksheet name and then header: `{"Trades": {"executed at": 7}}`. Excel shows at most three decimals of seconds, so this is what lets finer dates come back as written.
 
 Tests, when present, are stored in a second custom XML part whose root element is `psosf:tests` in the same namespace. Each test is a `psosf:test` element with a `name` attribute, holding its `test.json` and each of its input and expected CSV files as XML-escaped text:
 
@@ -545,13 +569,13 @@ For each worksheet, in tab order:
 2. **Find the rectangle.** Headers are the contiguous non-blank cells of row 1, starting at A1. Data rows run from row 2 to the last row with any content within the header columns. Missing headers and blank columns are reported as the compiler reports them; the converter does not guess. In a compact export, the data rows are then reduced as [Compact and full export](#compact-and-full-export) describes, and the number of rows dropped from each worksheet is reported.
 3. **Write line 1** from each header cell's annotation (its threaded comment, or else its note; see [Comments and notes](#comments-and-notes)), verbatim, with line endings normalized to LF. A header cell with neither gets a blank field.
 4. **Write line 2** from the manifest part's `column-types` for that worksheet and header. A column with no entry gets the type the compiler determines for it.
-5. **Write line 3.** If every data cell in a column has the same formatting, write it as a style, with the column's width as `columnWidth`. When the cells were styled from a Zen palette style, include its `name`, `id` and `palette-id`. If the column has no data rows, or its cells are formatted differently from one another, write a blank field and report the column.
+5. **Write line 3.** The date number formats a converter applies itself (`yyyy-mm-dd` and `yyyy-mm-dd hh:mm:ss`, with up to three decimals) are not formatting: a date column whose cells carry only those has no style. Otherwise, if every data cell in a column has the same formatting, write it as a style, with the column's width as `columnWidth`. When the cells were styled from a Zen palette style, include its `name`, `id` and `palette-id`. If the column has no data rows, or its cells are formatted differently from one another, write a blank field and report the column.
 6. **Write line 4** from the row 1 values.
 7. **Write each data row** as one line:
    - A formula cell is written as `psosf:` followed by its formula in en-US form: A1 references, English function names and comma argument separators. Converters read the formula, not its localized display form.
    - A number is written in the shortest form that reads back as the same value.
    - A boolean is written as `TRUE` or `FALSE`.
-   - In a column of type `date`, a numeric value is written as an ISO 8601 date, with a time when it has a fractional part, using the workbook's date system (1900 or 1904).
+   - In a column of type `date`, a numeric value is written as a date by the rules in [Dates](#dates), using the workbook's date system (1900 or 1904): with its time unless it is exactly midnight, and its seconds rounded to the second, or to as many decimals as the cell's number format shows, the column's `psosf:date-precision` records, or the converter is asked for, whichever is most. A serial that isn't a date (a time without a date, or the fictitious 1900-02-29) is written as a number and reported.
    - Text is written as is, with a leading apostrophe when [Escaping fields](#escaping-fields) requires one.
    - An empty cell is written as an empty field.
 
@@ -579,10 +603,10 @@ Before writing anything, the converter checks the whole archive. An archive with
    - A field starting with `psosf:` is written as a formula, without the prefix.
    - A field starting with `'` is written as text, without the apostrophe.
    - In a `text` column, every other field is written as text, so Excel never converts values such as `00123`, `1/2` or `TRUE`.
-   - In a `number`, `boolean` or `date` column, the field is written as that type; dates become Excel date serial numbers and are given a date number format so they display as dates.
+   - In a `number`, `boolean` or `date` column, the field is written as that type. A date becomes its Excel serial (see [Dates](#dates)) with a number format that shows it as written: `yyyy-mm-dd` for a date, `yyyy-mm-dd hh:mm:ss` for a date and time, with as many decimals as the date has, up to three. A column with a line 3 style uses the style's number format instead. A date Excel can't hold is written as text and reported.
    - A field that does not parse as its column's type is written as text and reported.
    - An empty field leaves the cell empty.
-4. Write the manifest part, with `psosf:json` holding `manifest.json` and `psosf:column-types` holding every worksheet's line 2.
+4. Write the manifest part, with `psosf:json` holding `manifest.json`, `psosf:column-types` holding every worksheet's line 2, and `psosf:date-precision` holding the most decimals of seconds in each date column that has any.
 5. If the archive has tests, write the tests part.
 6. If the archive has `signatures.json`, write it unchanged to the signatures part.
 
@@ -590,7 +614,7 @@ Each column's line 3 style, if any, is applied to the data cells in that column,
 
 ### Round trips
 
-- **PSOSF → Excel → PSOSF** produces an identical archive, file for file. Signatures therefore survive a round trip through Excel, provided the workbook is not edited.
+- **PSOSF → Excel → PSOSF** produces an identical archive, file for file. Signatures therefore survive a round trip through Excel, provided the workbook is not edited. Dates come back as written when they are canonical and held exactly by their serial, which is what the library's check confirms.
 - **Excel → PSOSF → Excel** with a full export preserves everything the compiler reads (annotations on header cells, headers, values, formulas, column types), the manifest, and the formatting of columns whose data cells are formatted uniformly. Header formatting, formatting that varies within a column, the widths of unstyled columns, row heights, charts, notes on other cells, threaded comments, content outside each worksheet's rectangle and `pebblestream:do-not-compile` worksheets are not carried. A compact export also leaves out the rows it drops, while keeping every formula, directive, header, type and style.
 
 ### When the manifest is missing
@@ -948,7 +972,7 @@ When generating a PSOSF archive:
 5. Keep input worksheets for data. A worksheet that no directive produces and whose formulas refer to no other worksheet is an input worksheet: its values come from the caller, and none of its cells is calculated. Give it data checks such as `not-blank`, never formulas, `fail` or `warn`, and do calculations on a worksheet that reads it with `from`. See [PebbleScript Reference](https://docs.pebblestream.com/docs/pebblescript-reference#input-worksheets).
 6. Put each directive on its own line within the annotation, starting with `pebblestream:`. Any other line in the annotation is a comment. Write worksheet-level directives in the first column's annotation.
 7. Write cell references in worksheet coordinates: the first data line (line 5) is row 2.
-8. Write dates as `YYYY-MM-DD`, booleans as `TRUE`/`FALSE`, and numbers without separators or symbols.
+8. Write dates as `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SS` with a time (never `T00:00:00`, and fractional seconds without trailing zeros), booleans as `TRUE`/`FALSE`, and numbers without separators or symbols.
 9. Write every formula as `psosf:` followed by the formula, as in `psosf:=C2<=0`. Give any text that begins with `=`, `+`, `-`, `@`, `'`, a tab, a carriage return or `psosf:` a leading apostrophe. This applies to headers and annotations too. Prefer Pebble Stream tooling for writing archives, which applies these rules for you.
 10. Use only [supported functions](https://docs.pebblestream.com/docs/supported-functions) in formulas, and refer to whole columns (`B:B`) rather than bounded ranges (`B2:B100`). Never write external workbook references, URLs or paths in formulas or directive arguments. To exchange data with another system, use a connector directive. See [Security](#security).
 11. Include tests for the behavior that matters, especially the cases that should `fail`.

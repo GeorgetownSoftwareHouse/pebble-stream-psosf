@@ -51,7 +51,7 @@ public static class Psosf
     private static readonly IFn ClassifyFn, ClassifyFileFn, ReadFn, WriteFn, ReadFileFn, WriteFileFn,
         VerifyFn, SigningMessageFn, AttachSignatureFn, SignFn, GenerateKeyFn,
         DiffFn, DiffFilesFn, SummarizeFn, PatchFn, ParseFormulaFn,
-        TextToNotationFn, NotationToTextFn, NotationSchemaFn;
+        TextToNotationFn, NotationToTextFn, NotationSchemaFn, DateToSerialFn, SerialToDateFn;
 
     static Psosf()
     {
@@ -86,6 +86,8 @@ public static class Psosf
         TextToNotationFn = Api("text-to-notation-json");
         NotationToTextFn = Api("notation-to-text-json");
         NotationSchemaFn = Api("notation-schema-json");
+        DateToSerialFn = Api("date-to-serial-json");
+        SerialToDateFn = Api("serial-to-date-json");
     }
 
     // ---- Calling the shared code -------------------------------------------------------
@@ -303,4 +305,40 @@ public static class Psosf
 
     /// <summary>The JSON Schema (2020-12) of PebbleScript JSON Notation.</summary>
     public static JsonNode NotationSchema() => Call(NotationSchemaFn, new JsonObject());
+
+    // ---- Dates and Excel serials ----------------------------------------------------------
+
+    /// <summary>A PSOSF date field (<c>2026-10-25</c>, or <c>2026-10-25T13:37:11</c> with up to nine
+    /// decimals of seconds) as an Excel serial: <c>{"ok": true, "serial", "number-format",
+    /// "fraction-digits"}</c>, the serial being the double nearest the date's exact value and the number
+    /// format the one that shows it as written; or <c>{"ok": false, "error": {"code", "message"}}</c>.</summary>
+    /// <param name="date">The date field.</param>
+    /// <param name="dateSystem">The workbook's date system, 1900 or 1904.</param>
+    public static JsonNode DateToSerial(string date, int dateSystem = 1900) =>
+        Call(DateToSerialFn, new JsonObject
+        {
+            ["date"] = date ?? throw new ArgumentNullException(nameof(date)),
+            ["date-system"] = dateSystem,
+        });
+
+    /// <summary>An Excel serial as a PSOSF date field: <c>{"ok": true, "date", "rounded"}</c> or
+    /// <c>{"ok": false, "error": {"code", "message"}}</c>. The time is written unless the serial is exactly
+    /// midnight, rounded (halves up) to the second, or to as many decimals as the cell's number format
+    /// shows or <paramref name="fractionDigits"/> asks for, whichever is more. <c>rounded</c> is true when
+    /// the date doesn't read back as exactly the same serial.</summary>
+    /// <param name="serial">The cell's number.</param>
+    /// <param name="dateSystem">The workbook's date system, 1900 or 1904.</param>
+    /// <param name="numberFormat">The cell's Excel number format, or null.</param>
+    /// <param name="fractionDigits">Decimals of seconds to keep at least, 0 to 9; 0 rounds to the second.</param>
+    public static JsonNode SerialToDate(double serial, int dateSystem = 1900, string? numberFormat = null, int fractionDigits = 0)
+    {
+        var request = new JsonObject
+        {
+            ["serial"] = serial,
+            ["date-system"] = dateSystem,
+            ["fraction-digits"] = fractionDigits,
+        };
+        if (numberFormat != null) request["number-format"] = numberFormat;
+        return Call(SerialToDateFn, request);
+    }
 }

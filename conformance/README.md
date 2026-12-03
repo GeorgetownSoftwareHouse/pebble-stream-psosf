@@ -24,6 +24,10 @@ conformance/
 
 `formulas.json` lists formulas, each with the names map to resolve it with (if any), the JSON result of `parse-formula`, and the EDN text of `parse-formula-edn`. A binding passes when its JSON result is equal to the expected data and its EDN text is identical, byte for byte. Unlike the classification cases, these expected results were recorded from the reference implementation, whose parser tests check them against Excel's rules; the API schema checks their shape. Their job is to prove every language returns the reference trees.
 
+## Date cases
+
+`dates.json` lists dates to convert to Excel serials (`"kind": "to-serial"`) and serials to convert to dates (`"kind": "to-date"`), each with its options (`date-system`, `number-format`, `fraction-digits`) and what `date-to-serial` or `serial-to-date` must return: the serial, number format and fraction digits, or the date and whether it was rounded; or, under `"error"`, the code it must refuse with. Numbers compare as numbers. The expected results come from `generate_dates.py`, an implementation written separately from the library's, in Python's exact rational arithmetic and its own calendar (`bb conformance:generate-dates`).
+
 ## A case
 
 ```json

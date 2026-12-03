@@ -149,3 +149,23 @@ def test_notation_errors_and_schema():
     result = psosf.notation_to_text([{"comment": "x"}, {"directive": "nope"}])
     assert [e.get("item") for e in result["errors"]] == [1]
     assert "directive-join" in psosf.notation_schema()["$defs"]
+
+
+def test_date_cases(repo):
+    # PSOSF dates to Excel serials and back, as every implementation converts
+    # them. Python's == compares 46320 and 46320.0 as the same number.
+    cases = _load(repo, "conformance", "dates.json")["cases"]
+    assert len(cases) > 900
+    for case in cases:
+        system = case.get("date-system", 1900)
+        if case["kind"] == "to-serial":
+            result = psosf.date_to_serial(case["date"], system)
+        else:
+            result = psosf.serial_to_date(case["serial"], system, case.get("number-format"),
+                                          case.get("fraction-digits", 0))
+        want = case["expect"]
+        if "error" in want:
+            assert result["ok"] is False and result["error"]["code"] == want["error"], (case["name"], result)
+        else:
+            assert result["ok"] is True, (case["name"], result)
+            assert {k: result[k] for k in want} == want, (case["name"], result)

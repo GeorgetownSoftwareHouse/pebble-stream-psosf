@@ -30,7 +30,9 @@
                                        parseFormula    psosf.js/parse-formula
                                        textToNotation  psosf.js/text-to-notation
                                        notationToText  psosf.js/notation-to-text
-                                       notationSchema  psosf.js/notation-schema}}}}
+                                       notationSchema  psosf.js/notation-schema
+                                       dateToSerial    psosf.js/date-to-serial
+                                       serialToDate    psosf.js/serial-to-date}}}}
 
   :directives {:target     :esm
                :output-dir "npm/psosf-directives/dist"
