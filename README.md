@@ -21,7 +21,7 @@ Licensed under the [Apache License 2.0](LICENSE). Source: [github.com/Georgetown
 
 | Language | Package |
 |---|---|
-| Clojure | `com.pebblestream/psosf {:mvn/version "0.1.2"}` in `deps.edn` (Maven Central and Clojars) |
+| Clojure | `com.pebblestream/psosf {:mvn/version "0.1.2"}` in `deps.edn` (Maven Central) |
 | Java | `com.pebblestream:psosf:0.1.2` from Maven Central, with Maven or Gradle and no extra repository |
 | C# and .NET | `dotnet add package PebbleStream.Psosf` from NuGet |
 | JavaScript and TypeScript | `npm install @pebblestream/psosf` |

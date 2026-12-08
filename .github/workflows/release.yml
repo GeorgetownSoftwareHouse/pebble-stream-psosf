@@ -2,8 +2,9 @@ name: Release
 
 # Pushing a tag such as v0.1.0 builds every artifact on every platform, tests
 # them, and publishes a GitHub Release with the artifacts, a SHA256SUMS file
-# and the CHANGELOG entry as its notes. Publishing to Clojars and npm runs only
-# when their tokens are configured (see RELEASING.md).
+# and the CHANGELOG entry as its notes. Publishing to Maven Central, npm and NuGet
+# runs only when they are configured (see RELEASING.md). Clojure gets the jars from
+# Maven Central: Clojars refuses artifacts that are also on Maven Central.
 on:
   push:
     tags: ["v*"]
@@ -105,7 +106,7 @@ jobs:
         run: |
           v="$(tr -d '[:space:]' < VERSION)"
           status=0
-          for check in "clojars psosf" "clojars psosf-directives" "central psosf" "central psosf-directives" \
+          for check in "central psosf" "central psosf-directives" \
                        "npm psosf" "npm psosf-directives" "nuget PebbleStream.Psosf"; do
             # Capture the exit code: under bash -e, a bare "not published" (1) would end the step.
             code=0
@@ -141,7 +142,6 @@ jobs:
       contents: read
       id-token: write   # npm trusted publishing: a short-lived credential from GitHub, no stored token
     env:
-      HAS_CLOJARS: ${{ secrets.CLOJARS_PASSWORD != '' }}
       # npm: trusted publishing once the repository variable NPM_TRUSTED_PUBLISHING is true,
       # or the NPM_TOKEN secret for the very first release, before the packages exist.
       HAS_NPM: ${{ secrets.NPM_TOKEN != '' || vars.NPM_TRUSTED_PUBLISHING == 'true' }}
@@ -188,23 +188,6 @@ jobs:
           else
             echo "result=published" >> "$GITHUB_OUTPUT"
           fi
-      - name: Publish to Clojars
-        id: clojars
-        continue-on-error: true   # one registry failing must not stop the others
-        if: env.HAS_CLOJARS == 'true'
-        env:
-          CLOJARS_USERNAME: ${{ secrets.CLOJARS_USERNAME }}
-          CLOJARS_PASSWORD: ${{ secrets.CLOJARS_PASSWORD }}
-        run: |
-          v="$(tr -d '[:space:]' < VERSION)"
-          if bash .github/scripts/published.sh clojars psosf "$v" && bash .github/scripts/published.sh clojars psosf-directives "$v"; then
-            echo "$v is already on Clojars; skipping."
-            echo "result=already" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # deploy skips, one by one, any library Clojars already has
-          clojure -T:build deploy
-          echo "result=published" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v5
         if: env.HAS_NPM == 'true'
         with:
@@ -282,7 +265,6 @@ jobs:
           {
             echo "### Registries"
             echo "- Maven Central: $(outcome '${{ steps.central.outcome }}' '${{ steps.central.outputs.result }}')"
-            echo "- Clojars: $(outcome '${{ steps.clojars.outcome }}' '${{ steps.clojars.outputs.result }}')"
             echo "- npm: $(outcome '${{ steps.npm.outcome }}' '${{ steps.npm.outputs.result }}')"
             echo "- NuGet: $(outcome '${{ steps.nuget.outcome }}' '${{ steps.nuget.outputs.result }}')"
             echo "- PyPI: not yet (Linux wheels must first be built in a manylinux container)"
@@ -290,7 +272,7 @@ jobs:
       - name: Fail if any registry failed
         if: always()
         run: |
-          for o in "${{ steps.central.outcome }}" "${{ steps.clojars.outcome }}" "${{ steps.npm.outcome }}" "${{ steps.nuget.outcome }}"; do
+          for o in "${{ steps.central.outcome }}" "${{ steps.npm.outcome }}" "${{ steps.nuget.outcome }}"; do
             [ "$o" = "failure" ] && { echo "::error::A registry failed to publish; see the summary."; exit 1; }
           done
           echo "Every configured registry published."

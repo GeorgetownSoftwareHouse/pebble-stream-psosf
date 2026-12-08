@@ -44,18 +44,19 @@ Registries never accept a version twice, so what to do depends on where the rele
 The publish job runs in the GitHub environment `release` (**Settings → Environments**). Set it up once:
 
 - **Deployment branches and tags:** "Selected branches and tags", with the tag rule `v*`, so only a release tag can publish.
-- **Environment secrets:** the publishing secrets live here rather than in the repository: `CLOJARS_USERNAME`, `CLOJARS_PASSWORD`, `CENTRAL_USERNAME`, `CENTRAL_PASSWORD`, `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE` and `NUGET_USER`.
-- **Required reviewers (optional):** an approval before publishing starts. It gives Clojars and NuGet, which have no staging, a human gate.
+- **Environment secrets:** the publishing secrets live here rather than in the repository: `CENTRAL_USERNAME`, `CENTRAL_PASSWORD`, `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE` and `NUGET_USER`.
+- **Required reviewers (optional):** an approval before publishing starts. It gives NuGet, which has no staging, a human gate.
 - **Trusted publishers:** enter `release` as the environment in the npm and NuGet trusted publisher settings.
 
 ## Publishing to registries
 
-The release workflow also publishes to Clojars and npm when their tokens are configured as repository secrets (**Settings → Secrets and variables → Actions**). Without them, those steps are skipped and the release is published on GitHub only.
+The release workflow publishes to each registry that is configured; without its secrets, a registry is skipped and the release is published on GitHub only.
+
+Clojure and Java both get the jars from Maven Central, which `deps.edn`, Leiningen, Maven and Gradle all search by default. The jars are not published to Clojars: Clojars refuses a library that is also on Maven Central ("shadowing Maven Central artifacts is not allowed"), to protect against dependency confusion. Versions 0.1.0 and 0.1.1 remain on Clojars, and a project that lists Clojars still resolves later versions from Maven Central. `clojure -T:build deploy` can still deploy to Clojars by hand, but Clojars will refuse it.
 
 | Registry | Secrets | One-time setup |
 |---|---|---|
 | Maven Central | `CENTRAL_USERNAME`, `CENTRAL_PASSWORD` (a Central Portal user token, not the login), `GPG_PRIVATE_KEY` (ASCII-armored), `GPG_PASSPHRASE` | Create an account at central.sonatype.com and verify the `com.pebblestream` namespace with the DNS TXT record it gives you. Create a GPG key for signing releases, and publish its public half to a key server (`gpg --keyserver keys.openpgp.org --send-keys <id>`), where Central checks signatures. |
-| Clojars | `CLOJARS_USERNAME`, `CLOJARS_PASSWORD` (a deploy token, not the account password) | Clojars only accepts new libraries in a verified group. Verify `com.pebblestream` by adding the TXT record Clojars gives you to the `pebblestream.com` DNS. |
 | NuGet | `NUGET_USER` (the nuget.org profile name; no API key) | Create a nuget.org account with two-factor authentication and an organization, `PebbleStream`, to own the package. Under **Trusted Publishing**, add a policy owned by the organization for repository `GeorgetownSoftwareHouse/pebble-stream-psosf`, workflow `release.yml`. It must be used within 7 days of creation, or re-activated on that page. Ask nuget.org to reserve the `PebbleStream.*` prefix so no one else can publish under it. |
 | npm | `NPM_TOKEN` for the first release only; then none | Create the `pebblestream` organization on npm. npm is ending token-based publishing from CI (January 2027), so: publish 0.1.0 with a short-lived granular token, then configure **trusted publishing** on both packages (repository `GeorgetownSoftwareHouse/pebble-stream-psosf`, workflow `release.yml`), set the repository variable `NPM_TRUSTED_PUBLISHING` to `true`, and delete the `NPM_TOKEN` secret and the token. Every later release publishes with a short-lived credential from GitHub and carries provenance. |
 | PyPI | — | Not yet: PyPI needs Linux wheels built in a `manylinux` container, so they run on older Linux systems. Until then, the wheels are attached to the GitHub Release. |

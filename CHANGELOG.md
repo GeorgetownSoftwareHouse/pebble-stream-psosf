@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Releases no longer publish to Clojars, which refuses libraries that are also on Maven Central. Clojure gets the jars from Maven Central, as it already did by default; 0.1.2 is on Maven Central and not on Clojars.
+
 ## 0.1.2 (2026-12-08)
 
 - **`generate-rows` takes a cell reference in quotes.** The count of `pebblestream:generate-rows` is a number or a reference to a cell holding it, written inside quotes: `pebblestream:generate-rows("'Program Length'!$A$2")`. The cell may hold a value or a formula, read when the worksheet runs. The reference showed the reference unquoted, and the converter and the directive registry refused the quoted form; both now accept it, and JSON Notation is unchanged (`{"count": {"ref": "'Program Length'!$A$2"}}`). The converter writes the quoted form, and still reads an unquoted reference from older spreadsheets. Two conformance cases cover it, and the reference's own example now shows the quoted form.
