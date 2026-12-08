@@ -25,7 +25,7 @@ Licensed under the [Apache License 2.0](LICENSE). Source: [github.com/Georgetown
 | Java | `com.pebblestream:psosf:0.1.2` from Maven Central, with Maven or Gradle and no extra repository |
 | C# and .NET | `dotnet add package PebbleStream.Psosf` from NuGet |
 | JavaScript and TypeScript | `npm install @pebblestream/psosf` |
-| Python | `pip install pebblestream-psosf`, or a wheel from the [latest release](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/releases) |
+| Python | `pip install pebblestream-psosf` from PyPI (from 0.1.3; Linux with glibc 2.28 or later, macOS, Windows), or a wheel from the [latest release](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/releases) |
 | C | `libpsosf` for your platform from the [latest release](https://github.com/GeorgetownSoftwareHouse/pebble-stream-psosf/releases) |
 
 Every release also attaches all of these files to its GitHub Release, with a `SHA256SUMS` file to verify them. Clojure users can depend on the repository directly too, with `{:git/tag "v0.1.2" :git/sha "..."}`.

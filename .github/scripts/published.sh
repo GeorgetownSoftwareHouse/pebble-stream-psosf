@@ -4,10 +4,10 @@
 #
 # Is a version already published on a registry?
 #
-#   published.sh clojars psosf 0.1.1
 #   published.sh central psosf 0.1.1
 #   published.sh npm psosf 0.1.1              (the package @pebblestream/psosf)
 #   published.sh nuget PebbleStream.Psosf 0.1.1
+#   published.sh pypi pebblestream-psosf 0.1.3
 #
 # Exits 0 when it is published, 1 when it is not, and 2 when the registry
 # couldn't be asked. The release workflow uses it before publishing anything
@@ -19,8 +19,6 @@ registry="$1"; name="$2"; version="$3"
 http_status() { curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$1"; }
 
 case "$registry" in
-  clojars)
-    code="$(http_status "https://repo.clojars.org/com/pebblestream/$name/$version/$name-$version.pom")" ;;
   central)
     # Central's API knows at once; the public repository can lag by half an hour.
     if [ -n "${CENTRAL_USERNAME:-}" ] && [ -n "${CENTRAL_PASSWORD:-}" ]; then
@@ -38,6 +36,8 @@ case "$registry" in
   nuget)
     id="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')"
     code="$(http_status "https://api.nuget.org/v3-flatcontainer/$id/$version/$id.$version.nupkg")" ;;
+  pypi)
+    code="$(http_status "https://pypi.org/pypi/$name/$version/json")" ;;
   *)
     echo "published.sh: unknown registry \"$registry\"" >&2; exit 2 ;;
 esac

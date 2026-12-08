@@ -1,0 +1,50 @@
+name: TestPyPI
+
+# A dry run of publishing the Python package: builds the wheels exactly as a release
+# does and uploads them to test.pypi.org, from where they can be installed and tried
+# on each platform before a real release.
+#
+#   gh workflow run testpypi.yml --ref main -f version=0.1.3.dev1
+#
+# TestPyPI, like PyPI, never accepts a version twice, so each run needs a new one;
+# a .devN version also keeps pip from choosing it unless asked for by name. Install with
+#   pip install --index-url https://test.pypi.org/simple/ pebblestream-psosf==0.1.3.dev1
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to upload as, such as 0.1.3.dev1 (never one used before)
+        required: true
+
+jobs:
+  native:
+    uses: ./.github/workflows/native.yml
+    with:
+      python-version: ${{ inputs.version }}
+
+  upload:
+    needs: native
+    runs-on: ubuntu-latest
+    # The "testpypi" environment is what the TestPyPI trusted publisher names.
+    environment: testpypi
+    permissions:
+      id-token: write   # trusted publishing: a short-lived credential from GitHub, no stored token
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: python-wheel-*
+          path: dist
+          merge-multiple: true
+      - run: ls -l dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: dist/
+      - name: How to try it
+        run: |
+          {
+            echo "### Uploaded pebblestream-psosf ${{ inputs.version }} to TestPyPI"
+            echo '```'
+            echo "pip install --index-url https://test.pypi.org/simple/ pebblestream-psosf==${{ inputs.version }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

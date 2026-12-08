@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The Python package is published to PyPI**, as `pebblestream-psosf`, with trusted publishing. Linux wheels are now built in PyPA's manylinux_2_28 containers and checked by auditwheel, so they install on Linux with glibc 2.28 or later; macOS wheels are tagged with the oldest macOS the library supports; every wheel is installed and called in a fresh environment before it is published. `testpypi.yml` uploads a build to TestPyPI to try first.
 - Releases no longer publish to Clojars, which refuses libraries that are also on Maven Central. Clojure gets the jars from Maven Central, as it already did by default; 0.1.2 is on Maven Central and not on Clojars.
 
 ## 0.1.2 (2026-12-08)

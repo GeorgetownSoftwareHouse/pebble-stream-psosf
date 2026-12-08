@@ -6,8 +6,14 @@ on:
   pull_request:
   # Run by hand: gh workflow run <file> --ref main
   workflow_dispatch:
-  # The release workflow runs this one to build the release's native libraries and wheels.
+  # The release workflow runs this one to build the release's native libraries and
+  # wheels, and the TestPyPI workflow to try a version of the Python package.
   workflow_call:
+    inputs:
+      python-version:
+        description: A version to give the Python package instead of VERSION's (for TestPyPI)
+        type: string
+        default: ""
 
 jobs:
   native:
@@ -15,19 +21,27 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Linux wheels for PyPI must be built in a manylinux_2_28 container so the
-          # library links against an old enough glibc; these runners give wheels
-          # for testing and direct installation.
-          - { os: ubuntu-latest,    platform: linux-x64,   wheel-tag: linux_x86_64 }
-          - { os: ubuntu-24.04-arm, platform: linux-arm64, wheel-tag: linux_aarch64 }
-          - { os: macos-15-intel,   platform: macos-x64,   wheel-tag: macosx_11_0_x86_64 }
-          - { os: macos-15,         platform: macos-arm64, wheel-tag: macosx_11_0_arm64 }
-          - { os: windows-latest,   platform: windows-x64, wheel-tag: win_amd64 }
+          # Linux is built in PyPA's manylinux_2_28 containers, so the library links
+          # against glibc 2.28 and its wheels install on RHEL 8, Debian 10, Ubuntu 20.04
+          # and later; auditwheel confirms it and gives the wheels their manylinux tags.
+          - { os: ubuntu-latest,    platform: linux-x64,   container: "quay.io/pypa/manylinux_2_28_x86_64",  plat: manylinux_2_28_x86_64 }
+          - { os: ubuntu-24.04-arm, platform: linux-arm64, container: "quay.io/pypa/manylinux_2_28_aarch64", plat: manylinux_2_28_aarch64 }
+          # macOS wheels are tagged with the oldest macOS the library was built for, read from it.
+          - { os: macos-15-intel,   platform: macos-x64,   container: "", plat: x86_64 }
+          - { os: macos-15,         platform: macos-arm64, container: "", plat: arm64 }
+          - { os: windows-latest,   platform: windows-x64, container: "", plat: win_amd64 }
     runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
     defaults:
       run:
         shell: bash
     steps:
+      - name: Tools the manylinux container lacks
+        if: matrix.container != ''
+        run: |
+          dnf install -y -q zlib-devel git sudo
+          # Python 3.12 from the container's own builds, and its auditwheel
+          echo "/opt/python/cp312-cp312/bin" >> "$GITHUB_PATH"
       - uses: actions/checkout@v5
       - uses: graalvm/setup-graalvm@v1
         with:
@@ -42,25 +56,70 @@ jobs:
       - if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
       - run: bash native/build.sh
-      - uses: actions/setup-python@v6
+      - if: matrix.container == ''
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Python tests against the native library
         run: |
-          pip install pytest
+          python -m pip install -q pytest
           case "${{ runner.os }}" in
             Linux)   export PSOSF_LIBRARY="$PWD/target/native/libpsosf.so" ;;
             macOS)   export PSOSF_LIBRARY="$PWD/target/native/libpsosf.dylib" ;;
             Windows) export PSOSF_LIBRARY="$PWD/target/native/libpsosf.dll" ;;
           esac
-          cd python && PYTHONPATH=src pytest -q
+          cd python && PYTHONPATH=src python -m pytest -q
       - name: Python wheel, with the library inside
+        env:
+          PYTHON_VERSION_OVERRIDE: ${{ inputs.python-version }}
         run: |
+          if [ -n "$PYTHON_VERSION_OVERRIDE" ]; then
+            sed -i.bak "s/^version = \".*\"/version = \"$PYTHON_VERSION_OVERRIDE\"/" python/pyproject.toml
+            echo "Building the Python package as version $PYTHON_VERSION_OVERRIDE"
+          fi
           cp target/native/libpsosf.* python/src/psosf/_lib/
-          pip install build wheel
+          python -m pip install -q build wheel
           cd python
-          python -m build --wheel
-          python -m wheel tags --remove --python-tag py3 --abi-tag none --platform-tag ${{ matrix.wheel-tag }} dist/*.whl
+          python -m build --wheel --outdir build-wheel
+          case "${{ runner.os }}" in
+            Linux)
+              # auditwheel checks the library needs nothing newer than glibc 2.28, copies in
+              # any other library it needs, and tags the wheel manylinux_2_28.
+              python -m wheel tags --remove --python-tag py3 --abi-tag none --platform-tag "linux_$(uname -m)" build-wheel/*.whl
+              auditwheel show build-wheel/*.whl
+              auditwheel repair --plat "${{ matrix.plat }}" -w dist build-wheel/*.whl ;;
+            macOS)
+              # The oldest macOS the library runs on, as the linker recorded it
+              minos="$(otool -l ../target/native/libpsosf.dylib | awk '/LC_BUILD_VERSION/ {b=1} b && $1 == "minos" {print $2; exit}')"
+              [ -n "$minos" ] || { echo "::error::Couldn't read the oldest macOS libpsosf.dylib supports."; exit 1; }
+              major="${minos%%.*}"; minor="$(echo "$minos" | cut -d. -f2)"
+              if [ "$major" -ge 11 ]; then tag="macosx_${major}_0_${{ matrix.plat }}"; else tag="macosx_10_${minor}_${{ matrix.plat }}"; fi
+              echo "libpsosf.dylib supports macOS $minos and later: $tag"
+              python -m wheel tags --remove --python-tag py3 --abi-tag none --platform-tag "$tag" build-wheel/*.whl
+              mkdir -p dist && mv build-wheel/*.whl dist/ ;;
+            Windows)
+              # For the record: the DLLs the library loads. Python ships the Visual C++
+              # runtime beside python.exe, so the install test below finds what it needs.
+              dumpbin //dependents ../target/native/libpsosf.dll | sed -n '/dependencies/,/Summary/p' || true
+              python -m wheel tags --remove --python-tag py3 --abi-tag none --platform-tag "${{ matrix.plat }}" build-wheel/*.whl
+              mkdir -p dist && mv build-wheel/*.whl dist/ ;;
+          esac
+          ls -l dist
+      - name: The wheel installs and works on its own
+        run: |
+          venv="$RUNNER_TEMP/wheel-test"
+          python -m venv "$venv"
+          if [ "${{ runner.os }}" = "Windows" ]; then py="$venv/Scripts/python.exe"; else py="$venv/bin/python"; fi
+          "$py" -m pip install -q python/dist/*.whl
+          # Outside the repository, so the installed package is what's imported
+          cd "$RUNNER_TEMP"
+          "$py" -c "
+          import psosf
+          r = psosf.date_to_serial('2026-10-25T12:00:00')
+          assert r == {'ok': True, 'serial': 46320.5, 'number-format': 'yyyy-mm-dd hh:mm:ss', 'fraction-digits': 0}, r
+          assert psosf.notation_to_text({'directive': 'unique'})['text'] == 'pebblestream:unique'
+          print('The installed wheel works:', psosf.__file__)
+          "
       - uses: actions/upload-artifact@v5
         with:
           name: python-wheel-${{ matrix.platform }}

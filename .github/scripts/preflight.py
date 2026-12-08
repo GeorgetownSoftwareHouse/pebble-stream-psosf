@@ -28,6 +28,46 @@ NPM = {"pebblestream-psosf": "@pebblestream/psosf", "pebblestream-psosf-directiv
 PLATFORMS = ["linux-x64", "linux-arm64", "macos-x64", "macos-arm64", "windows-x64"]
 
 
+# The platform tags PyPI accepts, one per platform; a plain linux_* tag it rejects.
+WHEEL_TAGS = {
+    "linux-x64": r"manylinux_2_28_x86_64",
+    "linux-arm64": r"manylinux_2_28_aarch64",
+    "macos-x64": r"macosx_\d+_\d+_x86_64",
+    "macos-arm64": r"macosx_\d+_\d+_arm64",
+    "windows-x64": r"win_amd64",
+}
+LIBRARIES = {"manylinux": "libpsosf.so", "macosx": "libpsosf.dylib", "win": "libpsosf.dll"}
+
+
+def wheel_problems(path, version):
+    """What PyPI, or pip on the user's machine, would find wrong with a wheel."""
+    import re
+    problems = []
+    name = os.path.basename(path)
+    m = re.fullmatch(rf"pebblestream_psosf-{re.escape(version)}-py3-none-(.+)\.whl", name)
+    if not m:
+        return ["not named pebblestream_psosf-VERSION-py3-none-PLATFORM.whl"]
+    tag = m.group(1)
+    if not any(re.fullmatch(t, tag) for t in WHEEL_TAGS.values()):
+        problems.append(f"platform tag {tag} isn't one PyPI accepts for a supported platform")
+    with zipfile.ZipFile(path) as z:
+        names = z.namelist()
+        lib = next((v for k, v in LIBRARIES.items() if tag.startswith(k)), None)
+        if lib and f"psosf/_lib/{lib}" not in names:
+            problems.append(f"carries no psosf/_lib/{lib}")
+        meta = next((n for n in names if n.endswith(".dist-info/METADATA")), None)
+        wheel = next((n for n in names if n.endswith(".dist-info/WHEEL")), None)
+        if meta is None or wheel is None:
+            problems.append("has no METADATA or WHEEL")
+        else:
+            text = z.read(meta).decode()
+            if "Name: pebblestream-psosf" not in text or f"Version: {version}" not in text:
+                problems.append("its METADATA names another package or version")
+            if "Root-Is-Purelib: false" not in z.read(wheel).decode():
+                problems.append("is marked pure Python, though it carries a native library")
+    return problems
+
+
 def main(version, root):
     problems = []
     found = lambda pattern: sorted(glob.glob(os.path.join(root, pattern)))
@@ -95,6 +135,8 @@ def main(version, root):
     wheels = found(f"pebblestream_psosf-{version}-*.whl")
     if len(wheels) != len(PLATFORMS):
         problems.append(f"expected {len(PLATFORMS)} wheels, found {len(wheels)}")
+    for path in wheels:
+        problems += [f"{os.path.basename(path)}: {p}" for p in wheel_problems(path, version)]
 
     if problems:
         print(f"Preflight found {len(problems)} problem(s); nothing has been published:")

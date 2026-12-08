@@ -18,3 +18,5 @@ python/build/
 python/dist/
 python/src/psosf/_lib/libpsosf.*
 target/
+python/build-wheel/
+python/pyproject.toml.bak
