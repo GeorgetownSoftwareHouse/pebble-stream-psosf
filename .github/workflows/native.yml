@@ -51,7 +51,7 @@ jobs:
       # setup-clojure's tools don't reach the PATH inside the manylinux container,
       # so there the Clojure CLI is installed with its own installer.
       - if: matrix.container == ''
-        uses: DeLaGuardo/setup-clojure@13.0
+        uses: DeLaGuardo/setup-clojure@13.5
         with:
           cli: 1.12.6.1673
           bb: 1.13.229
