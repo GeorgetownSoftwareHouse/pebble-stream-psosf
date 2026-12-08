@@ -8,7 +8,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
 
     <PackageId>PebbleStream.Psosf</PackageId>
-    <Version>0.1.1</Version>
+    <Version>0.1.2</Version>
     <Authors>Georgetown Software House, Inc.</Authors>
     <Company>Georgetown Software House, Inc.</Company>
     <Description>Official library to read, write, validate, sign, verify and diff Pebble Stream Open Spreadsheet Format (PSOSF) archives. The same Clojure implementation as the JVM, JavaScript, Python and C libraries, run on .NET with ClojureCLR.</Description>

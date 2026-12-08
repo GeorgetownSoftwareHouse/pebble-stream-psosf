@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pebblestream-psosf"
-version = "0.1.1"
+version = "0.1.2"
 description = "Read, write, classify, sign and verify Pebble Stream Open Spreadsheet Format (PSOSF) archives."
 readme = "README.md"
 license = { text = "Apache-2.0" }
