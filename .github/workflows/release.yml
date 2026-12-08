@@ -73,7 +73,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           path: dist
       - name: Assemble the release files
@@ -190,7 +190,7 @@ jobs:
           else
             echo "result=published" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         if: env.HAS_NPM == 'true'
         with:
           name: release-jvm-npm
@@ -219,7 +219,7 @@ jobs:
             fi
           done
           echo "result=$result" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         if: env.HAS_NUGET == 'true'
         with:
           name: nuget-package
@@ -251,7 +251,7 @@ jobs:
           # --skip-duplicate: NuGet takes a few minutes to show a new version, so a quick re-run may not see it
           dotnet nuget push "dist/nuget/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
           echo "result=published" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         if: env.HAS_PYPI == 'true'
         with:
           pattern: python-wheel-*
