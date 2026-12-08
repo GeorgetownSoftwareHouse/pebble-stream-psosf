@@ -45,8 +45,9 @@
 ;; :time-series).
 ;;
 ;; Types: :text, :sheet (a worksheet name), :name (text that can't be a cell
-;; reference), :number, :value (text or number), :sort-column, :predicate.
-;; Every type also accepts a cell reference.
+;; reference), :number, :value (text or number), :sort-column, :predicate,
+;; :count (a number, or a cell reference written inside quotes, as
+;; generate-rows takes it). Every type also accepts a cell reference.
 
 (defn- one [k t] {:slot :one :key k :type t})
 (defn- opt [k t] {:slot :opt :key k :type t})
@@ -97,7 +98,7 @@
       "paths"             (numbered 3)
       "paths-operation"   [(one "operation" :text) (one "new-column" :text)]
       "match-rows"        [(one "sheet" :sheet)]
-      "generate-rows"     [(one "count" :number)]
+      "generate-rows"     [(one "count" :count)]
       "stop"              [(opt "max-rows" :number)]
       "time-series"       :time-series
       "sorted"            :sorted
@@ -201,6 +202,7 @@
 
 (defn- type-name [t]
   (case t :text "text" :name "text, not a cell reference" :number "a number" :value "text or a number"
+          :count "a number, or a cell reference in quotes such as \"'Run Settings'!$B$1\""
           :sheet "a worksheet name: 1 to 31 characters, none of \\ / ? * [ ] :"
           :sort-column "a sort column" :predicate "a predicate"))
 
@@ -227,6 +229,13 @@
         (if (sheet-name? s) s (bad)))
 
       (= t :number) (if (number? v) v (bad))
+
+      ;; generate-rows takes its count as a number, or as a cell reference
+      ;; written inside quotes: "'Run Settings'!$B$1".
+      (= t :count)
+      (cond (number? v) v
+            (and (string? v) (re-matches cell-ref v)) {"ref" v}
+            :else (bad))
 
       (= t :value) (if (or (string? v) (number? v)) v (bad))
 
@@ -267,6 +276,10 @@
     (cond
       (nil? v) {::error "must be left out when absent, never null."}
       (= t :name) (if (string? v) (quoted v) (bad))
+      ;; a count's cell reference is written inside quotes
+      (= t :count) (cond (number? v) (number v)
+                         (json-ref? v) (let [r (ref-text v)] (if (map? r) r (quoted r)))
+                         :else (bad))
       (json-ref? v) (ref-text v)
 
       (= t :text) (if (string? v) (quoted v) (bad))
@@ -634,6 +647,7 @@
       :sheet (or-ref {"type" "string" "pattern" sheet-name-pattern})
       ;; every number beyond 2^53 - 1 is an integer that can't be read back exactly
       :number (or-ref {"type" "number" "minimum" -9007199254740991 "maximum" 9007199254740991})
+      :count (or-ref {"type" "number" "minimum" -9007199254740991 "maximum" 9007199254740991})
       :value (or-ref {"type" ["string" "number"] "minimum" -9007199254740991 "maximum" 9007199254740991})
       :sort-column {"type" "object"
                     "properties" {"column" (or-ref {"type" "string"})

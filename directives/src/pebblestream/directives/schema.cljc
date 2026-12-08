@@ -140,6 +140,12 @@
    :ps/paths-op
    [:string (ambiguous "The set of permitted paths operations is undocumented; likely an enum.")]
 
+   :ps/count
+   [:or {:description (str "A row count: a number, or a cell reference written inside quotes, "
+                           "\"'Run Settings'!$B$1\", whose value is read when the worksheet runs.")}
+    number?
+    [:re "^(?:'(?:[^']|'')+'|[A-Za-z_][A-Za-z0-9_.]*)!\\$?[A-Za-z]{1,3}\\$?[0-9]+$"]]
+
    :ps/cell-value
    [:or (ambiguous "Any argument may be a cell reference; unclear how a cell value differs from other literal strings.")
     :string number?]
@@ -409,7 +415,7 @@
    :generate-rows
    {:directive-type :generative :syntax paren
     :excludes #{:from :stop :http :files :sql :queue :email}
-    :args [:cat (p :number)]}
+    :args [:cat (p :count)]}
 
    ;; stop may appear on more than one column. The first column, in execution
    ;; order (not left-to-right position), that evaluates to true short-circuits

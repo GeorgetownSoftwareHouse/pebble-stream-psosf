@@ -329,7 +329,7 @@ Any argument can be a cell reference instead of a literal value. In JSON Notatio
 
 ```
 pebblestream:filter("amount", ">0", "fund", Inputs!B2)
-pebblestream:generate-rows('Run Settings'!$B$1)
+pebblestream:generate-rows("'Run Settings'!$B$1")
 ```
 
 ```json
@@ -341,6 +341,8 @@ pebblestream:generate-rows('Run Settings'!$B$1)
 ```
 
 The object form keeps a reference distinct from a string that happens to look like one: `{"ref": "Inputs!B2"}` is a reference, while `"Inputs!B2"` is the literal text `Inputs!B2`.
+
+In text, a reference is usually written without quotes. The exception is `generate-rows`, whose count is written inside quotes when it is a reference, as above; see [generate-rows](#generate-rows).
 
 Rules:
 
@@ -795,16 +797,22 @@ pebblestream:match-rows("Accounts")
 
 #### generate-rows
 
+`generate-rows` makes a fixed number of rows, each filled from the worksheet's drag-down template. The count is a number, or a reference to a cell that holds it. A reference is written **inside quotes**, and the cell may hold a value or a formula; its value is read when the worksheet runs, so a worksheet can size itself to its input.
+
 ```
 pebblestream:generate-rows(12)
+pebblestream:generate-rows("'Program Length'!$A$2")
 ```
 ```json
 {"directive": "generate-rows", "count": 12}
+{"directive": "generate-rows", "count": {"ref": "'Program Length'!$A$2"}}
 ```
 
 | Key | Type | Required | Text position |
 |---|---|---|---|
-| `count` | number | Yes | 1 |
+| `count` | number, or a cell reference | Yes | 1, a reference written in quotes |
+
+A quoted count that isn't a cell reference, such as `"ten"`, is an error. Readers also accept a reference written without quotes, from older spreadsheets, and write it back with quotes.
 
 #### stop
 

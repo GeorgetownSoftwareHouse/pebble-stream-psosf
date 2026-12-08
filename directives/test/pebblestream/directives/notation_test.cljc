@@ -97,6 +97,8 @@
     (:text :name) (nth awkward-text (mod i (count awkward-text)))
     :sheet (nth sheet-names (mod i (count sheet-names)))
     :number (nth numbers (mod i (count numbers)))
+    ;; generate-rows' count: a number, or a reference (written in quotes)
+    :count (if (even? i) (nth numbers (mod i (count numbers))) (nth refs (mod i (count refs))))
     :value (if (even? i) (nth awkward-text (mod i (count awkward-text))) (nth numbers (mod i (count numbers))))
     :sort-column (cond-> {"column" (nth awkward-text (mod i (count awkward-text)))}
                    (odd? i) (assoc "order" (if (zero? (mod i 3)) "asc" "desc")))

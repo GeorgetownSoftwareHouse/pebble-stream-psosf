@@ -134,6 +134,13 @@
     "text" "pebblestream:generate-rows(10.0)"
     "notation" {"directive" "generate-rows" "count" 10.0}
     "canonical-text" "pebblestream:generate-rows(10)"}
+   {"name" "generate-rows-count-from-a-quoted-reference"
+    "text" "pebblestream:generate-rows(\"'Program Length'!$A$2\")"
+    "notation" {"directive" "generate-rows" "count" {"ref" "'Program Length'!$A$2"}}}
+   {"name" "generate-rows-count-unquoted-reference-is-written-quoted"
+    "text" "pebblestream:generate-rows(Settings!$B$1)"
+    "notation" {"directive" "generate-rows" "count" {"ref" "Settings!$B$1"}}
+    "canonical-text" "pebblestream:generate-rows(\"Settings!$B$1\")"}
    {"name" "operator-joined-to-a-cell"
     "text" "pebblestream:prune(\"Total\", \">=\"&Limits!$B$2)"
     "notation" {"directive" "prune" "conditions" [{"column" "Total" "predicate" {"operator" ">=" "column" {"ref" "Limits!$B$2"}}}]}}
