@@ -48,10 +48,19 @@ jobs:
           java-version: "21"
           distribution: graalvm-community
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: DeLaGuardo/setup-clojure@13.0
+      # setup-clojure's tools don't reach the PATH inside the manylinux container,
+      # so there the Clojure CLI is installed with its own installer.
+      - if: matrix.container == ''
+        uses: DeLaGuardo/setup-clojure@13.0
         with:
           cli: 1.12.6.1673
           bb: 1.13.229
+      - name: The Clojure CLI, in the manylinux container
+        if: matrix.container != ''
+        run: |
+          curl -fsSL -o /tmp/linux-install.sh https://github.com/clojure/brew-install/releases/download/1.12.6.1673/linux-install.sh
+          bash /tmp/linux-install.sh --prefix /usr/local
+          clojure --version
       - uses: ./.github/actions/clojure-deps
       - if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
