@@ -57,7 +57,7 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
       - run: bash native/build.sh
       - if: matrix.container == ''
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Python tests against the native library
