@@ -59,7 +59,9 @@ jobs:
         if: matrix.container != ''
         run: |
           curl -fsSL -o /tmp/linux-install.sh https://github.com/clojure/brew-install/releases/download/1.12.6.1673/linux-install.sh
-          bash /tmp/linux-install.sh --prefix /usr/local
+          # The container's curl (7.61) predates the installer's --no-progress-meter option.
+          sed -i 's/ --no-progress-meter//' /tmp/linux-install.sh
+          (cd /tmp && bash linux-install.sh --prefix /usr/local)
           clojure --version
       - uses: ./.github/actions/clojure-deps
       - if: runner.os == 'Windows'
