@@ -86,6 +86,11 @@ def convert(src, out):
     threads = {}   # sheet index (1-based) -> [(cell, id, text)]
     for index, name in enumerate(manifest['sheets'], start=1):
         rows = list(csv.reader(io.StringIO(open(f'{src}/{name}.csv', newline='').read())))
+        # Python's csv reads an empty line as no fields at all, but in a one-column
+        # worksheet an empty line is one empty field: a blank annotation, style or
+        # value. Every row is as wide as the headers, so nothing is lost or shifted.
+        width = len(rows[3])
+        rows = [row + [''] * (width - len(row)) for row in rows]
         notes, line2, headers, data = rows[0], rows[1], rows[3], rows[4:]
         ws = wb.create_sheet(name); types[name] = dict(zip(headers, line2))
         for c, (h, note) in enumerate(zip(headers, notes), start=1):
