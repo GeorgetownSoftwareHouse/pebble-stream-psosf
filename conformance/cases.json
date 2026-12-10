@@ -16,6 +16,7 @@
     "external-reference",
     "dde",
     "unknown-directive",
+    "unsupported-filter-value",
     "proposed-directive",
     "deprecated-directive",
     "version-1-0",

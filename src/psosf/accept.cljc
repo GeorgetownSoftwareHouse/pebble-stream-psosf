@@ -12,6 +12,7 @@
    Passing these checks makes an archive compatible as far as can be judged
    without compiling it. The compiler service has the final say."
   (:require [clojure.string :as string]
+            [pebblestream.directives.parse :as parse]
             [psosf.directive-names :as names]
             [psosf.formula :as formula]))
 
@@ -134,6 +135,18 @@
   [s]
   (string/replace s #"\"(?:[^\"\\]|\\.|\"\")*\"" "\"\""))
 
+(defn- unsupported-filter-values
+  "The literal predicates of a filter or prune line whose value is ?, alone or
+   after an operator (\"?\", \"<>?\"). Zen does not support ? as a filter
+   value, so a model that uses it does not run there."
+  [text]
+  (let [{:keys [directive args]} (parse/parse-line text)]
+    (when (and (#{:filter :prune} directive) (even? (count args)))
+      (for [[column predicate] (partition 2 args)
+            :when (and (string? predicate)
+                       (= "?" (string/replace-first predicate #"^(<>|<=|>=|=|<|>)" "")))]
+        [column predicate]))))
+
 (defn directive-findings
   "Errors and warnings for the directives in a worksheet's annotations."
   [sheet file]
@@ -152,6 +165,14 @@
            (= :disabled status)   (update :errors conj (at :directive-not-available (str "pebblestream:" nm " is disabled.")))
            (= :deprecated status) (update :warnings conj (at :deprecated-directive (str "pebblestream:" nm " is deprecated.")))
            (= :reserved status)   (update :warnings conj (at :unverified-directive (str "pebblestream:" nm " cannot be checked by this library.")))
+           (seq (unsupported-filter-values text))
+           (update :errors into
+                   (for [[column predicate] (unsupported-filter-values text)]
+                     (err :unsupported-filter-value file 1 (:header col)
+                          (str "pebblestream:" nm " tests \"" column "\" against \"" predicate
+                               "\", but Zen does not support ? as a filter value.")
+                          (str "Add a boolean column whose formula is TRUE for the rows to keep, and filter on it with no predicate: pebblestream:"
+                               nm "(\"Keep\")."))))
            (re-find #"[\[|]" (outside-quotes text))
            (update :errors conj (at :external-reference "A directive argument refers to another workbook or process.")))))
      {:errors [] :warnings []}

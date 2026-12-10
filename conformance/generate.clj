@@ -219,6 +219,12 @@
     :options allow
     :expect (expect "valid" :compatibility [(f "unknown-directive" "Accounts.csv" 1 "type")])}
 
+   {:name "unsupported-filter-value"
+    :description "Zen does not support ? as a filter value, alone or after an operator."
+    :entries (assoc base-entries "Accounts.csv" (accounts-with #(assoc-in % [:annotations 1] "pebblestream:filter(\"type\", \"<>?\")")))
+    :options allow
+    :expect (expect "valid" :compatibility [(f "unsupported-filter-value" "Accounts.csv" 1 "type")])}
+
    {:name "proposed-directive"
     :description "A directive that is specified but not yet available."
     :entries (assoc base-entries "Accounts.csv" (accounts-with #(assoc-in % [:annotations 0] "pebblestream:http(\"FRED\", \"/x\")")))

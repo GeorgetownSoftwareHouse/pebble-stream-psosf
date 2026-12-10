@@ -508,6 +508,8 @@ A condition tests one column against a predicate:
 - A column predicate compares the column with another column in the same row. In text it joins an operator to a quoted header with `&`, as in `"<="&"Balance"`; in JSON it is an object with `operator` and `column`.
 - A condition with no predicate keeps rows where the column's value is `TRUE`. It must be the directive's only condition.
 
+Zen does not support `?` as a literal predicate value, alone or after an operator (`"?"`, `"<>?"`), and the check reports it as `unsupported-filter-value`. To keep rows by a test that a literal predicate can't express, add a `boolean` column whose formula is `TRUE` for the rows to keep, and filter on that column with no predicate.
+
 ```
 pebblestream:filter("Active")
 pebblestream:filter("Amount", ">0", "Color", "blue", "Amount", "<="&"Balance")
