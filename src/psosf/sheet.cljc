@@ -130,8 +130,15 @@
                              (keep-indexed (fn [i h] (when (string/blank? h)
                                                        (err file-name 4 nil :blank-header (str "Column " (inc i) " has no header."))))
                                            headers)
-                             (for [[h n] (frequencies (remove string/blank? headers)) :when (> n 1)]
-                               (err file-name 4 h :duplicate-header (str "The header \"" h "\" appears " n " times."))))
+                             ;; Headers are the same name without regard to case, as in Excel and Zen.
+                             (for [[_ hs] (group-by string/lower-case (remove string/blank? headers))
+                                   :when (> (count hs) 1)
+                                   :let [h (first hs)]]
+                               (err file-name 4 h :duplicate-header
+                                    (if (apply = hs)
+                                      (str "The header \"" h "\" appears " (count hs) " times.")
+                                      (str "The headers " (string/join ", " (map #(str "\"" % "\"") (distinct hs)))
+                                           " are the same name, since headers are matched without regard to case.")))))
                 type-errs (keep-indexed (fn [i t]
                                           (let [t (text-of t)]
                                             (when-not (contains? types t)

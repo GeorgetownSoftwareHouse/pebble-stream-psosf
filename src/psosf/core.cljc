@@ -153,12 +153,14 @@
   (let [per-sheet (for [s sheets :let [file (str (:name s) ".csv")]]
                     (let [d (accept/directive-findings s file)]
                       {:errors (concat (accept/formula-errors s file allowed-functions) (:errors d))
-                       :warnings (concat (:warnings d) (accept/formula-warnings s file))}))]
+                       :warnings (concat (:warnings d) (accept/formula-warnings s file))}))
+        cases     (accept/header-case-findings sheets)]
     {:errors   (vec (concat (when (empty? allowed-functions)
                               [(err :allow-list-not-configured nil
                                     "No function allow-list is configured, so formulas cannot be checked.")])
-                            (mapcat :errors per-sheet)))
-     :warnings (vec (mapcat :warnings per-sheet))}))
+                            (mapcat :errors per-sheet)
+                            (:errors cases)))
+     :warnings (vec (concat (mapcat :warnings per-sheet) (:warnings cases)))}))
 
 (defn classify
   "Classifies an archive given as an entries map {path text}. Returns

@@ -114,8 +114,8 @@
   docs:llms
   {:doc  "Write docs/llms.txt, published at docs.pebblestream.com/llms.txt, from the conversion skill"
    :task (let [skill (slurp "skills/pebble-stream-conversion/SKILL.md")
-               body  (second (re-find #"(?s)^---\n.*?\n---\n+(.*)$" skill))
-               body  (clojure.string/replace-first body #"^# [^\n]*\n+" "")]
+               body  (second (re-find (re-pattern "(?s)^---\\n.*?\\n---\\n+(.*)$") skill))
+               body  (clojure.string/replace-first body (re-pattern "^# [^\\n]*\\n+") "")]
            (spit "docs/llms.txt"
                  (str "# Pebble Stream: converting a model\n\n"
                       "> How an AI assistant converts an Excel model or a COBOL batch program into a Pebble Stream spreadsheet "

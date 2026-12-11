@@ -147,6 +147,49 @@
                        (= "?" (string/replace-first predicate #"^(<>|<=|>=|=|<|>)" "")))]
         [column predicate]))))
 
+(def ^:private source-directives
+  "Directives whose first argument names a worksheet whose columns fill this one."
+  #{:from :join :outer-join :cartesian-product})
+
+(defn header-case-findings
+  "Columns whose header matches a column of a worksheet they are filled from
+   (by from, join, outer-join or cartesian-product) only without regard to
+   case, such as \"Loc Eff\" and \"LOC Eff\". Zen matches headers without
+   regard to case, so it fills the column from that worksheet: an error when
+   the column holds a formula, which the filled values would replace, and
+   otherwise a warning to write the header as the source does."
+  [sheets]
+  (let [by-name (into {} (for [s sheets] [(string/lower-case (:name s)) s]))
+        result  (for [s sheets
+                      :let [file (str (:name s) ".csv")
+                            sources (distinct
+                                     (for [col (:columns s)
+                                           line (:annotation col)
+                                           :when (= :directive (:kind line))
+                                           :let [{:keys [directive args]} (parse/parse-line (:text line))
+                                                 src (first args)]
+                                           :when (and (source-directives directive) (string? src))
+                                           :let [t (get by-name (string/lower-case src))]
+                                           :when (and t (not= t s))]
+                                       t))]
+                      [i col] (map-indexed vector (:columns s))
+                      :let [h (:header col)]
+                      t sources
+                      th (map :header (:columns t))
+                      :when (and (not= h th) (= (string/lower-case h) (string/lower-case th)))
+                      :let [formula? (some #(= :formula (:kind (nth % i nil))) (:rows s))]]
+                  [(if formula? :errors :warnings)
+                   (if formula?
+                     (err :header-case-clash file 4 h
+                          (str "\"" h "\" holds a formula, but Zen matches headers without regard to case, so it fills this column from \""
+                               th "\" on " (:name t) ".")
+                          "Rename the formula column to a name no source worksheet uses, in any case.")
+                     (err :header-case-differs file 4 h
+                          (str "\"" h "\" is filled from \"" th "\" on " (:name t) ", which differs only in case.")
+                          (str "Write the header as \"" th "\".")))])]
+    {:errors   (vec (for [[k e] result :when (= k :errors)] e))
+     :warnings (vec (for [[k e] result :when (= k :warnings)] e))}))
+
 (defn directive-findings
   "Errors and warnings for the directives in a worksheet's annotations."
   [sheet file]

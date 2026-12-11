@@ -57,7 +57,7 @@ Use the psosf skill: write the archive as a folder, check it, then pack it. When
 - **Each dimension** becomes a worksheet whose rows come from the inputs, as in the recipes below.
 - **Calculations** go on worksheets that read the inputs with `from`, `join` or `cartesian-product`, with one formula row (or an opening row and then a repeating row) as the drag-down template.
 - **Directives and notes** go in **comments** (threaded comments) on the header cells, not in notes, because Zen reads comments only.
-- **Name generated columns** so that no source uses the same name, and copy header text exactly, including units.
+- **Name generated columns** so that no source worksheet uses the same name in any letter case, since Pebble Stream matches headers without regard to case (`Loc Eff` beside a joined `LOC Eff` is one column, filled by the join). Copy the headers of filled columns exactly, including case and units.
 
 ### 4. Validate
 
@@ -79,7 +79,7 @@ The point past the maximum must be rejected by its `fail` guard with a clear mes
 
 ### 6. Review it once more
 
-Go through the checklist again with the finished model in front of you. Each calculating worksheet has a row count that comes from an input or from another worksheet; no formula uses a bounded vertical range; every reference table covers the maximum; and every input has a guard. The check passes with no warnings.
+Go through the checklist again with the finished model in front of you. Each calculating worksheet has a row count that comes from an input or from another worksheet; no formula uses a bounded vertical range; every reference table covers the maximum; every input has a guard; and no generated column shares a name, in any case, with a column of a worksheet it reads. The check passes with no warnings.
 
 ### 7. Report
 

@@ -225,6 +225,30 @@
     :options allow
     :expect (expect "valid" :compatibility [(f "unsupported-filter-value" "Accounts.csv" 1 "type")])}
 
+   {:name "header-case-clash"
+    :description "A formula column whose header matches a column of its from worksheet only without regard to case: Zen fills it from that worksheet."
+    :entries (assoc base-entries
+                    "manifest.json" (manifest (assoc base-manifest "sheets" ["Accounts" "Checked"]))
+                    "Checked.csv" (sheet-csv {:annotations ["pebblestream:from(Accounts)" "" ""]
+                                              :types ["text" "number" "boolean"]
+                                              :styles ["" "" ""]
+                                              :headers ["id" "Amount" "large"]
+                                              :rows [["" "psosf:=1" "psosf:=B2>100"]]}))
+    :options allow
+    :expect (expect "valid" :compatibility [(f "header-case-clash" "Checked.csv" 4 "Amount")])}
+
+   {:name "header-case-differs"
+    :description "A filled column whose header matches its from worksheet's column only without regard to case."
+    :entries (assoc base-entries
+                    "manifest.json" (manifest (assoc base-manifest "sheets" ["Accounts" "Checked"]))
+                    "Checked.csv" (sheet-csv {:annotations ["pebblestream:from(Accounts)" "" ""]
+                                              :types ["text" "number" "boolean"]
+                                              :styles ["" "" ""]
+                                              :headers ["ID" "amount" "large"]
+                                              :rows [["" "" "psosf:=B2>100"]]}))
+    :options allow
+    :expect (expect "compatible" :warnings [(f "header-case-differs" "Checked.csv" 4 "ID")])}
+
    {:name "proposed-directive"
     :description "A directive that is specified but not yet available."
     :entries (assoc base-entries "Accounts.csv" (accounts-with #(assoc-in % [:annotations 0] "pebblestream:http(\"FRED\", \"/x\")")))
@@ -325,6 +349,12 @@
     :options allow
     :expect (expect "invalid" :errors [(f "blank-header" "Accounts.csv" 4)
                                        (f "duplicate-header" "Accounts.csv" 4 "amount")])}
+
+   {:name "header-case-duplicate"
+    :description "Two headers that differ only in case are the same name."
+    :entries (assoc base-entries "Accounts.csv" (accounts-with #(assoc % :headers ["id" "type" "Amount" "amount"])))
+    :options allow
+    :expect (expect "invalid" :errors [(f "duplicate-header" "Accounts.csv" 4 "Amount")])}
 
    {:name "bad-type"
     :description "A type other than text, number, boolean or date."

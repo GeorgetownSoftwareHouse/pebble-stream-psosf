@@ -298,7 +298,9 @@ In the worksheet file, the same object is a single compact line inside a quoted 
 
 ### Line 4: Headers
 
-Each field is a column header. Headers must be non-blank and unique within the worksheet. Header text is matched exactly as written, including case and internal spaces.
+Each field is a column header. Headers must be non-blank and unique within the worksheet without regard to case: as in Excel and Zen, `Amount` and `amount` are the same header, and a worksheet with both is invalid (`duplicate-header`).
+
+Pebble Stream matches headers without regard to case, here and across worksheets, so a column is filled from any column of its source worksheet whose header differs from it only in case. Writers **SHOULD** write a header exactly as its source writes it, including case and internal spaces. The check reports a column whose header matches a column of a worksheet it is filled from (by `from`, `join`, `outer-join` or `cartesian-product`) only without regard to case: as a compatibility error when the column holds a formula, which the filled values would replace (`header-case-clash`), and otherwise as a warning (`header-case-differs`).
 
 ### Lines 5 onward: Cells
 
@@ -966,7 +968,7 @@ Readers reject archives with a `format-version` they do not support, rather than
 When generating a PSOSF archive:
 
 1. Write `manifest.json` first, listing every worksheet in `sheets`.
-2. Give every line of a worksheet file exactly as many fields as there are headers. In line 3, leave a field blank for an unstyled column (for four unstyled columns, `,,,`). To style a column, copy a style from a palette; never invent a preview or other palette metadata.
+2. Give every line of a worksheet file exactly as many fields as there are headers. Headers are names without regard to case, so give a formula column a name that no source worksheet uses in any case (not `Loc Eff` beside a joined `LOC Eff`). In line 3, leave a field blank for an unstyled column (for four unstyled columns, `,,,`). To style a column, copy a style from a palette; never invent a preview or other palette metadata.
 3. Quote any field that contains a comma, a double quote or a line break, and double every quote inside it. Annotations with directives almost always need quoting, because directive arguments are quoted strings.
 4. Remember that PebbleScript is declarative: transformative directives run in a fixed order, not the order they are written. See [PebbleScript Reference](https://docs.pebblestream.com/docs/pebblescript-reference#pebblescript-is-declarative) for the order.
 5. Keep input worksheets for data. A worksheet that no directive produces and whose formulas refer to no other worksheet is an input worksheet: its values come from the caller, and none of its cells is calculated. Give it data checks such as `not-blank`, never formulas, `fail` or `warn`, and do calculations on a worksheet that reads it with `from`. See [PebbleScript Reference](https://docs.pebblestream.com/docs/pebblescript-reference#input-worksheets).
