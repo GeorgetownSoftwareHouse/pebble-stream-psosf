@@ -144,7 +144,7 @@ Every project gets exactly its own number of years. Use `SUMIFS` over whole colu
 |---|---|
 | Data table (what-if grid) | A Scenarios input worksheet with one row per case, combined by `cartesian-product`. This is often an improvement, because every case is computed and kept. |
 | Goal seek or solver (for example, the price that hits a target return) | It can't be converted directly. Report it as not converted, and give the outputs at the user's chosen value. If the relationship can be solved in closed form, use that formula instead, and say so. |
-| `IRR`, `XIRR`, `MIRR` | It can't be converted until it's supported. Report it as not converted. Give NPV at the user's discount rates (a discount factor column and a whole-column `SUMPRODUCT`) where that helps. |
+| `IRR`, `XIRR`, `MIRR` | Not supported. Report it as not converted. Give NPV at the user's discount rates (a discount factor column and a whole-column `SUMPRODUCT`) where that helps. |
 | Circular references or iterative calculation | Not allowed: no worksheet may depend on itself. Break the cycle with a roll-forward (the previous row's value) or with a separate worksheet that comes later in the flow. |
 | `TEXT` for padding codes | `RIGHT("000000" & A2, 6)`. |
 | Hidden worksheets | Convert them like any other worksheet if the model uses them. Leave out a worksheet that isn't connected to the model, or mark it `ignore`. |
@@ -160,7 +160,7 @@ Records in, records out:
 - each paragraph or step becomes a worksheet that starts `from` the previous one;
 - the output record becomes an output worksheet.
 
-In CardDemo's interest calculation, for example, transaction category balances are joined to their disclosure group's rate, with a second join on an intermediate worksheet for the default group. Monthly interest is then `=balance * rate / 1200`, and interest is totaled by account with `group` and `sum`.
+In an interest calculation, for example, balances are joined to their rates by key. If a missing key falls back to a default rate, that is a second join, on an intermediate worksheet. Interest is then a formula on each row, totaled by account with `group` and `sum`.
 
 Keep COBOL's arithmetic: a `COMPUTE ... ROUNDED` becomes `ROUND` to the field's decimals, and a `COMPUTE` without `ROUNDED` becomes `ROUNDDOWN` to the field's decimals. Use the original program's own test data, or the outputs of the system it feeds, as the expected results.
 
@@ -168,7 +168,7 @@ Keep COBOL's arithmetic: a `COMPUTE ... ROUNDED` becomes `ROUND` to the field's 
 
 - **Functions:** only those on the [supported functions](https://docs.pebblestream.com/docs/supported-functions) list.
 - **Directives:** those in the [PebbleScript Reference](https://docs.pebblestream.com/docs/pebblescript-reference). Look up a directive there before you use it.
-- **Comments, not notes:** Zen reads PebbleScript from threaded comments on header cells. A model whose directives are in notes doesn't compile.
+- **Comments, not notes:** Zen reads PebbleScript from threaded comments on header cells. Directives written in notes are not read.
 - **Excel's limits:** Zen runs in Excel, so a model run in Zen is limited to Excel's 1,048,576 rows per worksheet. The Pebble Stream runtime and Flow compute larger models.
 - **Template rows:** Zen stops a run that would remove template rows. Keep each calculating worksheet to its drag-down template, and make sure the smallest input point creates at least as many rows as the template has.
 - **Filter values:** Zen doesn't support `?` as a `filter` or `prune` value, alone or after an operator (`"<>?"`). To keep rows by a test that a literal value can't express, add a TRUE/FALSE column and filter on it with no predicate. Because `filter` runs before formulas, compute that column on one worksheet and filter on the next.
@@ -176,7 +176,7 @@ Keep COBOL's arithmetic: a `COMPUTE ... ROUNDED` becomes `ROUND` to the field's 
 
 ## Worked examples
 
-**A project cash-flow model, such as NREL's CREST.** The original has annual cash flows across columns for its base-case useful life. Its inputs are on a form, and it solves for the cost of energy with goal seek.
+**A project cash-flow model.** The original has annual cash flows across columns for its base-case useful life. Its inputs are on a form, and it solves for the cost of energy with goal seek.
 
 - **Converted:** an Inputs table; Years created from *Useful Life Years*; reference schedules (such as depreciation) extended to the maximum life; cash flows with one row per year; and a one-row Summary.
 - **Not converted:** IRR and the goal-seek solve. The report lists them, and the model gives the outputs at the user's chosen cost of energy.
