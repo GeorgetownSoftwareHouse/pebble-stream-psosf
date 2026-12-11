@@ -10,6 +10,7 @@
 - **Headers are names without regard to case**, as in Excel and Zen. Two headers on a worksheet that differ only in case are a `duplicate-header` error. A column whose header matches a column of a worksheet it is filled from (by `from`, `join`, `outer-join` or `cartesian-product`) only without regard to case is a `header-case-clash` compatibility error when it holds a formula, since Zen fills it from that worksheet, and otherwise a `header-case-differs` warning. The specification, the PebbleScript reference and both skills say so.
 - `bb docs:llms` works: `bb.edn` used regex literals, which bb.edn can't hold.
 - The check reports `unsupported-filter-value` for a `filter` or `prune` value of `?`, alone or after an operator, which Zen does not support.
+- The skill's Excel converter stores functions Excel added after 2007 with their `_xlfn.` prefix (`_xlfn.NUMBERVALUE`), so Excel no longer shows `#NAME?` for them.
 - The skill's Excel converter keeps the header of a one-column worksheet whose annotation line is blank.
 - Releases no longer publish to Clojars, which refuses libraries that are also on Maven Central. Clojure gets the jars from Maven Central, as it already did by default; 0.1.2 is on Maven Central and not on Clojars.
 

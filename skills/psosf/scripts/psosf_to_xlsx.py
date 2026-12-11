@@ -66,9 +66,28 @@ def date_serial(f):
     if seconds == 0: return serial, 'yyyy-mm-dd', 0
     return serial, 'yyyy-mm-dd hh:mm:ss' + ('.' + '0' * min(digits, 3) if digits else ''), digits
 
+# Functions Excel added after 2007 are stored in a file with an _xlfn. prefix. Without it, Excel
+# reads the name as an unknown user-defined function (_xludf.) and the cell shows #NAME?.
+FUTURE_FUNCTIONS = {
+    'BASE', 'BITAND', 'BITLSHIFT', 'BITOR', 'BITRSHIFT', 'BITXOR', 'CEILING.MATH', 'CEILING.PRECISE',
+    'COMBINA', 'CONCAT', 'DAYS', 'DECIMAL', 'FILTER', 'FLOOR.MATH', 'FLOOR.PRECISE', 'IFNA', 'IFS',
+    'ISOWEEKNUM', 'LET', 'MAXIFS', 'MINIFS', 'MODE.MULT', 'MODE.SNGL', 'NUMBERVALUE',
+    'PERCENTILE.EXC', 'PERCENTILE.INC', 'QUARTILE.EXC', 'QUARTILE.INC', 'RANK.AVG', 'RANK.EQ',
+    'SEQUENCE', 'SORT', 'STDEV.P', 'STDEV.S', 'SWITCH', 'TEXTJOIN', 'UNIQUE', 'VAR.P', 'VAR.S',
+    'XLOOKUP', 'XMATCH', 'XOR',
+}
+_FUNCTION = re.compile(r'(?<![A-Za-z0-9_.])([A-Za-z][A-Za-z0-9.]*)(?=\()')
+
+def stored_formula(text):
+    """A formula as Excel stores it: future functions get their _xlfn. prefix, outside strings."""
+    parts = text.split('"')
+    for i in range(0, len(parts), 2):       # even parts lie outside string literals
+        parts[i] = _FUNCTION.sub(lambda m: ('_xlfn.' if m.group(1).upper() in FUTURE_FUNCTIONS else '') + m.group(1), parts[i])
+    return '"'.join(parts)
+
 def value(f, typ):
     if f == '': return None
-    if f.startswith('psosf:'): return f[6:]
+    if f.startswith('psosf:'): return stored_formula(f[6:])
     if f.startswith("'"): return ('text', f[1:])
     if typ == 'number': return float(f) if any(c in f for c in '.eE') else int(f)
     if typ == 'boolean': return f.upper() == 'TRUE'

@@ -7,23 +7,33 @@ line. Needs openpyxl."""
 
 import importlib.util
 import json
+import zipfile
 
 import pytest
 
 openpyxl = pytest.importorskip("openpyxl")
 
 
-def _convert(repo, tmp_path, csv_text):
+def _module(repo):
     spec = importlib.util.spec_from_file_location("psosf_to_xlsx", repo / "skills/psosf/scripts/psosf_to_xlsx.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def _write(repo, tmp_path, csv_text):
+    module = _module(repo)
     model = tmp_path / "model"
     model.mkdir()
     (model / "manifest.json").write_text(json.dumps({"name": "map", "sheets": ["Map"]}))
     (model / "Map.csv").write_text(csv_text, newline="")
     out = tmp_path / "map.xlsx"
     module.convert(str(model), str(out))
-    return openpyxl.load_workbook(out)["Map"]
+    return out
+
+
+def _convert(repo, tmp_path, csv_text):
+    return openpyxl.load_workbook(_write(repo, tmp_path, csv_text))["Map"]
 
 
 def test_one_column_with_a_blank_annotation_keeps_its_header(repo, tmp_path):
@@ -44,3 +54,19 @@ def test_a_short_row_is_padded_not_shifted(repo, tmp_path):
     ws = _convert(repo, tmp_path, ",\ntext,number\n,\nName,Amount\nA,1\n\nB,2\n")
     assert [ws.cell(row=1, column=c).value for c in (1, 2)] == ["Name", "Amount"]
     assert [[ws.cell(row=r, column=c).value for c in (1, 2)] for r in (2, 3, 4)] == [["A", 1], [None, None], ["B", 2]]
+
+
+def test_future_functions_get_their_prefix(repo):
+    """Functions Excel added after 2007 are stored as _xlfn.NUMBERVALUE and so on, as Excel
+    writes them; text inside a string is left alone, and a prefix is never doubled."""
+    stored = _module(repo).stored_formula
+    assert stored('=NUMBERVALUE(BASE(A2,8))') == '=_xlfn.NUMBERVALUE(_xlfn.BASE(A2,8))'
+    assert stored('=IF(B2="BASE(",SUM(A:A),_xlfn.STDEV.S(C:C))') == '=IF(B2="BASE(",SUM(A:A),_xlfn.STDEV.S(C:C))'
+    assert stored('=stdev.s(A:A)+MAX(1,2)') == '=_xlfn.stdev.s(A:A)+MAX(1,2)'
+
+
+def test_the_workbook_stores_the_prefix(repo, tmp_path):
+    out = _write(repo, tmp_path, ",\ntext,number\n,\nCode,Value\n'12,psosf:=NUMBERVALUE(A2)\n")
+    with zipfile.ZipFile(out) as z:
+        sheet = next(n for n in z.namelist() if n.startswith("xl/worksheets/sheet"))
+        assert "<f>_xlfn.NUMBERVALUE(A2)</f>" in z.read(sheet).decode()
