@@ -34,7 +34,7 @@ jobs:
           dotnet-version: "8.0.x"
       - name: NuGet package
         run: dotnet pack dotnet/src/PebbleStream.Psosf -c Release -o target/nuget
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: nuget-package
           path: target/nuget/*.nupkg

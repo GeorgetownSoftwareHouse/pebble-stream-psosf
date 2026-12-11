@@ -65,7 +65,7 @@ jobs:
             target/corpus fuzz/corpus
           echo "- Jazzer: 30 minutes of coverage-guided fuzzing of the JVM readers, no findings" >> "$GITHUB_STEP_SUMMARY"
       - if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: fuzz-findings
           path: target/fuzz-findings/
@@ -109,7 +109,7 @@ jobs:
             PYTHONPATH=src pytest -q -s tests/test_differential.py
           echo "- Differential: .NET and the native library agree with the JVM on $(python3 -c "import json; print(len(json.load(open('../target/differential.json'))['cases']))") inputs" >> "$GITHUB_STEP_SUMMARY"
       - if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: differential-cases
           path: target/differential.json
