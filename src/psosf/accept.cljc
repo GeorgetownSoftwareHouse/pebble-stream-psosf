@@ -65,6 +65,14 @@
   (cond-> {:code code :file file :message message}
     line (assoc :line line) column (assoc :column column) fix (assoc :fix fix)))
 
+(def unsupported-function-fixes
+  "What to write instead of an unsupported function that has a supported
+   equivalent. Only the functions named here are suggested."
+  {"VALUE"   "Use NUMBERVALUE to turn text into a number."
+   "TEXT"    "To pad a code with zeros, use RIGHT(\"000000\" & A2, 6)."
+   "LOOKUP"  "Use INDEX and MATCH, or VLOOKUP with exact match, over whole columns."
+   "XLOOKUP" "Use INDEX and MATCH, or VLOOKUP with exact match, over whole columns."})
+
 (defn formula-errors
   [sheet file allowed]
   (let [headers (mapv :header (:columns sheet))]
@@ -82,7 +90,8 @@
              (when (seq allowed)
                (for [f (sort functions) :when (not (contains? allowed f))]
                  (err :function-not-allowed file line column
-                      (str f " is not a supported function."))))
+                      (str f " is not a supported function.")
+                      (get unsupported-function-fixes f))))
              ;; Excel never lets an invalid formula be typed, so Pebble Stream's compiler
              ;; expects valid ones; a formula written by an agent or by hand gets that check here.
              (when-not (or external? dde?)

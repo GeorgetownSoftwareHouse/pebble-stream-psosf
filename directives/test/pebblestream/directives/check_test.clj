@@ -77,6 +77,19 @@
                                                        (with-directives "Match" "pebblestream:ignore"))))
                           "errors")
                    "ignore-on-connected-worksheet")))
+  (testing "a header-map whose new name is already a column"
+    (let [renamed (fn [line] (report (-> base
+                                         (m/add-sheet (input "Renamed" ["Fund ID" "Share Class" "nii ($)" "Class"] [["F1" "A" "100" "A"]]))
+                                         (m/update-sheet "Renamed" with-directives "Fund ID" "pebblestream:from(ClassNII)" line))))]
+      (is (contains? (codes (renamed "pebblestream:header-map(\"Share Class\", \"NII ($)\")") "errors") "header-map-duplicate")
+          "a source column the worksheet keeps, in another case")
+      (is (contains? (codes (renamed "pebblestream:header-map(\"Share Class\", \"Class\", \"NII ($)\", \"class\")") "errors")
+                     "header-map-duplicate")
+          "two mappings to one name")
+      (is (not (contains? (codes (renamed "pebblestream:header-map(\"Share Class\", \"Class\")") "errors") "header-map-duplicate")))
+      (is (not (contains? (codes (renamed "pebblestream:header-map(\"Share Class\", \"NII ($)\", \"NII ($)\", \"Share Class\")") "errors")
+                          "header-map-duplicate"))
+          "a swap renames both columns away")))
   (testing "blank in allowed-values"
     (is (contains? (codes (report (edit "ClassNII" with-directives "Share Class" "pebblestream:allowed-values(\"A\", \"blank\")")) "errors")
                    "blank-in-allowed-values")))

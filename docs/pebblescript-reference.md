@@ -174,7 +174,7 @@ Validation reports a formula in a transformed column as: *cell 'Sheet'!A2 has a 
 
 An **input worksheet** is one whose rows no directive produces (it has no transformative, generative or data directive) and whose formulas refer to no other worksheet. Its values come from the caller at run time, or it is a reference table; either way, **none of its cells is calculated**.
 
-- An input worksheet **MUST NOT** contain formulas. They would never run, though Excel shows their results, so a model can look right in Excel and compute nothing in Pebble Stream.
+- An input worksheet **MUST NOT** contain formulas. They would never run, though Excel shows their results, so a model can look right in Excel and compute nothing in Pebble Stream. A formula that refers to no other worksheet doesn't make a worksheet calculate: a worksheet whose only cell is `=0` is an input worksheet, so write the value `0` instead.
 - An input worksheet **MUST NOT** carry `fail` or `warn`, which test formula cells.
 - An input worksheet **SHOULD** carry the checks that test data, such as `not-blank`, `unique` and `allowed-values`, which catch bad input before any calculation runs.
 
@@ -571,6 +571,8 @@ pebblestream:header-map("Acct No", "account", "Bal", "amount")
 | `mappings` | array, at least one | Yes | All arguments, two per mapping |
 | `mappings[].column` | existing header | Yes | First of each pair |
 | `mappings[].new-column` | new header | Yes | Second of each pair |
+
+A new name **MUST NOT** be a name the worksheet already uses: a column its sources bring in that is not itself renamed, a column another directive writes, or another mapping's new name. Names are compared without regard to case. The worksheet would otherwise have two columns of one name, and the check reports `header-map-duplicate`. To swap two names, rename both columns in the same `header-map`.
 
 ### Grouping
 

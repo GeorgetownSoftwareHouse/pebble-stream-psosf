@@ -1405,6 +1405,37 @@
                 (keep #(check d % own "this worksheet") target))]
          e)))))
 
+(defn- header-map-errors
+  "A header-map whose new name is already a column of the worksheet: a column
+   its sources bring in that is not itself renamed, a column another
+   directive writes, or the new name of another mapping. The worksheet would
+   have two columns of that name. Names are compared without regard to case,
+   as Pebble Stream compares headers."
+  [sheet by-name]
+  (let [{:keys [from joined]} (sources sheet)
+        lc string/lower-case]
+    (for [d (:directives sheet)
+          :when (= :header-map (:directive d))
+          :let [pairs (->> (:args d) (partition 2) (filter #(every? string? %)))
+                old (set (map (comp lc first) pairs))
+                brought (->> (concat from joined)
+                             (mapcat #(get-in by-name [% :headers]))
+                             (remove #(old (lc %))))
+                written (->> (:directives sheet)
+                             (remove #(= :header-map (:directive %)))
+                             (mapcat write-targets))
+                taken (fn [i]
+                        (concat brought written
+                                (keep-indexed (fn [j [_ n]] (when (not= i j) n)) pairs)))]
+          [i [o n]] (map-indexed vector pairs)
+          :let [clash (first (filter #(= (lc n) (lc %)) (taken i)))]
+          :when clash]
+      (err :header-map-duplicate (:name sheet) (:column d)
+           (str "pebblestream:header-map renames \"" o "\" to \"" n "\", but the worksheet already has a column \""
+                clash "\", so it would have two columns of that name.")
+           (str "Rename \"" o "\" to a name the worksheet doesn't already use, in any case, or rename \""
+                clash "\" as well.")))))
+
 (defn- dependencies
   "The worksheets a worksheet depends on: its transformation's sources, the
    worksheet named by match-rows, and every worksheet its formulas refer to."
@@ -1559,7 +1590,8 @@
            (for [h (:headers sheet) :when (contains? (:formulas sheet) h)]
              (err :input-worksheet-formula n h
                   (str "\"" n "\" is an input worksheet, so its cells are never calculated: the formulas in column \"" h "\" would never run.")
-                  fix))
+                  (str "A formula that refers to no other worksheet, even a constant such as =0, doesn't make a worksheet calculate: "
+                       "type its value instead. " fix)))
            (for [d (:directives sheet) :when (#{:fail :warn} (:directive d))]
              (err :input-worksheet-check n (:column d)
                   (str "pebblestream:" (name (:directive d)) " on the input worksheet \"" n "\" can never run, since none of its cells is calculated.")
@@ -1577,6 +1609,7 @@
                                               (into {} (map (juxt :name :directives) sheets)))]
                        (err :repeated-directive nil nil message))
                      (mapcat #(header-errors % by-name) sheets)
+                     (mapcat #(header-map-errors % by-name) sheets)
                      (mapcat #(column-errors % by-name) sheets)
                      (cycle-errors sheets)
                      (reference-errors sheets)

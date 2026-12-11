@@ -32,7 +32,7 @@ Read every worksheet, including hidden ones, defined names, data tables, macros 
 - **Dimensions:** for each one, which input sets its size (for example, *Useful Life Years* sets the number of years) and the largest value it can take.
 - **Inputs:** each one's base value, and the range the original accepts. Read data validation, notes and the formulas that use the input to find that range. If you can't tell, ask the user.
 - **Outputs:** the numbers people use the model for, which are the ones the parity check compares.
-- **Unsupported functions and features:** check every function against the [supported functions](https://docs.pebblestream.com/docs/supported-functions). Look for goal seek and solver targets, circular references and iterative calculation, data tables, array formulas and spills, macros (VBA), external links, and volatile references such as `INDIRECT`. Functions that are often missing from the list include `IRR`, `XIRR`, `MIRR`, `LOOKUP`, `XLOOKUP`, `TEXT`, `INDIRECT`, `SEQUENCE`, `FILTER` and `UNIQUE`.
+- **Unsupported functions and features:** check every function against the [supported functions](https://docs.pebblestream.com/docs/supported-functions). Look for goal seek and solver targets, circular references and iterative calculation, data tables, array formulas and spills, macros (VBA), external links, and volatile references such as `INDIRECT`. Functions that are often missing from the list include `IRR`, `XIRR`, `MIRR`, `LOOKUP`, `XLOOKUP`, `TEXT`, `VALUE`, `INDIRECT`, `SEQUENCE`, `FILTER` and `UNIQUE`.
 
 ### 2. Propose a design, and wait for approval
 
@@ -50,10 +50,11 @@ Don't build until the user agrees. A wrong design costs more to fix after it's b
 
 Use the psosf skill: write the archive as a folder, check it, then pack it. When the user wants a workbook, convert it with that skill's Excel converter.
 
-- **Inputs** become tabular input worksheets: one row of named columns for a single case, or one row per entity (project, scenario or account). They hold data only, never formulas.
+- **Inputs** become tabular input worksheets: one row of named columns for a single case, or one row per entity (project, scenario or account). They hold data only, never formulas, not even a constant such as `=0`: type the value. A worksheet whose formulas refer to no other worksheet is an input worksheet.
 - **Each dimension** becomes a worksheet whose rows come from the inputs, as in the recipes below.
 - **Calculations** go on worksheets that read the inputs with `from`, `join` or `cartesian-product`, with one formula row (or an opening row and then a repeating row) as the drag-down template.
 - **Directives and notes** go in **comments** (threaded comments) on the header cells, not in notes, because Zen reads comments only.
+- **Rename with `header-map` only to a name the worksheet doesn't already use**, in any case; to swap two names, rename both in one `header-map`.
 - **Name generated columns** so that no source worksheet uses the same name in any letter case, since Pebble Stream matches headers without regard to case (`Loc Eff` beside a joined `LOC Eff` is one column, filled by the join). Copy the headers of filled columns exactly, including case and units.
 
 ### 4. Validate
@@ -147,6 +148,7 @@ Every project gets exactly its own number of years. Use `SUMIFS` over whole colu
 | `IRR`, `XIRR`, `MIRR` | Not supported. Report it as not converted. Give NPV at the user's discount rates (a discount factor column and a whole-column `SUMPRODUCT`) where that helps. |
 | Circular references or iterative calculation | Not allowed: no worksheet may depend on itself. Break the cycle with a roll-forward (the previous row's value) or with a separate worksheet that comes later in the flow. |
 | `TEXT` for padding codes | `RIGHT("000000" & A2, 6)`. |
+| `VALUE` | `NUMBERVALUE`. |
 | Hidden worksheets | Convert them like any other worksheet if the model uses them. Leave out a worksheet that isn't connected to the model, or mark it `ignore`. |
 | Macros (VBA) | Not carried over. Express the logic as worksheets, or report it as not converted. |
 | Array formulas, spills, `@`, unions | Rewrite them as one value per row and whole-column functions. |
