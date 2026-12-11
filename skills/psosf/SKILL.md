@@ -19,6 +19,8 @@ A PSOSF archive is a spreadsheet as plain text: a ZIP of one CSV file per worksh
 
 To change an existing archive, `unpack` it into a folder, edit, check, and pack again. Use `diff` to show the user what you changed.
 
+To convert an existing Excel model or COBOL program, follow the **pebble-stream-conversion** skill as well (also at https://docs.pebblestream.com/llms.txt): it finds the model's dimensions, creates their rows from inputs, and checks the result against the original.
+
 ## Tools
 
 `scripts/psosf.mjs`, relative to this skill's folder. On first use it installs the official libraries (`@pebblestream/psosf` and `@pebblestream/psosf-directives`) into `/tmp/psosf-tools`, or into the folder named by `PSOSF_TOOLS`.

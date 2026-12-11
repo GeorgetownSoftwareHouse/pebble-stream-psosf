@@ -3,6 +3,9 @@
 ## Unreleased
 
 - **The Python package is published to PyPI**, as `pebblestream-psosf`, with trusted publishing. Linux wheels are now built in PyPA's manylinux_2_28 containers and checked by auditwheel, so they install on Linux with glibc 2.28 or later; macOS wheels are tagged with the oldest macOS the library supports; every wheel is installed and called in a fresh environment before it is published. `testpypi.yml` uploads a build to TestPyPI to try first.
+- **A conversion skill**, `skills/pebble-stream-conversion/`, companion to the psosf skill: a checklist and recipes for converting an Excel model or COBOL batch program into a Pebble Stream spreadsheet that creates its rows from its inputs, and for checking it against the original at the edges of each input's range. Releases attach it as `pebble-stream-conversion.skill`, and `bb docs:llms` writes it as `docs/llms.txt` for docs.pebblestream.com.
+- The check reports `unsupported-filter-value` for a `filter` or `prune` value of `?`, alone or after an operator, which Zen does not support.
+- The skill's Excel converter keeps the header of a one-column worksheet whose annotation line is blank.
 - Releases no longer publish to Clojars, which refuses libraries that are also on Maven Central. Clojure gets the jars from Maven Central, as it already did by default; 0.1.2 is on Maven Central and not on Clojars.
 
 ## 0.1.2 (2026-12-08)

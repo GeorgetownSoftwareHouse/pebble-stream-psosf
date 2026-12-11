@@ -576,6 +576,8 @@ The version lives in `VERSION`; `bb jar` and `bb npm` refuse to build if any `pa
 
 `skills/psosf/` is an [Agent Skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview) that teaches agents to create, check, fix, review and diff PSOSF archives. It holds the essentials of the format and PebbleScript, a worked example that passes every check, the specification and PebbleScript reference, and a small Node.js tool (`check`, `pack`, `unpack`, `diff`) built on these libraries, so an agent checks its own work and fixes every finding before handing an archive over. Each release attaches it as `psosf.skill`, ready to install in Claude.
 
+`skills/pebble-stream-conversion/` is its companion: a checklist and recipes for converting an existing Excel model or COBOL batch program into a Pebble Stream spreadsheet that creates its rows from its inputs and matches the original at the edges of every input's range. The same text is published for any AI assistant at [docs.pebblestream.com/llms.txt](https://docs.pebblestream.com/llms.txt); `bb docs:llms` writes `docs/llms.txt` from the skill.
+
 ## Contributing and security
 
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, please follow [SECURITY.md](SECURITY.md) rather than opening a public issue.

@@ -111,6 +111,19 @@
   {:doc  "Regenerate the signature conformance cases (new keys each run)"
    :task (shell "bb -cp src conformance/generate_signatures.clj")}
 
+  docs:llms
+  {:doc  "Write docs/llms.txt, published at docs.pebblestream.com/llms.txt, from the conversion skill"
+   :task (let [skill (slurp "skills/pebble-stream-conversion/SKILL.md")
+               body  (second (re-find #"(?s)^---\n.*?\n---\n+(.*)$" skill))
+               body  (clojure.string/replace-first body #"^# [^\n]*\n+" "")]
+           (spit "docs/llms.txt"
+                 (str "# Pebble Stream: converting a model\n\n"
+                      "> How an AI assistant converts an Excel model or a COBOL batch program into a Pebble Stream spreadsheet "
+                      "that sizes itself from its inputs and matches the original. A companion to the PSOSF agent skill, "
+                      "which builds and checks the archive. Generated from skills/pebble-stream-conversion/SKILL.md in "
+                      "github.com/GeorgetownSoftwareHouse/pebble-stream-psosf; edit that file, not this one.\n\n"
+                      body)))}
+
   version:check
   {:doc  "Fail if package.json and VERSION disagree"
    :task (let [v   (string/trim (slurp "VERSION"))
