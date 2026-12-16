@@ -36,7 +36,7 @@ To convert an existing Excel model or COBOL program, follow the **pebble-stream-
 
 When writing directives, it is safer to write JSON Notation and convert it with `to-text` than to write the text by hand: arguments are named, so nothing depends on position, and quoting and escaping are done for you. Both commands refuse what they can't convert exactly, naming the line or item.
 
-`scripts/psosf_to_xlsx.py MODEL OUT.xlsx` turns a folder or `.psosf` file into an Excel workbook that Zen opens as a model (see "Excel workbooks for Zen").
+`scripts/psosf_to_xlsx.py MODEL OUT.xlsx` turns a folder or `.psosf` file into an Excel workbook that Zen opens and the compiler accepts (see "Excel workbooks for Zen").
 
 If Node.js isn't available, follow the rules below with special care, and tell the user the archive hasn't been checked, so they validate it in Zen or with the Pebble Stream validate endpoint before deploying.
 
@@ -70,6 +70,7 @@ Tests are folders under `tests/`: a `test.json` (`expect` is `pass`, `warn` or `
 - **`header-map` can't reuse a name the worksheet already has**, such as a source column it keeps, in any case. Rename both columns in one `header-map` to swap them.
 - **Write constants as values, not formulas.** A worksheet whose only content is `=0` is an input worksheet, where formulas are an error: type `0`.
 - **`VALUE` isn't supported**: use `NUMBERVALUE`. Check every function against the supported list; the check suggests a replacement for `VALUE`, `TEXT`, `LOOKUP` and `XLOOKUP`.
+- **To share a total out in rounded amounts that add up exactly, use `balance`, never a plug formula.** It requires `group`, which decides the rows it balances, keeps every row, and balances to whole units. Its adjustment column is measured from ordinary rounding (`balanced = ROUND(allocation, 0) + adjustment`), so it is -1, 0 or +1. It expects allocations of zero or more, never negative ones. To balance to the cent, multiply by 100 first and divide the balanced amount by 100 in a formula column. See `balance` in `references/pebblescript.md`.
 - **`pebblestream:out` replaces output inference; it doesn't add to it.** Without it, the outputs are the worksheets no other worksheet uses. Once any worksheet carries `out`, only the worksheets that carry it are returned, so put `out` on every worksheet you want back, including the ones that would have been inferred. The check warns (`out-not-marked`) about one that lacks it.
 - **Headers are the same name without regard to case.** `Amount` and `amount` can't both be headers on one worksheet, and a formula column whose name matches a column of its `from` or `join` worksheet in any case (`Loc Eff` beside a joined `LOC Eff`) is filled from that worksheet, losing its formula. The check reports both; give such a column a different name.
 - **PebbleScript is declarative.** Transformative directives always run in a fixed order, whatever order you write them in: `from`, `cartesian-product`, `join`, `outer-join`, `filter`, `sort`, `group` (with `sum`, `ratio` and its other sub-directives), `header-map`, `prune`. Then formulas are filled down, then checks such as `fail` and `warn` run. So `filter` sees rows before grouping; to remove groups by their total, use `prune`.
@@ -124,6 +125,26 @@ type,total,total is negative
 When the user wants an Excel workbook (to open in Zen, or to share), convert the checked archive with `python3 scripts/psosf_to_xlsx.py MODEL OUT.xlsx` rather than building the workbook yourself.
 
 **Write each column's annotation as a comment on its header cell, because Zen currently reads comments only.** Excel has two kinds: *comments* (threaded, the Comments pane) and *notes* (the older sticky note). The PSOSF specification allows either, but Zen doesn't support notes yet, so a model whose PebbleScript is in notes won't compile in Zen. The PebbleScript and comment lines of line 1 go, verbatim, into a threaded comment on the column's row 1 header cell. The converter writes these correctly; libraries such as openpyxl can only write notes, so don't build Zen workbooks with openpyxl's `Comment`.
+
+**Write cells exactly as Excel does.** The Pebble Stream compiler reads a workbook's XML strictly, and openpyxl (3.1 and later) writes two things that Excel never does. Each one stops the compile:
+
+| openpyxl writes | Excel writes | Compile error |
+|---|---|---|
+| Text as inline strings, `<c t="inlineStr"><is>…</is></c>`, headers included | An index into the shared string table `xl/sharedStrings.xml`, `<c t="s"><v>0</v></c>` | *Found unknown XML c t attribute (representing cell value type): inlineStr* |
+| An empty cached value after every formula, `<f>…</f><v></v>` | A cached value after every formula, `<f>…</f><v>42</v>`, typed with `t="b"` for a boolean and `t="str"` for text | *empty String* when the value is empty; *For input string: "…SUMIFS(…)"* when it is missing, because the compiler then reads the formula text as the value |
+
+The converter fixes both. It moves every text cell into a shared string table, and gives every formula a cached placeholder of its column's PSOSF type: `0` for `number` and `date`, `FALSE` (`t="b"`, `0`) for `boolean`, and the text `0` (`t="str"`) for `text`. The workbook is marked to recalculate fully when it opens (`fullCalcOnLoad`), so Excel replaces the placeholders, and Zen and the compiler work from the formulas. The converter stops with an error if any inline string, empty value or formula without a cached value is left. Don't remove the cached values to "match Excel's uncalculated cells": the compiler needs one after every formula.
+
+Never hand over a workbook written by openpyxl, or by any other library, without the converter. Before giving a workbook to the user, run these three checks:
+
+```
+unzip -p OUT.xlsx 'xl/worksheets/*.xml' | grep -c inlineStr                # must print 0
+unzip -p OUT.xlsx 'xl/worksheets/*.xml' | grep -cE '<v>\s*</v>|<v\s*/>'    # must print 0
+unzip -p OUT.xlsx 'xl/worksheets/*.xml' | grep -o '</f>' | wc -l          # these two counts
+unzip -p OUT.xlsx 'xl/worksheets/*.xml' | grep -oE '</f><v>[^<]+</v>' | wc -l   # must be equal
+```
+
+If a compile reports either error on a workbook you already sent, convert the archive again with the current converter and resend it. If a compile reports a new error about the workbook's XML, compare the cell with what Excel writes, fix the converter, and add the case to this table.
 
 Dates become Excel date serials with a date number format, so formulas can calculate with them; a date Excel can't hold (before 1900) stays text, and the converter says so. The converter also stores the manifest, column types, tests and the precision of fractional-second dates inside the workbook, where Zen reads them, so the workbook converts back to the same archive. Apart from those date formats, which converting back recognizes and ignores, it adds no formatting, because unstyled columns must stay unformatted to round-trip; style columns in Zen with palette styles instead. A calculating worksheet shows only its template row in Excel, since Pebble Stream fills its rows when the model runs.
 

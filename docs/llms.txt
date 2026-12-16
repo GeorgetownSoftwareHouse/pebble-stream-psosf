@@ -141,6 +141,10 @@ Every project gets exactly its own number of years. Use `SUMIFS` over whole colu
 - **`LOOKUP` and `XLOOKUP`** become `INDEX`/`MATCH` or `VLOOKUP` with exact match over whole columns, or `SUMIFS` when the key is unique and the value is a number.
 - **Constants used everywhere** (a rates table with one row) enter once, through `cartesian-product` on the first calculating worksheet, and are carried forward by `from`.
 
+### Rounded allocations become `balance`
+
+Models that share a total out by percentages often round each share and then patch the difference by hand, with a plug row or a formula that pushes the remainder onto the largest share. In Pebble Stream, calculate the unrounded allocation on one worksheet, then on the next use `group` on the total's key with `balance("allocation", "balanced", "adjustment")`. Each row gets the whole number closest to its allocation such that the group's balanced amounts add up exactly to its rounded total. The adjustment column shows where balancing moved an amount away from ordinary rounding (`balanced = ROUND(allocation, 0) + adjustment`, so -1, 0 or +1). `balance` expects allocations of zero or more: if the original can allocate negative amounts, such as losses, guard their sign with a `fail` column on the source worksheet and report how the original handles them. It works in whole units; to balance to the cent, multiply the allocation by 100 on the source worksheet and divide the balanced amount by 100 in a formula column. When you check against the original, compare the totals exactly; individual rows can differ by a unit where the original placed its plug on a different row, and the nonzero adjustments show exactly which rows those are.
+
 ### Unsupported features
 
 | In the original | In Pebble Stream |

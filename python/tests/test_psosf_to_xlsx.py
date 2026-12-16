@@ -7,6 +7,7 @@ line. Needs openpyxl."""
 
 import importlib.util
 import json
+import re
 import zipfile
 
 import pytest
@@ -70,3 +71,21 @@ def test_the_workbook_stores_the_prefix(repo, tmp_path):
     with zipfile.ZipFile(out) as z:
         sheet = next(n for n in z.namelist() if n.startswith("xl/worksheets/sheet"))
         assert "<f>_xlfn.NUMBERVALUE(A2)</f>" in z.read(sheet).decode()
+
+
+def test_cells_are_written_as_excel_writes_them(repo, tmp_path):
+    """The compiler rejects openpyxl's inline strings and empty cached values: text goes to the
+    shared string table, and every formula carries a cached value of its column's type."""
+    out = _write(repo, tmp_path,
+                 ",,\ntext,number,boolean\n,,\nName,Amount,Large\nA,psosf:=1+1,psosf:=B2>1\n")
+    with zipfile.ZipFile(out) as z:
+        sheet = next(n for n in z.namelist() if n.startswith("xl/worksheets/sheet"))
+        xml = z.read(sheet).decode()
+        assert "inlineStr" not in xml
+        assert "<v></v>" not in xml and "<v/>" not in xml
+        assert xml.count("</f>") == len(re.findall(r"</f><v>[^<]+</v>", xml)) == 2
+        assert 't="b"><f>B2&gt;1</f><v>0</v>' in xml
+        assert "xl/sharedStrings.xml" in z.namelist()
+        assert "<t>Name</t>" in z.read("xl/sharedStrings.xml").decode()
+    ws = openpyxl.load_workbook(out)["Map"]
+    assert [ws.cell(row=1, column=c).value for c in (1, 2, 3)] == ["Name", "Amount", "Large"]

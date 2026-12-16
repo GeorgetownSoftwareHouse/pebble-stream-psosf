@@ -11,7 +11,13 @@ exact value (the 1900 date system), formatted to show it as written; a date Exce
 stays text, and is reported. Each column's annotation (its PebbleScript
 and comments) becomes a threaded comment on its header cell, which is what Zen expects;
 Excel also keeps a legacy note for older versions. The manifest, column types and tests go
-in custom XML parts, invisible in Excel and read by Zen. Needs openpyxl."""
+in custom XML parts, invisible in Excel and read by Zen. Text is stored in a shared string
+table, as Excel stores it: openpyxl writes inline strings (t="inlineStr"), which the Pebble
+Stream compiler rejects, so every one is moved into xl/sharedStrings.xml. openpyxl also writes an
+empty cached value (<v></v>) after every formula; the compiler needs a value there, as a workbook
+saved by Excel always has one, so each formula gets a placeholder of its column's type (0, FALSE,
+or the text "0"). The workbook recalculates fully when opened, so the placeholders are never
+shown. Needs openpyxl."""
 import csv, datetime, io, json, os, re, sys, tempfile, uuid, zipfile
 from fractions import Fraction
 from xml.sax.saxutils import escape as xml_escape
@@ -85,6 +91,56 @@ def stored_formula(text):
         parts[i] = _FUNCTION.sub(lambda m: ('_xlfn.' if m.group(1).upper() in FUTURE_FUNCTIONS else '') + m.group(1), parts[i])
     return '"'.join(parts)
 
+# openpyxl (3.1 and later) writes every text cell as an inline string, <c t="inlineStr"><is>...</is></c>.
+# The Pebble Stream compiler accepts only the shared string table Excel itself writes, and rejects
+# a workbook with "unknown XML c t attribute (representing cell value type): inlineStr".
+_INLINE = re.compile(r'<c ([^>]*?)t="inlineStr"([^>]*)><is>(.*?)</is></c>', re.S)
+# openpyxl writes <v></v> after every formula, for the result it never calculated. The compiler
+# needs a cached value after every formula, as Excel always saves one: an empty value fails with
+# "empty String", and a missing one makes it read the formula text as the value ("For input string:
+# ..."). So each formula gets a placeholder of its column's type; fullCalcOnLoad, which openpyxl
+# sets, makes Excel replace them when the workbook opens.
+_FORMULA = re.compile(r'<c r="([A-Z]+[0-9]+)"([^>]*)><f>(.*?)</f>(?:<v\s*/>|<v>[^<]*</v>)?</c>', re.S)
+_EMPTY_VALUE = re.compile(r'<v\s*/>|<v>\s*</v>')
+PLACEHOLDER = {'number': ('', '0'), 'date': ('', '0'), 'boolean': (' t="b"', '0'), 'text': (' t="str"', '0')}
+SST_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml'
+SST_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings'
+MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+
+def excel_cells(sheets, formula_types):
+    """sheets: {part name: worksheet XML}; formula_types: {part name: {cell: PSOSF type}}.
+    Returns the worksheets written as Excel writes them (every inline string replaced by an
+    index into a shared string table, every formula followed by a typed cached value) and the
+    shared string table's XML (or None)."""
+    index, items, count = {}, [], 0
+    def swap(m):
+        nonlocal count
+        body = m.group(3)                    # the <t> (or rich-text <r>) children, kept as they are
+        if body not in index:
+            index[body] = len(items); items.append(body)
+        count += 1
+        return f'<c {m.group(1)}t="s"{m.group(2)}><v>{index[body]}</v></c>'
+    def cached(name):
+        types = formula_types.get(name, {})
+        def add(m):
+            if ' t="' in m.group(2):
+                sys.exit(f'{name}!{m.group(1)}: openpyxl gave a formula cell a type; expected none.')
+            t, v = PLACEHOLDER[types.get(m.group(1), 'number')]
+            return f'<c r="{m.group(1)}"{m.group(2)}{t}><f>{m.group(3)}</f><v>{v}</v></c>'   # r, s, t: Excel's order'
+        return add
+    out = {name: _FORMULA.sub(cached(name), _INLINE.sub(swap, xml)) for name, xml in sheets.items()}
+    for name, xml in out.items():
+        if 'inlineStr' in xml:
+            sys.exit(f'{name}: an inline string is left that could not be moved to the shared string table.')
+        if _EMPTY_VALUE.search(xml):
+            sys.exit(f'{name}: a cell has an empty value.')
+        if len(re.findall(r'</f>', xml)) != len(re.findall(r'</f><v>[^<]+</v>', xml)):
+            sys.exit(f'{name}: a formula has no cached value.')
+    if not items: return out, None
+    sst = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<sst xmlns="{MAIN}" count="{count}" uniqueCount="{len(items)}">'
+           + ''.join(f'<si>{body}</si>' for body in items) + '</sst>')
+    return out, sst
+
 def value(f, typ):
     if f == '': return None
     if f.startswith('psosf:'): return stored_formula(f[6:])
@@ -103,6 +159,7 @@ def convert(src, out):
     precision = {}   # sheet -> {header: most decimals of seconds in its dates}, so they come back
     reports = []
     threads = {}   # sheet index (1-based) -> [(cell, id, text)]
+    formula_types = {}   # sheet index (1-based) -> {cell: PSOSF column type}, for cached values
     for index, name in enumerate(manifest['sheets'], start=1):
         rows = list(csv.reader(io.StringIO(open(f'{src}/{name}.csv', newline='').read())))
         # Python's csv reads an empty line as no fields at all, but in a one-column
@@ -133,7 +190,10 @@ def convert(src, out):
                     cell.value = v[1]; cell.data_type = 's'
                     if v[0] == 'not-a-date':
                         reports.append(f'{name}!{cell.coordinate}: "{v[1]}" is not a date Excel can hold, so it was written as text.')
-                else: cell.value = v
+                else:
+                    cell.value = v
+                    if isinstance(v, str):
+                        formula_types.setdefault(index, {})[cell.coordinate] = t
     base = out + '.base'; wb.save(base)
     NS = 'urn:pebblestream:psosf'
     parts = [f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<psosf:manifest xmlns:psosf="{NS}" format-version="1.1">'
@@ -161,18 +221,26 @@ def convert(src, out):
         return f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<ThreadedComments xmlns="{TC}" xmlns:x="http://schemas.openxmlformats.org/spreadsheetml/2006/main">{body}</ThreadedComments>'
 
     zin = zipfile.ZipFile(base); zout = zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED)
+    if 'xl/sharedStrings.xml' in zin.namelist():
+        sys.exit('openpyxl wrote its own shared string table; this converter expects inline strings to move.')
+    sheet_xml = {n: zin.read(n).decode() for n in zin.namelist() if re.fullmatch(r'xl/worksheets/sheet\d+\.xml', n)}
+    sheet_xml, sst = excel_cells(sheet_xml, {f'xl/worksheets/sheet{i}.xml': t for i, t in formula_types.items()})
     for item in zin.infolist():
         data = zin.read(item.filename)
+        if item.filename in sheet_xml:
+            data = sheet_xml[item.filename].encode()
         if item.filename == '[Content_Types].xml':
             s = data.decode()
             if 'Extension="xml"' not in s:
                 s = s.replace('<Default Extension="rels"', '<Default Extension="xml" ContentType="application/xml"/><Default Extension="rels"')
-            data = s.replace('</Types>', ''.join(f'<Override PartName="/customXml/itemProps{n}.xml" ContentType="application/vnd.openxmlformats-officedocument.customXmlProperties+xml"/>' for n in ns)
+            data = s.replace('</Types>', (f'<Override PartName="/xl/sharedStrings.xml" ContentType="{SST_TYPE}"/>' if sst else '')
+                             + ''.join(f'<Override PartName="/customXml/itemProps{n}.xml" ContentType="application/vnd.openxmlformats-officedocument.customXmlProperties+xml"/>' for n in ns)
                              + ''.join(f'<Override PartName="/xl/threadedComments/threadedComment{i}.xml" ContentType="application/vnd.ms-excel.threadedcomments+xml"/>' for i in threads)
                              + ('<Override PartName="/xl/persons/person.xml" ContentType="application/vnd.ms-excel.person+xml"/>' if threads else '')
                              + '</Types>').encode()
         if item.filename == 'xl/_rels/workbook.xml.rels':
-            data = data.decode().replace('</Relationships>', ''.join(f'<Relationship Id="rIdPsosf{n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml" Target="../customXml/item{n}.xml"/>' for n in ns)
+            data = data.decode().replace('</Relationships>', (f'<Relationship Id="rIdPsosfSst" Type="{SST_REL}" Target="sharedStrings.xml"/>' if sst else '')
+                                         + ''.join(f'<Relationship Id="rIdPsosf{n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml" Target="../customXml/item{n}.xml"/>' for n in ns)
                                          + ('<Relationship Id="rIdPsosfPerson" Type="http://schemas.microsoft.com/office/2017/10/relationships/person" Target="persons/person.xml"/>' if threads else '')
                                          + '</Relationships>').encode()
         m = re.fullmatch(r'xl/worksheets/_rels/sheet(\d+)\.xml\.rels', item.filename)
@@ -180,6 +248,8 @@ def convert(src, out):
             i = int(m.group(1))
             data = data.decode().replace('</Relationships>', f'<Relationship Id="rIdPsosfThread" Type="http://schemas.microsoft.com/office/2017/10/relationships/threadedComment" Target="../threadedComments/threadedComment{i}.xml"/></Relationships>').encode()
         zout.writestr(item, data)
+    if sst:
+        zout.writestr('xl/sharedStrings.xml', sst)
     for n, xml in zip(ns, parts):
         zout.writestr(f'customXml/item{n}.xml', xml)
         zout.writestr(f'customXml/itemProps{n}.xml', f'<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n<ds:datastoreItem ds:itemID="{{{str(uuid.uuid4()).upper()}}}" xmlns:ds="http://schemas.openxmlformats.org/officeDocument/2006/customXml"><ds:schemaRefs/></ds:datastoreItem>')

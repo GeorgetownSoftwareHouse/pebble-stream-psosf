@@ -215,13 +215,13 @@ pebblestream:header-map("Annual Amount ($)", "Total Shared Expense ($)")
 - A worksheet **MUST NOT** contain more than one join: it has one `join` or one `outer-join`, never both.
 - A worksheet with `time-series` **MUST NOT** contain any other directive that fills its rows: `from`, `join`, `outer-join`, `cartesian-product`, `generate-rows`, `match-rows`, `template-name`, or a connector verb.
 - These directives **MUST NOT** appear on more than one worksheet of a spreadsheet, nor more than once: `workflow-all`, `workflow-each`, `workflow-group` and `workflow-iterate`. `workflow-group` annotates every column of the group key on its one worksheet.
-- Directives that write a column **MAY** repeat, but each **MUST** write a different column. These are the group sub-directives (including `pivot`, `yield` and `npv`, which require `group`) and `paths-operation`.
+- Directives that write a column **MAY** repeat, but each **MUST** write a different column. These are the group sub-directives (including `pivot`, `yield`, `npv` and `balance`, which require `group`) and `paths-operation`.
 - `pivot` **MUST NOT** be combined with any other group sub-directive. Pivots that share a category column **MUST** pull from the same value column.
 
 ### Grouping behavior
 
 - `group` coalesces each group into one row. `coalesce` is therefore redundant: it remains accepted so existing worksheets compile, and **SHOULD NOT** be used in new worksheets.
-- `ratio` is the one group sub-directive that keeps every row of the group, giving each row its share of the group's total.
+- `ratio` and `balance` are the group sub-directives that keep every row of the group: `ratio` gives each row its share of the group's total, and `balance` gives each row its balanced amount. Their results are never coalesced.
 - `expand` makes `group` return every row of each group, with the group's computed values repeated on each row.
 - `group-sum`, `group-ratio` and `group-unique` are deprecated and **SHOULD** be replaced:
 
@@ -580,7 +580,7 @@ A new name **MUST NOT** be a name the worksheet already uses: a column its sourc
 
 `group` collapses the worksheet's rows into one row per group: one row for each distinct combination of values in the grouping columns. Groups appear in the order their first row appears, the same way every time. The directives that run within `group`, such as `sum`, compute a value for each group.
 
-Two directives keep the group's rows instead of collapsing them: `ratio`, the one sub-directive that does so, and [`expand`](#expand), which returns every row of each group alongside its computed values.
+Three directives keep the group's rows instead of collapsing them: the sub-directives `ratio` and [`balance`](#balance), whose results are never coalesced, and [`expand`](#expand), which returns every row of each group alongside its computed values.
 
 ```
 pebblestream:group("fund", "type")
@@ -643,18 +643,42 @@ But two directives writing to `total`, or two directives on `amount` that both o
 
 #### balance
 
+`balance` splits a total into rounded shares that add up exactly, as accountants and financial analysts do when a total is shared out by percentages that add up to 1. Given an allocated amount on each row of a group, where the group's allocations add up to its total, it gives each row a whole-number balanced amount so that the balanced amounts add up exactly to the group's total, rounded to a whole number.
+
+It uses optimal rounding under integer constraints (Cont and Heidari, [arXiv:1501.00014](https://arxiv.org/abs/1501.00014)), which gives the whole numbers closest to the allocations:
+
+1. Round every allocation down to a whole number.
+2. Find the shortfall: the rounded total minus the sum of the rounded-down amounts.
+3. Add 1 to that many rows, taking them in decreasing order of fractional part, and breaking ties by decreasing whole-number part. Rows that tie on both are taken in the group's row order, which is fixed, so the same inputs always balance the same way.
+
+`balance` expects allocations of zero or more. It does not handle negative amounts: to balance amounts that can be negative, such as losses, check their sign before `balance` runs, for example with a `fail` column on the source worksheet.
+
+The second new column holds the adjustment, measured from ordinary rounding:
+
+`balanced = ROUND(allocation, 0) + adjustment`
+
+So the adjustment is -1, 0 or +1, and nonzero only where balancing moved an amount away from ordinary rounding. A reviewer sees exactly which amounts were moved, and can move an adjustment to another row after `balance` finishes.
+
+`balance` requires `group`, which decides the rows it balances: each group is balanced on its own. Like `ratio`, it keeps every row of the group, and its results are never coalesced.
+
+`balance` always balances to whole units, such as whole dollars for tax reporting. To balance to the cent, multiply the allocation by 100 in a column of the source worksheet, balance that column, and divide the balanced amount by 100 in a formula column.
+
 ```
-pebblestream:balance("amount", "debit", "credit")
+pebblestream:group("feeder")
+pebblestream:balance("allocation", "balanced", "adjustment")
 ```
 ```json
-{"directive": "balance", "column": "amount", "new-column-1": "debit", "new-column-2": "credit"}
+[
+  {"directive": "group", "columns": ["feeder"]},
+  {"directive": "balance", "column": "allocation", "new-column-1": "balanced", "new-column-2": "adjustment"}
+]
 ```
 
 | Key | Type | Required | Text position |
 |---|---|---|---|
-| `column` | header | Yes | 1 |
-| `new-column-1` | header (*provisional*) | Yes | 2 |
-| `new-column-2` | header (*provisional*) | Yes | 3 |
+| `column` | header: the allocated amount | Yes | 1 |
+| `new-column-1` | header: receives the balanced amount | Yes | 2 |
+| `new-column-2` | header: receives the adjustment from ordinary rounding (-1, 0 or +1) | Yes | 3 |
 
 #### expand
 

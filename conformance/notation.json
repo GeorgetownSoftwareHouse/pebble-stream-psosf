@@ -183,15 +183,18 @@
       "new-column" : "total"
     }
   }, {
-    "name" : "reference-balance",
+    "name" : "reference-balance-annotation",
     "source" : "PebbleScript reference, balance",
-    "text" : "pebblestream:balance(\"amount\", \"debit\", \"credit\")",
-    "notation" : {
+    "text" : "pebblestream:group(\"feeder\")\npebblestream:balance(\"allocation\", \"balanced\", \"adjustment\")",
+    "notation" : [ {
+      "directive" : "group",
+      "columns" : [ "feeder" ]
+    }, {
       "directive" : "balance",
-      "column" : "amount",
-      "new-column-1" : "debit",
-      "new-column-2" : "credit"
-    }
+      "column" : "allocation",
+      "new-column-1" : "balanced",
+      "new-column-2" : "adjustment"
+    } ]
   }, {
     "name" : "reference-expand",
     "source" : "PebbleScript reference, expand",
