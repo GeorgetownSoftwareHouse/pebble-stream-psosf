@@ -1536,6 +1536,25 @@
                 (string/join ", " (map #(str "\"" % "\"") (sort (distinct (concat out in))))) ".")
            "Remove the connecting formulas, or keep expected results as plain data or in the archive's tests."))))
 
+(defn- out-warnings
+  "pebblestream:out replaces output inference rather than adding to it: once
+   any worksheet carries out, the outputs are exactly the worksheets that
+   carry it. A worksheet that would have been inferred as an output (no other
+   worksheet uses it) but lacks out is then not returned, which is rarely
+   what was meant."
+  [sheets]
+  (let [has? (fn [s d] (some #(= d (:directive %)) (:directives s)))
+        live (remove #(or (has? % :ignore) (has? % :do-not-compile)) sheets)
+        used (into #{} (mapcat dependencies live))]
+    (when (some #(has? % :out) live)
+      (for [s live
+            :when (and (not (has? s :out)) (not (used (:name s))))]
+        (err :out-not-marked (:name s) nil
+             (str "No other worksheet uses \"" (:name s) "\", so it would be an output, but other worksheets carry "
+                  "pebblestream:out, which makes the outputs exactly the worksheets marked out. \"" (:name s)
+                  "\" is not returned.")
+             (str "Add pebblestream:out to \"" (:name s) "\" if it should be returned."))))))
+
 (defn- allowed-values-errors [{:keys [name directives]}]
   (for [{:keys [directive args column]} directives
         :when (= :allowed-values directive)
@@ -1616,4 +1635,4 @@
                      (ignore-errors sheets)
                      (input-worksheet-errors sheets)
                      (mapcat allowed-values-errors sheets)))
-     :warnings (vec (mapcat deprecation-warnings sheets))}))
+     :warnings (vec (concat (mapcat deprecation-warnings sheets) (out-warnings sheets)))}))

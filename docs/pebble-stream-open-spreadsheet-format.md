@@ -641,7 +641,7 @@ tests/<test name>/
 ```
 
 - `inputs/` holds a CSV file for each input worksheet the test supplies.
-- `expected/` holds a CSV file for each output worksheet the test checks. Worksheets without an expected file are not checked.
+- `expected/` holds a CSV file for each output worksheet the test checks. Worksheets without an expected file are not checked. The output worksheets are those the [PebbleScript Reference](https://docs.pebblestream.com/docs/pebblescript-reference#which-worksheets-are-outputs) defines: every worksheet that no other worksheet uses, or, when any worksheet carries `pebblestream:out`, exactly the worksheets that carry it.
 - Test CSV files are plain CSV: one header line followed by values. They have no annotation, type or formatting lines. Values follow the same rules and the same [escaping](#escaping-fields) as worksheet cells, but formulas are not allowed, so a `psosf:` field in a test file makes the archive invalid.
 
 `test.json`:

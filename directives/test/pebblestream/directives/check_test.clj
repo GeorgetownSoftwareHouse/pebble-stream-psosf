@@ -77,6 +77,28 @@
                                                        (with-directives "Match" "pebblestream:ignore"))))
                           "errors")
                    "ignore-on-connected-worksheet")))
+  (testing "out replaces output inference"
+    (let [totals (fn [] (input "Totals" ["Fund ID" "Total NII ($)"] [["F1" (m/formula "=SUM(ClassNII!C:C)")]]))]
+      (is (not (contains? (codes (report (m/add-sheet base (totals))) "warnings") "out-not-marked"))
+          "no out: PerShare and Totals are both inferred")
+      (is (contains? (codes (report (-> base (m/add-sheet (totals))
+                                        (m/update-sheet "Totals" with-directives "Fund ID" "pebblestream:out")))
+                            "warnings")
+                     "out-not-marked")
+          "Totals has out, so PerShare, used by no worksheet, is no longer returned")
+      (is (not (contains? (codes (report (-> base (m/add-sheet (totals))
+                                             (m/update-sheet "Totals" with-directives "Fund ID" "pebblestream:out")
+                                             (m/update-sheet "PerShare" with-directives "Fund ID" "pebblestream:out")))
+                                 "warnings")
+                          "out-not-marked"))
+          "every worksheet that would be inferred carries out")
+      (is (not (contains? (codes (report (-> base
+                                             (m/update-sheet "ClassNIIWithShares" with-directives "Fund ID" "pebblestream:out")
+                                             (m/update-sheet "PerShare" with-directives "Fund ID" "pebblestream:out")))
+                                 "warnings")
+                          "out-not-marked"))
+          "out on a transient worksheet, with the one inferred output marked")))
+
   (testing "a header-map whose new name is already a column"
     (let [renamed (fn [line] (report (-> base
                                          (m/add-sheet (input "Renamed" ["Fund ID" "Share Class" "nii ($)" "Class"] [["F1" "A" "100" "A"]]))

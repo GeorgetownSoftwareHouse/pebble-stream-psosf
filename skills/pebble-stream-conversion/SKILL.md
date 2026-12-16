@@ -135,6 +135,8 @@ Project Results pebblestream:from("Cash Flows"), pebblestream:group("Project"), 
 
 Every project gets exactly its own number of years. Use `SUMIFS` over whole columns, or `group` with `sum`, to total by project.
 
+`out` on Project Results makes it the only output: once any worksheet carries `out`, the outputs are exactly the worksheets that carry it. If the model should also return Cash Flows, or a Summary that nothing else uses, put `out` on those too.
+
 ### Lookups become joins or whole-column lookups
 
 - **A row-wise lookup by key** (such as a rate for each claim, or the schedule value for each year) is best done with `join`, or with `outer-join` when a key may be missing. Treat the resulting blanks as zero: `=IF(ISBLANK(D2), 0, D2)`. A join is clearer than a lookup and usually faster.

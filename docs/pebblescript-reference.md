@@ -289,7 +289,7 @@ Some rules concern the spreadsheet as a whole, and are checked when the assemble
 
 - the dependency graph has no cycles;
 - worksheet names are unique;
-- which worksheets are outputs of the spreadsheet, including the effect of `pebblestream:out`;
+- the outputs: inferred, or exactly the worksheets marked `pebblestream:out` when any is;
 - process directives such as `pebblestream:ignore` and `pebblestream:do-not-compile`;
 - workflow directives (`pebblestream:workflow-*`), which apply once per spreadsheet.
 
@@ -1265,12 +1265,13 @@ pebblestream:header-map("Annual Amount ($)", "Total Shared Expense ($)")
 
 In older worksheets, replace `group-sum`, `group-ratio` and `group-unique` with `group` and a sub-directive, as shown in the [rules](#grouping-behavior). Validate suggests the replacement for each.
 
-### Returning a worksheet as output
+### Which worksheets are outputs
 
-Zen classifies a worksheet that other worksheets use as **transient**, even when it is the result you want. There are two ways to return it:
+Without `pebblestream:out`, the outputs are inferred: every worksheet that no other worksheet uses, through a directive or a formula. A worksheet that others use is **transient**, even when it is a result you want.
 
-- Add `pebblestream:out` to the worksheet, which forces it to be output.
-- Or define the output as its own worksheet with `from`, which runs in constant time and costs effectively no extra memory, and rename the working worksheet to say what it is. The output can carry exactly the columns callers need, renamed with `header-map`, for example to match the input they will update next time:
+`pebblestream:out` replaces inference rather than adding to it. Once any worksheet carries `out`, the outputs are exactly the worksheets that carry it, and no others. So if you use `out` at all, put it on every worksheet you want returned, including any that would otherwise have been inferred. The check warns (`out-not-marked`) about a worksheet that no other worksheet uses but that lacks `out` when other worksheets carry it.
+
+To return a transient worksheet, either add `out` to it, or copy it to its own output worksheet with `from`. A `from` copy runs in constant time, costs effectively no extra memory, and can carry exactly the columns callers need, renamed with `header-map`, for example to match the input they will update next time. If the spreadsheet uses `out` anywhere, the copy needs `out` as well:
 
   ```
   CompanyUpdate:  pebblestream:from(CompanyTotals)
