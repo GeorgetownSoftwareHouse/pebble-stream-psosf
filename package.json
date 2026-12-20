@@ -18,8 +18,8 @@
   "devDependencies": {
     "ajv": "8.20.0",
     "nbb": "1.6.215",
-    "shadow-cljs": "3.5.14",
+    "shadow-cljs": "3.5.15",
     "fflate": "0.8.3",
-    "playwright": "1.65.1"
+    "playwright": "1.65.2"
   }
 }
