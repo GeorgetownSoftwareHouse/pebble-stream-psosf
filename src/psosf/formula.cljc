@@ -500,7 +500,7 @@
    "IFNA" [2 2] "IFS" [2 many :even] "INDEX" [2 4] "INT" [1 1] "INTERCEPT" [2 2] "IPMT" [4 6]
    "ISBLANK" [1 1] "ISERR" [1 1] "ISERROR" [1 1] "ISEVEN" [1 1] "ISLOGICAL" [1 1] "ISNA" [1 1]
    "ISNONTEXT" [1 1] "ISNUMBER" [1 1] "ISODD" [1 1] "ISREF" [1 1] "ISTEXT" [1 1] "LARGE" [2 2]
-   "LEFT" [1 2] "LEN" [1 1] "LOG" [1 2] "LOWER" [1 1] "MATCH" [2 3] "MAX" [1 many]
+   "LEFT" [1 2] "LEN" [1 1] "LN" [1 1] "LOG" [1 2] "LOWER" [1 1] "MATCH" [2 3] "MAX" [1 many]
    "MAXIFS" [3 many :odd] "MEDIAN" [1 many] "MID" [3 3] "MIN" [1 many] "MINIFS" [3 many :odd]
    "MOD" [2 2] "MODE" [1 many] "MODE.SNGL" [1 many] "MONTH" [1 1] "MROUND" [2 2] "N" [1 1]
    "NA" [0 0] "NOMINAL" [2 2] "NOT" [1 1] "NOW" [0 0] "NPER" [3 5] "NPV" [2 many]
