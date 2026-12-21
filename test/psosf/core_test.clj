@@ -75,7 +75,9 @@
     (let [bad #(core/classify (assoc entries "Accounts.csv" (string/replace accounts-csv "psosf:=C2<=0" %)))]
       (is (= [:formula-syntax] (map :code (:compatibility-errors (bad "psosf:=ROUND(C2")))))
       (is (= [:wrong-argument-count] (map :code (:compatibility-errors (bad "psosf:=ROUND(C2)")))))
-      (is (= :compatible (:level (bad "\"psosf:=ROUND(C2,2)<=0\""))))))
+      (is (= :compatible (:level (bad "\"psosf:=ROUND(C2,2)<=0\""))))
+      (is (= :compatible (:level (bad "psosf:=LN(ABS(C2)+1)<=0"))) "LN is supported")
+      (is (= [:wrong-argument-count] (map :code (:compatibility-errors (bad "\"psosf:=LN(C2,2)<=0\"")))) "LN takes one argument")))
   (testing "arrays are valid Excel but not supported: valid, not compatible"
     (let [r #(core/classify (assoc entries "Accounts.csv" (string/replace accounts-csv "psosf:=C2<=0" %)))]
       (doseq [f ["\"psosf:=SUM({1,2;3,4})<=0\"" "psosf:=SUM(C2#)<=0"]]
