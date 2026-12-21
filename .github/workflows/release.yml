@@ -35,7 +35,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
-      - uses: DeLaGuardo/setup-clojure@13.0
+      - uses: DeLaGuardo/setup-clojure@13.5
         with:
           cli: 1.12.6.1673
           bb: 1.13.229
@@ -161,7 +161,7 @@ jobs:
         with:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
-      - uses: DeLaGuardo/setup-clojure@13.0
+      - uses: DeLaGuardo/setup-clojure@13.5
         with:
           cli: 1.12.6.1673
       - uses: ./.github/actions/clojure-deps
