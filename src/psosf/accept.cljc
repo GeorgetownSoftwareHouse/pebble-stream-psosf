@@ -70,7 +70,6 @@
    equivalent. Only the functions named here are suggested."
   {"VALUE"   "Use NUMBERVALUE to turn text into a number."
    "TEXT"    "To pad a code with zeros, use RIGHT(\"000000\" & A2, 6)."
-   "LOOKUP"  "Use INDEX and MATCH, or VLOOKUP with exact match, over whole columns."
    "XLOOKUP" "Use INDEX and MATCH, or VLOOKUP with exact match, over whole columns."})
 
 (defn formula-errors
