@@ -35,7 +35,7 @@ Read every worksheet, including hidden ones, defined names, data tables, macros 
 - **Dimensions:** for each one, which input sets its size (for example, *Useful Life Years* sets the number of years) and the largest value it can take.
 - **Inputs:** each one's base value, and the range the original accepts. Read data validation, notes and the formulas that use the input to find that range. If you can't tell, ask the user.
 - **Outputs:** the numbers people use the model for, which are the ones the parity check compares.
-- **Unsupported functions and features:** check every function against the [supported functions](https://docs.pebblestream.com/docs/supported-functions). Look for goal seek and solver targets, circular references and iterative calculation, data tables, array formulas and spills, macros (VBA), external links, and volatile references such as `INDIRECT`. Functions that are often missing from the list include `IRR`, `XIRR`, `MIRR`, `LOOKUP`, `XLOOKUP`, `TEXT`, `VALUE`, `INDIRECT`, `SEQUENCE`, `FILTER` and `UNIQUE`.
+- **Unsupported functions and features:** check every function against the [supported functions](https://docs.pebblestream.com/docs/supported-functions). Look for goal seek and solver targets, circular references and iterative calculation, data tables, array formulas and spills, macros (VBA), external links, and volatile references such as `INDIRECT`. Functions that are often missing from the list include `MIRR`, `XLOOKUP`, `TEXT`, `VALUE`, `INDIRECT`, `SEQUENCE`, `FILTER` and `UNIQUE`.
 
 ### 2. Propose a design, and wait for approval
 
@@ -87,7 +87,7 @@ Go through the checklist again with the finished model in front of you. Each cal
 Tell the user:
 
 - what was converted, worksheet by worksheet, and what drives each worksheet's rows;
-- what wasn't converted and why (for example, IRR or a goal-seek solve), and what the model gives instead;
+- what wasn't converted and why (for example, a goal-seek solve or `MIRR`), and what the model gives instead;
 - the parity table, with each input point, each output's value in the original and in the conversion, and the largest difference per output;
 - the tests saved in the archive;
 - next steps, such as running the model on Flow.
@@ -154,7 +154,7 @@ Models that share a total out by percentages often round each share and then pat
 |---|---|
 | Data table (what-if grid) | A Scenarios input worksheet with one row per case, combined by `cartesian-product`. This is often an improvement, because every case is computed and kept. |
 | Goal seek or solver (for example, the price that hits a target return) | It can't be converted directly. Report it as not converted, and give the outputs at the user's chosen value. If the relationship can be solved in closed form, use that formula instead, and say so. |
-| `IRR`, `XIRR`, `MIRR` | Not supported. Report it as not converted. Give NPV at the user's discount rates (a discount factor column and a whole-column `SUMPRODUCT`) where that helps. |
+| `MIRR` | Not supported. Report it as not converted. Give NPV at the user's discount rates (a discount factor column and a whole-column `SUMPRODUCT`) where that helps. |
 | Circular references or iterative calculation | Not allowed: no worksheet may depend on itself. Break the cycle with a roll-forward (the previous row's value) or with a separate worksheet that comes later in the flow. |
 | `TEXT` for padding codes | `RIGHT("000000" & A2, 6)`. |
 | `VALUE` | `NUMBERVALUE`. |
@@ -190,7 +190,7 @@ Keep COBOL's arithmetic: a `COMPUTE ... ROUNDED` becomes `ROUND` to the field's 
 **A project cash-flow model.** The original has annual cash flows across columns for its base-case useful life. Its inputs are on a form, and it solves for the cost of energy with goal seek.
 
 - **Converted:** an Inputs table; Years created from *Useful Life Years*; reference schedules (such as depreciation) extended to the maximum life; cash flows with one row per year; and a one-row Summary.
-- **Not converted:** IRR and the goal-seek solve. The report lists them, and the model gives the outputs at the user's chosen cost of energy.
+- **Not converted:** the goal-seek solve. The report lists it, and the model gives the outputs at the user's chosen cost of energy.
 - **Parity:** checked at the lowest life, the base case, a typical life and the highest life the schedules cover. The value past the maximum is rejected by its `fail` guard, and the points are saved as tests.
 - **Offered improvement:** the portfolio version, with one Inputs row per project, where every project gets exactly its own number of years.
 
